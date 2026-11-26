@@ -16,16 +16,13 @@ Mod id: `petevb`. Put this folder at `Kristal/mods/petevb`.
 
 ## Art
 
-Background, door, lock/chains, boards, tape, bandaid, reel, cactus, tumbleweed and flags are cut from the
-sprite sheets by **PootStablook / PooterStapot**.
+All art is by **PootStablook / PooterStapot**, cut from their official Pete n VB sheet and background sheet:
+- Pete overworld (`assets/sprites/npcs/pete`): 4-direction walk, back idle, turn, draw-and-shoot, crouch, talk, aim
+- Pete battle (`assets/sprites/enemies/pete_vb`), green bullet + shatter, red/blue/yellow bullets
+- White-outline Pete for the ambush (generated from the shoot frames)
+- Set background, door opening, lock/chains, boards, tape, bandaid, reel, cactus, tumbleweed, flags
 
-Still placeholder (need the original PNG sheet, not a JPG screenshot):
-- `assets/sprites/npcs/pete/` — overworld Pete (`idle`, `turn`, `aim`)
-- `assets/sprites/enemies/pete_vb/` — battle Pete
-- `assets/sprites/ambush/` — Pete outline, shield bar, Kris's shield
-- `assets/sprites/bullets/` — green bullet, Pete's bullets
-
-Swap in real art with the same file names and the code picks it up.
+Still placeholder: the blue shield bar and Kris's pink shield in the ambush (`assets/sprites/ambush/`).
 
 ## TODO (from the video)
 

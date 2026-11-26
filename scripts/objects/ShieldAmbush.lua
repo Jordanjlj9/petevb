@@ -29,9 +29,11 @@ function ShieldAmbush:init()
     self.susie = self:addPartySprite("party/susie/dark/battle/idle", 140, 260)
     self.ralsei = self:addPartySprite("party/ralsei/dark/battle/idle", 150, 330)
 
+    -- White-outline Pete, mid draw (like the video's ambush shot)
     self.pete = Sprite("ambush/pete_outline", 470, 220)
     self.pete:setOrigin(0.5, 0.5)
     self.pete:setScale(2)
+    self.pete:setFrame(1)
     self:addChild(self.pete)
 
     -- Kris's SOUL
@@ -65,13 +67,13 @@ function ShieldAmbush:startSequence()
 
         -- Fire the big green bullet
         Assets.playSound("bigcut")
-        self.pete:shake(4)
-        self.big_bullet = Sprite("bullets/green_bullet", 420, 175)
+        self.pete:play(0.08, false)
+        self.big_bullet = Sprite("bullets/green_bullet_1", 400, 175)
         self.big_bullet:setOrigin(0.5, 0.5)
         self.big_bullet:setScale(1)
         self:addChild(self.big_bullet)
         self.big_bullet:slideTo(215, 175, 0.35, "out-cubic")
-        self.timer:tween(0.35, self.big_bullet, { scale_x = 2, scale_y = 2 }, "out-cubic")
+        self.timer:tween(0.35, self.big_bullet, { scale_x = 1.5, scale_y = 1.5 }, "out-cubic")
         wait(0.4)
 
         -- SOUL appears, then turns green
@@ -95,8 +97,9 @@ function ShieldAmbush:startSequence()
         self.kris_shield:setOrigin(0.5, 0.5)
         self.kris_shield:setScale(2)
         self:addChild(self.kris_shield)
-        self.big_bullet:setPhysics({ speed_x = 8, speed_y = -12, gravity = 1, spin = 0.3 })
-        self.big_bullet:fadeOutAndRemove(0.6)
+        -- Bullet shatters against the shield
+        self.big_bullet:setSprite("bullets/green_bullet")
+        self.big_bullet:play(0.07, false, function(spr) spr:remove() end)
         wait(0.8)
 
         -- Green SOUL shield section

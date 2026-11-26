@@ -120,7 +120,9 @@ return {
         black:remove()
         cutscene:wait(0.5)
 
+        pete:setFacing("down")
         cutscene:text("* My home...")
+        pete:setAnimation("back_idle")
         cutscene:text("* It's been ages since I last\nsaw my ol abode.")
         cutscene:text("* Yeah it's very...", "neutral", "susie")
         cutscene:text("* ...", "suspicious", "susie")
@@ -129,8 +131,12 @@ return {
         cutscene:text("* If it weren't for you...[wait:5]\nlil' partner.")
         cutscene:text("* I just can't believe it.")
 
-        pete:setSprite("turn")
+        pete:setAnimation("turn")
         cutscene:text("* Can't believe that you're so\n[wait:10][shake:1]S T U P I D")
+
+        -- He draws and fires
+        pete:setAnimation("shoot")
+        cutscene:wait(0.5)
 
         ------------------------------------------------------------------
         -- 3. Ambush: Pete shoots, Kris shields (green SOUL)
@@ -140,34 +146,40 @@ return {
         cutscene:wait(function() return ambush.done end)
         ambush:remove()
 
-        pete:setSprite("aim")
+        pete:setAnimation("crouch")
         if susie then susie:setSprite("shock_right") end
         cutscene:text("* HEY![wait:5]\n* Did you just shoot at us?!", "teeth", "susie")
         cutscene:text("* ...")
         if susie then susie:resetSprite() end
         cutscene:text("* What the hell?!", "angry", "susie")
+        pete:setAnimation("talk")
         cutscene:text("* Isn't it obvious?[wait:5]\n* I need you filthy Lightners\nout of my way.")
         cutscene:text("* You see, I originally had\nsome other plans before I\nmet you, Kris.")
+        pete:setAnimation("aim")
         cutscene:text("* Left me no choice but to\nbring you here...")
         cutscene:text("* You said you were some\n\"Great Vigilante\".", "annoyed", "susie")
         cutscene:text("* And that speech about\nreturning to the west to\nlive freely again?", "concern", "ralsei")
+        pete:setAnimation("crouch")
         cutscene:text("* ...")
+        pete:setAnimation("talk_b")
         cutscene:text("* Did y'all really believe in\nall that nonsense")
+        pete:setAnimation("aim")
         cutscene:shakeCamera(4)
         cutscene:text("* [font:main_mono,40]IDIOTS!!!!!")
+        pete:setAnimation("talk")
         cutscene:text("* This whole studio is FILLED\nwith actors!")
         cutscene:text("* I used to be one, but they threw\nme out when they CANCELLED\nmy show...")
-        pete:setSprite("idle")
+        pete:setAnimation("crouch")
         cutscene:text("* You see,")
         cutscene:text("* You see, I'd 100% understand\ntheir decision and move on\nwith my life...")
         cutscene:text("* But this show...")
         cutscene:text("* Meant everything to my\ncreator...")
         -- TODO: Ralsei's line is cut off in the video ("I'm really so..."); finish it.
         cutscene:text("* I'm really so-", "concern", "ralsei")
-        pete:setSprite("aim")
+        pete:setAnimation("aim")
         cutscene:shakeCamera(4)
         cutscene:text("* [font:main_mono,40]SHUTUP!!!!!")
-        pete:setSprite("idle")
+        pete:setAnimation("talk_b")
         cutscene:text("* I was left to rot all by\nmyself...")
         cutscene:text("* But little did they know,")
         cutscene:text("* I was never alone.")

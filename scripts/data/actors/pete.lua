@@ -1,5 +1,5 @@
--- Overworld Pete n VB. Sprites in assets/sprites/npcs/pete are PLACEHOLDERS:
--- swap in the real art with the same file names (idle, turn, aim).
+-- Overworld Pete n VB. Sprites cut from the official sheet by PootStablook/PooterStapot.
+-- Offsets line every sprite set up on Pete's feet.
 local actor, super = Class(Actor, "pete")
 
 function actor:init()
@@ -7,23 +7,38 @@ function actor:init()
 
     self.name = "Pete n VB"
 
-    self.width = 40
-    self.height = 56
-    self.hitbox = { 6, 40, 28, 16 }
+    self.width = 55
+    self.height = 77
+    self.hitbox = { 8, 60, 39, 17 }
     self.color = { 1, 1, 1 }
 
     self.path = "npcs/pete"
-    self.default = "idle"
+    self.default = "walk"
 
     self.voice = nil
 
     self.animations = {
-        ["idle"] = { "idle", 0.25, true },
+        ["back_idle"] = { "back_idle", 0.2, true },
+        ["turn"]      = { "turn", 0.1, false },
+        ["shoot"]     = { "shoot", 0.08, false },
+        ["crouch"]    = { "crouch", 0.15, true },
+        ["talk"]      = { "talk", 0.15, true },
+        ["talk_b"]    = { "talk_b", 0.15, true },
+        ["aim"]       = { "aim", 0.15, true },
     }
+
     self.offsets = {
-        ["idle"] = { 0, 0 },
-        ["turn"] = { 0, 0 },
-        ["aim"] = { 0, 0 },
+        ["walk/down"]  = { 0, 0 },
+        ["walk/up"]    = { 0, 0 },
+        ["walk/left"]  = { 4, 1 },
+        ["walk/right"] = { 4, 1 },
+        ["back_idle"]  = { 1, -1 },
+        ["turn"]       = { 5, -1 },
+        ["shoot"]      = { -53, -9 },
+        ["crouch"]     = { -8, 7 },
+        ["talk"]       = { -6, 3 },
+        ["talk_b"]     = { -6, 3 },
+        ["aim"]        = { -38, 2 },
     }
 end
 
