@@ -1,0 +1,18 @@
+{
+    "id": "petevb",
+    "name": "Pete n VB",
+    "subtitle": "A playable take on the Pete n VB fight",
+    "version": "v0.1.0",
+    "engineVer": "v0.11.0-dev",
+    "chapter": 4,
+    "map": "pete_set",
+    "party": ["kris", "susie", "ralsei"],
+    "darkInventory": {
+        "items": ["darkburger", "darkburger", "darkburger"],
+        "key_items": ["cell_phone", "janitors_key"]
+    },
+    "config": {
+        "kristal": {}
+    },
+    "dev": true
+}
