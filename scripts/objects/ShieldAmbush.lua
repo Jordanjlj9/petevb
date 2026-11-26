@@ -95,7 +95,7 @@ function ShieldAmbush:startSequence()
         self.kris_shield:setOrigin(0.5, 0.5)
         self.kris_shield:setScale(2)
         self:addChild(self.kris_shield)
-        self.big_bullet.physics = { speed_x = 8, speed_y = -12, gravity = 1, spin = 0.3 }
+        self.big_bullet:setPhysics({ speed_x = 8, speed_y = -12, gravity = 1, spin = 0.3 })
         self.big_bullet:fadeOutAndRemove(0.6)
         wait(0.8)
 
@@ -142,7 +142,7 @@ function ShieldAmbush:fireAt(from)
     bullet:setScale(2)
     bullet.rotation = angle + math.pi
     bullet.from = from
-    bullet.physics = { speed = 11, direction = angle + math.pi }
+    bullet:setPhysics({ speed = 11, direction = angle + math.pi })
     Assets.playSound("swing")
     self:addChild(bullet)
     table.insert(self.bullets, bullet)

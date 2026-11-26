@@ -10,24 +10,26 @@ local function blackScreen(alpha)
     return rect
 end
 
-local function piece(path, x, y, rot, scale)
+local function piece(path, x, y, layer, rot, scale)
     local spr = Sprite(path, x, y)
     spr:setOrigin(0.5, 0.5)
     spr:setScale(scale or 2)
     spr.rotation = rot or 0
     spr:setParallax(0, 0)
-    Game.world:spawnObject(spr, "ui")
+    -- Explicit layers so later pieces always draw in front of earlier ones
+    Game.world:spawnObject(spr, WORLD_LAYERS["ui"] + (layer or 0))
     return spr
 end
 
 -- Builds the locked-up door in the middle of the screen. Returns the door and its locks/chains/boards.
 local function buildDoor()
     local cx, cy = SCREEN_WIDTH / 2, 190
-    local door = piece("world/door/door_1", cx, cy)
+    -- Back to front: door, boards, caution tape, chains + lock
+    local door = piece("world/door/door_1", cx, cy, 0)
     local bits = {
-        piece("world/door/boards", cx, cy - 10),
-        piece("world/door/tape", cx, cy),
-        piece("world/door/chain_lock", cx - 6, cy + 20),
+        piece("world/door/boards", cx, cy - 10, 1),
+        piece("world/door/tape", cx, cy, 2),
+        piece("world/door/chain_lock", cx - 6, cy + 20, 3),
     }
     return door, bits
 end
@@ -85,18 +87,18 @@ return {
 
         Assets.playSound("locker")
         for i, b in ipairs(bits) do
-            b.physics = {
+            b:setPhysics({
                 speed_x = MathUtils.random(-6, 6),
                 speed_y = MathUtils.random(-8, -3),
                 gravity = 0.8,
                 spin = MathUtils.random(-0.2, 0.2),
-            }
+            })
             b:fadeOutAndRemove(1.2)
         end
         -- The little bandaid on the door drops to the floor
-        local bandaid = piece("world/door/bandaid/bandaid", door.x - 40, door.y + 110)
+        local bandaid = piece("world/door/bandaid/bandaid", door.x - 40, door.y + 110, 4)
         bandaid:play(0.1, false)
-        bandaid.physics = { speed_y = 1, gravity = 0.5 }
+        bandaid:setPhysics({ speed_y = 1, gravity = 0.5 })
         bandaid:fadeOutAndRemove(1.2)
         cutscene:wait(1.2)
 
