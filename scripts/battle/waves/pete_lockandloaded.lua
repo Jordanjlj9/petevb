@@ -3,6 +3,13 @@
 -- comes from; turn the shield (arrow keys) to block it. Ends with the big green bullet.
 local Wave1, super = Class(Wave)
 
+--- The party fades out while this attack's box is up (as in the video).
+local function showParty(show)
+    for _, b in ipairs(Game.battle.party) do
+        b:fadeTo(show and 1 or 0, 0.2)
+    end
+end
+
 local DIRS = {
     right = 0, left = math.pi, up = -math.pi / 2, down = math.pi / 2,
     up_right = -math.pi / 4, down_right = math.pi / 4,
@@ -21,6 +28,7 @@ function Wave1:init()
 end
 
 function Wave1:onStart()
+    showParty(false)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
 
@@ -70,6 +78,7 @@ function Wave1:showSign(cx, cy, angle)
 end
 
 function Wave1:onEnd()
+    showParty(true)
     if self.sign and self.sign.parent then self.sign:remove() end
     local arena = Game.battle.arena
     if arena then

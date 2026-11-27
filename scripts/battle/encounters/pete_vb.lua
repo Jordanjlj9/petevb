@@ -3,9 +3,11 @@
 -- Turn 1  "* Bullseye!"                    -> Ralsei/Pete talk -> "Lock and loaded." (green SOUL + shield)
 -- Turn 2  "* The lack of color..."         -> Susie/Pete/Ralsei argue -> "IT'S MY BOOT!" (boot attack)
 -- Turn 3  "* Pete suplexes a ... cactus"   -> Ralsei pleads, Pete reloads -> "holes into ya!" (riders + crosshair)
--- Turn 4  Susie's idea: "Empty Cylinder" (QTE), Ralsei learns it, Kris gets "Distract"
---         "* The cactus suplexes him back."
--- Later turns are not in the recordings yet (see TODOs).
+-- Turn 4  Susie's idea: "Empty Cylinder" (QTE), Ralsei learns it, Kris gets "Distract".
+-- Turns 4-8 ("distract turns", table DTURNS below): Kris distracts, Susie and Ralsei each empty the
+--         cylinder (Pete reacts before each), Pete's comeback, then his attack:
+--         VB's "YEEEE-HAW", the marionette horse, "make some noise", the quick-draw.
+-- After turn 8 the recordings stop (see TODOs).
 local PeteVB, super = Class(Encounter)
 
 function PeteVB:init()
@@ -13,13 +15,13 @@ function PeteVB:init()
 
     self.text = "* Bullseye!"
 
-    -- TODO: add the fight's music file to assets/music and put its name here.
-    self.music = nil
+    -- Battle theme, cut from the provided recording (one seamless loop)
+    self.music = "pete_battle"
 
     self.background = true
     self.default_xactions = false
 
-    self.pete = self:addEnemy("pete_vb", 455, 282)
+    self.pete = self:addEnemy("pete_vb", 449, 280)
 
     self.pending_cutscene = nil
     self.cylinder_unlocked = false
@@ -47,10 +49,10 @@ function PeteVB:getEncounterText()
         return "* The lack of color gives you a headache."
     elseif turn == 3 then
         return "* Pete suplexes a comically large\ncactus out of anger."
-    elseif self.cylinder_unlocked then
-        return "* The cactus suplexes him back."
     end
-    return "* The lack of color gives you a headache."
+    local d = self:getDTurn()
+    if d then return d.flavor end
+    return "* The air crackles with freedom."
 end
 
 function PeteVB:onTurnStart()
@@ -65,6 +67,13 @@ end
 
 function PeteVB:update()
     super.update(self)
+    -- Keep the battle theme going from where it started in the intro instead of restarting it
+    if not self.music_synced and Game.battle.music and Game.battle.music:isPlaying() then
+        self.music_synced = true
+        if Mod.pete_music_t0 then
+            Game.battle.music:seek((love.timer.getTime() - Mod.pete_music_t0) % 130.758)
+        end
+    end
     -- Run a cutscene before the menu opens (Kristal shows the menu first, so start it right after)
     if self.pending_cutscene and Game.battle.state == "ACTIONSELECT" and not Game.battle.cutscene then
         local which = self.pending_cutscene
@@ -83,10 +92,11 @@ function PeteVB:getNextWaves()
     if turn == 1 then return { "pete_lockandloaded" } end
     if turn == 2 then return { "pete_boot" } end
     if turn == 3 then return { "pete_holes" } end
-    -- TODO: what Pete does after turn 4 isn't in the recordings yet.
-    if self.empty_this_turn then return { "pete_click" } end
-    local cycle = { "pete_lockandloaded", "pete_boot", "pete_holes" }
-    return { cycle[(turn % 3) + 1] }
+    local d = self:getDTurn()
+    if d and d.wave then return { d.wave } end
+    -- TODO: past the recordings; cycle through the attacks seen so far
+    local cycle = { "pete_yeehaw", "pete_horse", "pete_noise", "pete_draw", "pete_lockandloaded", "pete_boot", "pete_holes" }
+    return { cycle[(turn % #cycle) + 1] }
 end
 
 ---------------------------------------------------------------------------
@@ -128,6 +138,7 @@ function PeteVB:getDialogueCutscene()
             say(cutscene, "ralsei", "Why do you\nneed to get\nrid of us?")
             pete:setAnimation("talk")
             pete_say(cutscene, "That's\nPete n VB\nto you, boy.")
+            pete:setAnimation("idle")
             pete_say(cutscene, "Secondly.")
             pete_say(cutscene, "Lightners\nlike you\nwould foil\nmy plans.")
             goDark(pete)
@@ -142,8 +153,9 @@ function PeteVB:getDialogueCutscene()
             pete_say(cutscene, "[font:main_mono,32]SHUT UP")
             pete_say(cutscene, "I don't\nwant to\nhear it.")
             say(cutscene, "susie", "YOU DON'T\nHAVE TO\nSCREAM IT\nINTO MY EAR!")
-            pete:setAnimation("talk")
+            pete:setAnimation("idle")
             say(cutscene, "ralsei", "Can't we\njust talk\nabout it?")
+            pete:setAnimation("talk")
             pete_say(cutscene, "You just\ncan't stop\ntalking,\ncan you?")
             goDark(pete)
             pete_say(cutscene, "There's something\non your face...\nIT'S MY BOOT!")
@@ -156,22 +168,90 @@ function PeteVB:getDialogueCutscene()
             Game.battle:addChild(PopText("CLICK!", pete.x - 110, pete.y - 90, { 0.6, 0.6, 0.6 }, 14, 1.2, -0.2))
             Assets.playSound("locker")
             say(cutscene, "ralsei", "I just know\ndeep in your\nheart that\nyou still-")
-            pete:setAnimation("talk")
+            pete:setAnimation("idle")
             say(cutscene, "ralsei", "Aaaaaaaand\nthat's you\nignoring\nme...")
             goDark(pete)
             pete_say(cutscene, "Let's put some\nholes into ya!")
         end
-    elseif self.empty_this_turn then
+    end
+    local d = self:getDTurn()
+    if d then
         return function(cutscene)
-            pete:setAnimation("aim")
-            Assets.playSound("locker")
-            Game.battle:addChild(PopText("CLICK!", pete.x - 110, pete.y - 90, { 0.6, 0.6, 0.6 }, 14, 1.2, -0.2))
-            pete_say(cutscene, "...")
-            -- TODO: Pete's real lines after this point aren't in the recordings yet.
-            pete_say(cutscene, "Hold on,\nlemme reload.")
+            self:peteLine(cutscene, d.comeback)
             pete:setAnimation("idle")
+            if d.dark then
+                goDark(pete)
+                pete_say(cutscene, d.dark)
+            end
         end
     end
+end
+
+---------------------------------------------------------------------------
+-- Distract turns (fight video ~5:45 onward). Lines are exactly as in the recordings.
+---------------------------------------------------------------------------
+
+local DTURNS = {
+    {   -- turn 4
+        flavor = "* The cactus suplexes him back.",
+        susie = "What the\nhell are\nyou doing.\nStop that.",
+        ralsei = "Quit it.",
+        comeback = "Ooooh why\nI oughta.",
+        dark = "A friend for a\nfriend, let them\nhave some fun!",
+        wave = "pete_yeehaw",
+    },
+    {   -- turn 5
+        flavor = "* Pete tries to stomp his feet, but ends\nup tap dancing instead.",
+        susie = "Again with\nthis??",
+        ralsei = "Hands off!",
+        comeback = "Of course\nyou know\nthis means\nwar!",
+        dark = "Onwards my steed!\nLet's reach new\nhorizons!",
+        wave = "pete_horse",
+    },
+    {   -- turn 6
+        flavor = "* Pete's bullets grew legs and ran away.",
+        susie = "Are you\ntrying to\ntell me\nsomething?",
+        ralsei = "What a\nwaste of\nenergy.",
+        comeback = "And a waste\nof time!",
+        dark = "Let's make some\nnoise!",
+        wave = "pete_noise",
+    },
+    {   -- turn 7
+        flavor = "* The bullets are having a good game of\nblack jack. The green one is losing.",
+        susie = "This is\ngetting old\nreal fast.",
+        ralsei = "What in\ntarnation.",
+        comeback = "That's\nenough out\nof you.",
+        dark = "I'm a-givin' ya\none second to\ndraw a gun!",
+        wave = "pete_draw",
+    },
+    {   -- turn 8 (the recordings end during this turn)
+        flavor = "* The air crackles with freedom.",
+        susie = "Are y'all\nseeing\nwhat I'm\nseeing?",
+        ralsei = "*Unintelli-\ngible\ngrumbling*",
+        comeback = "*GRUMBLE\nGRUMBLE*",
+        -- TODO: the dark line and attack for this turn aren't recorded yet
+        dark = nil,
+        wave = nil,
+    },
+}
+
+--- The distract-turn data for the current turn (turns 4-8), or nil.
+function PeteVB:getDTurn()
+    if not self.cylinder_unlocked and Game.battle.turn_count < 4 then return nil end
+    return DTURNS[Game.battle.turn_count - 3]
+end
+
+--- A Pete line; right after a cylinder was emptied he reloads ("6/6" + CLICK!) while saying it.
+function PeteVB:peteLine(cutscene, text)
+    local pete = self.pete
+    if self.reload_next then
+        self.reload_next = false
+        pete:setAnimation("unstare")
+        Assets.playSound("locker")
+        Game.battle:addChild(PopText("6/6", pete.x - 64, pete.y - 96, { 0.75, 0.75, 0.75 }, 28, 1.6))
+        Game.battle:addChild(PopText("CLICK!", pete.x - 70, pete.y - 54, { 0.7, 0.7, 0.7 }, 14, 1.2, -0.15))
+    end
+    pete_say(cutscene, text)
 end
 
 ---------------------------------------------------------------------------
@@ -184,15 +264,16 @@ function PeteVB:discovery(cutscene)
     talk(cutscene, "* There have to be some way to\nreach him before his bullets\nreach us!", "concern", "ralsei")
     talk(cutscene, "* Wait, WAIT![wait:5]\n* THAT'S IT!", "teeth_smile", "susie")
     cutscene:text("* Susie's [color:#ff80ff]S-Action[color:reset] changed into\n\"Empty Cylinder\".")
-    self:setXAction("susie", "Empty Cylinder", "Pop his\nbullets out")
+    self:setXAction("susie", "Empty Cylinder", "Wonder if\nI can eat\nthese?")
 
     -- Susie goes for it right away
     pete_say(cutscene, "Wait, what\nthe hell\nare you\ndoing?!")
     self:runCylinder(cutscene)
+    pete:setAnimation("talk")
     pete_say(cutscene, "...")
-    pete:setAnimation("aim")
+    pete:setAnimation("reload")
     Assets.playSound("locker")
-    Game.battle:addChild(PopText("CLICK!", pete.x - 110, pete.y - 90, { 0.6, 0.6, 0.6 }, 14, 1.2, -0.2))
+    Game.battle:addChild(PopText("CLICK!", pete.x - 70, pete.y - 54, { 0.7, 0.7, 0.7 }, 14, 1.2, -0.15))
     pete_say(cutscene, "You got\nalot of\nnerve to do\nthat.")
     pete:setAnimation("talk")
     pete_say(cutscene, "So stop it.")
@@ -216,10 +297,11 @@ function PeteVB:discovery(cutscene)
     talk(cutscene, "* ...", "pensive", "ralsei")
     talk(cutscene, "* Alright Susie, let's empty\nthat cylinder!", "determined", "ralsei")
     cutscene:text("* Ralsei's [color:#80ff80]R-Action[color:reset] changed into\n\"empty cylinder\".")
-    self:setXAction("ralsei", "Empty Cylinder", "Pop his\nbullets out")
+    self:setXAction("ralsei", "Empty Cylinder", "How does\nthe green\none fit?")
 
     self.pete:unlockDistract()
     self.cylinder_unlocked = true
+    self.reload_next = false
 end
 
 --- Replace a party member's X-Action
@@ -244,6 +326,7 @@ function PeteVB:runCylinder(cutscene)
     if qte.popped > 0 then
         self.empty_this_turn = true
     end
+    self.reload_next = true
     return qte.popped
 end
 
@@ -257,12 +340,21 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
         cutscene:text("* Pete had his guard up...\n* Maybe someone should distract\nhim first.")
         return
     end
-    if who == "susie" then
-        pete_say(cutscene, "What the\nhell are\nyou doing.\nStop that.")
-    else
-        pete_say(cutscene, "Quit it.")
+    local d = self:getDTurn() or DTURNS[1]
+    local reloading = self.reload_next
+    self:peteLine(cutscene, d[who] or "Quit it.")
+    if reloading then
+        -- back to staring at Kris for the next try
+        pete:setAnimation("stare")
+    end
+    -- Susie / Ralsei reach for the cylinder (their poses from the Fun Gang sheet)
+    local b = party(who)
+    if b and b.sprite then
+        b.sprite:setCustomSprite("party/" .. who .. "_grab", 0, 0)
+        b.sprite:play(0.1, false)
     end
     self:runCylinder(cutscene)
+    if b then b:resetSprite() end
 end
 
 return PeteVB

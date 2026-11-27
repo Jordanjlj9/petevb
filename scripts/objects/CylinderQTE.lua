@@ -1,104 +1,106 @@
--- "Empty Cylinder": Pete's revolver cylinder appears with six rings around it.
--- One ring at a time lights up and a circle closes in on it; press [Z] when the circle
--- meets the ring to pop that bullet out. The counter shows bullets left (n/6).
--- Each bullet popped gives 1% mercy (shown as "+N%" next to Pete at the end).
+-- "Empty Cylinder", matched to the fight video:
+--   * the battle greys out, Pete's loaded cylinder appears in the middle with six double rings around it
+--   * one ring at a time (overlapping) gets a small circle in its middle that grows outward;
+--     press [Z] as it meets the ring: the ring flashes cyan and that bullet pops out of the cylinder
+--   * at the end the rings vanish, "0/6" (bullets left) shows over the cylinder and "+N%" by Pete
+-- Each bullet popped is 1% mercy, so a perfect run is +6%.
 ---@class CylinderQTE : Object
 local CylinderQTE, super = Class(Object)
 
-local CX, CY = 320, 150
+local CX, CY = 320, 145
+-- ring order follows the video: top-right, left, bottom-left, bottom-right, right, top-left
 local SLOTS = {
-    { -56, -96 }, { 56, -96 }, { 130, -6 }, { 56, 84 }, { -56, 84 }, { -130, -6 },
+    { 55, -85 }, { -135, 5 }, { -55, 75 }, { 55, 75 }, { 130, 5 }, { -50, -85 },
 }
-local RING_R = 30          -- radius of a ring (sprite drawn at scale 1, 90px cell)
-local CLOSE_TIME = 0.9     -- seconds for the closing circle to reach the ring
-local WINDOW = 0.13        -- timing window either side, in seconds
+-- chamber holes in the cylinder sprite (2x), same order as SLOTS
+local CHAMBERS = {
+    { 16, -28 }, { -32, 0 }, { -16, 28 }, { 16, 28 }, { 32, 0 }, { -16, -28 },
+}
+local RING_R = 31          -- where the growing circle has to be when you press
+local GROW_TIME = 0.6      -- seconds for the circle to grow from nothing to the ring
+local STAGGER = 0.5        -- seconds between one ring starting and the next
+local WINDOW = 0.12        -- timing window either side
 
 function CylinderQTE:init(enemy)
     super.init(self, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
     self.layer = BATTLE_LAYERS["above_ui"]
     self.enemy = enemy
     self.done = false
-    self.left = 6
     self.popped = 0
-    self.active_slot = nil
     self.t = 0
+    self.grey = 0
     self.state = "intro"
-    self.alpha_ = 0
-    self.spin = 0
-    self.order = TableUtils.shuffle({ 1, 2, 3, 4, 5, 6 })
-    self.step = 0
-    self.results = {}
-    self.shells = {}
+    self.rings = {}
+    for i, s in ipairs(SLOTS) do
+        self.rings[i] = { x = CX + s[1], y = CY + s[2], start = 0.25 + (i - 1) * STAGGER, result = nil, flash = 0 }
+    end
+    self.loaded = { true, true, true, true, true, true }
+    self.font = Assets.getFont("main_mono", 32)
     Assets.playSound("noise")
 end
 
-function CylinderQTE:nextRing()
-    self.step = self.step + 1
-    if self.step > 6 then
-        self.state = "outro"
-        self.t = 0
-        return
-    end
-    self.active_slot = self.order[self.step]
-    self.t = 0
-    self.state = "ring"
-end
-
-function CylinderQTE:popShell(slot)
-    local s = SLOTS[slot]
-    local shell = Sprite("battle/shell", CX, CY)
+function CylinderQTE:popShell(i)
+    self.loaded[i] = false
+    local ring = self.rings[i]
+    local a = math.atan2(ring.y - CY, ring.x - CX)
+    local shell = Sprite("battle/shell", CX + CHAMBERS[i][1], CY + CHAMBERS[i][2])
     shell:setOrigin(0.5, 0.5)
     shell:setScale(2)
-    shell:play(0.04, true)
-    shell.physics.speed_x = s[1] * 0.12
-    shell.physics.speed_y = s[2] * 0.12 - 4
-    shell.physics.gravity = 0.6
-    shell:fadeOutAndRemove(0.8)
+    shell:play(0.04, false)
+    shell.physics.speed_x = math.cos(a) * 7
+    shell.physics.speed_y = math.sin(a) * 7 - 3
+    shell.physics.gravity = 0.7
+    shell:fadeOutAndRemove(1.0)
     self:addChild(shell)
 end
 
 function CylinderQTE:update()
     super.update(self)
     self.t = self.t + DT
-    self.spin = self.spin + DT * 2
 
-    if self.state == "intro" then
-        self.alpha_ = math.min(1, self.t / 0.3)
-        if self.t > 0.5 then self:nextRing() end
-    elseif self.state == "ring" then
-        local slot = self.active_slot
-        if Input.pressed("confirm") and not self.results[slot] then
-            if math.abs(self.t - CLOSE_TIME) <= WINDOW then
-                self.results[slot] = "hit"
-                self.left = self.left - 1
-                self.popped = self.popped + 1
-                Assets.playSound("bell")
-                self:popShell(slot)
-            else
-                self.results[slot] = "miss"
-                Assets.playSound("error")
+    if self.state == "intro" or self.state == "rings" then
+        self.grey = math.min(1, self.t / 0.25)
+        self.state = "rings"
+        -- the earliest ring that is still waiting takes the button press
+        local pressed = Input.pressed("confirm")
+        local all_done = true
+        for i, r in ipairs(self.rings) do
+            if not r.result then
+                all_done = false
+                local p = self.t - r.start
+                if p >= 0 then
+                    if pressed and math.abs(p - GROW_TIME) <= WINDOW then
+                        r.result = "hit"
+                        r.flash = 0.5
+                        pressed = false
+                        self.popped = self.popped + 1
+                        Assets.playSound("bell")
+                        self:popShell(i)
+                    elseif p > GROW_TIME + WINDOW then
+                        r.result = "miss"
+                    end
+                end
             end
-            self.t = CLOSE_TIME + WINDOW
+            if r.flash > 0 then r.flash = r.flash - DT end
         end
-        if self.t > CLOSE_TIME + WINDOW + 0.15 then
-            if not self.results[slot] then
-                self.results[slot] = "miss"
-                Assets.playSound("error")
-            end
-            self:nextRing()
+        if pressed and Input.pressed("confirm") then
+            -- pressed with nothing in the window
+            Assets.playSound("error")
         end
-    elseif self.state == "outro" then
-        if self.t > 0.2 and not self.gave then
-            self.gave = true
+        if all_done and self.t > self.rings[#self.rings].start + GROW_TIME + 0.2 then
+            self.state = "count"
+            self.count_t = 0
             if self.enemy and self.popped > 0 then
                 self.enemy:addMercy(self.popped)
-                local x, y = self.enemy.x + 10, self.enemy.y - 40
-                self:addChild(PopText("+" .. self.popped .. "%", x, y, { 1, 1, 0 }, 16, 1.4))
+                self:addChild(PopText("+" .. self.popped .. "%", self.enemy.x + 20, self.enemy.y - 30,
+                    { 1, 1, 0 }, 20, 1.6))
             end
         end
-        if self.t > 1.6 then
-            self.alpha_ = math.max(0, 1 - (self.t - 1.6) / 0.3)
-            if self.t > 1.9 then
+    elseif self.state == "count" then
+        self.count_t = self.count_t + DT
+        if self.count_t > 1.5 then
+            self.grey = math.max(0, 1 - (self.count_t - 1.5) / 0.3)
+            if self.count_t > 1.8 then
                 self.done = true
                 self:remove()
             end
@@ -106,38 +108,56 @@ function CylinderQTE:update()
     end
 end
 
+function CylinderQTE:drawCylinder(alpha)
+    local cyl = Assets.getTexture("battle/cylinder")
+    Draw.setColor(1, 1, 1, alpha)
+    Draw.draw(cyl, CX, CY, 0, 2, 2, cyl:getWidth() / 2, cyl:getHeight() / 2)
+    -- bullets still in the chambers: white caps with a ring, like the video
+    for i = 1, 6 do
+        if self.loaded[i] then
+            local bx, by = CX + CHAMBERS[i][1], CY + CHAMBERS[i][2]
+            Draw.setColor(1, 1, 1, alpha)
+            love.graphics.circle("fill", bx, by, 13)
+            Draw.setColor(0, 0, 0, alpha)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", bx, by, 13)
+            love.graphics.circle("line", bx, by, 7)
+            love.graphics.circle("fill", bx, by, 2)
+            love.graphics.setLineWidth(1)
+        end
+    end
+end
+
 function CylinderQTE:draw()
-    local a = self.alpha_
-    -- Grey the whole battle out a bit
-    Draw.setColor(0.25, 0.25, 0.25, 0.45 * a)
+    -- grey the battle out (the video darkens everything but the UI)
+    Draw.setColor(0.18, 0.18, 0.18, 0.55 * self.grey)
     love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT - 155)
 
-    if self.state ~= "outro" or self.t < 0.2 then
-        -- Rings
-        for i, s in ipairs(SLOTS) do
-            local x, y = CX + s[1], CY + s[2]
-            local is_active = (self.state == "ring" and self.active_slot == i)
-            local tex = Assets.getTexture(is_active and "battle/ring_light_1" or "battle/ring_dark_1")
-            Draw.setColor(1, 1, 1, a * ((self.results[i] and not is_active) and 0.35 or 1))
-            Draw.draw(tex, x, y, 0, 1, 1, tex:getWidth() / 2, tex:getHeight() / 2)
-            if is_active and not self.results[i] then
-                local p = math.min(self.t / CLOSE_TIME, 1.2)
-                local r = RING_R + (1 - p) * 45
+    local a = self.grey
+    if self.state == "rings" then
+        local dark = Assets.getTexture("battle/ring_dark_1")
+        local light = Assets.getTexture("battle/ring_light_1")
+        for i, r in ipairs(self.rings) do
+            local tex = (r.flash > 0 or r.result == "hit") and light or dark
+            Draw.setColor(1, 1, 1, a)
+            Draw.draw(tex, r.x, r.y, 0, 1, 1, tex:getWidth() / 2, tex:getHeight() / 2)
+            local p = self.t - r.start
+            if not r.result and p >= 0 then
+                local rad = math.max(1, RING_R * (p / GROW_TIME))
                 love.graphics.setLineWidth(2)
-                Draw.setColor(0.6, 1, 1, a)
-                love.graphics.circle("line", x, y, math.max(r, 2))
+                Draw.setColor(0.55, 1, 1, a)
+                love.graphics.circle("line", r.x, r.y, rad)
                 love.graphics.setLineWidth(1)
             end
         end
     end
+    self:drawCylinder(a)
 
-    -- Cylinder + counter
-    local cyl = Assets.getTexture("battle/cylinder")
-    Draw.setColor(1, 1, 1, a)
-    Draw.draw(cyl, CX, CY, self.spin * 0.5, 2, 2, cyl:getWidth() / 2, cyl:getHeight() / 2)
-    love.graphics.setFont(Assets.getFont("main_mono", 16))
-    Draw.setColor(1, 1, 1, a)
-    love.graphics.printf(self.left .. "/6", CX - 40, CY - 74, 80, "center")
+    if self.state == "count" then
+        love.graphics.setFont(self.font)
+        Draw.setColor(1, 1, 1, a)
+        love.graphics.printf((6 - self.popped) .. "/6", CX - 60, CY - 78, 120, "center")
+    end
     Draw.setColor(1, 1, 1, 1)
     super.draw(self)
 end

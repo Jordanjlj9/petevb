@@ -5,8 +5,10 @@
 ---@class ShieldSoul : Soul
 local ShieldSoul, super = Class(Soul)
 
-function ShieldSoul:init(x, y)
+---@param half_arc boolean draw only the half of the reach outline on the shield's side (horse attack)
+function ShieldSoul:init(x, y, half_arc)
     super.init(self, x, y, { 0, 1, 0 })
+    self.half_arc = half_arc
 
     self.radius = 60        -- distance from the SOUL to the shield
     self.shield_len = 70    -- length of the shield line
@@ -58,10 +60,18 @@ function ShieldSoul:draw()
     love.graphics.setLineWidth(1)
     Draw.setColor(0, 0.6, 0, 1)
     local pts = {}
-    for i = 0, 8 do
-        local a = (i / 8) * math.pi * 2 + math.pi / 8
-        table.insert(pts, math.cos(a) * self.radius)
-        table.insert(pts, math.sin(a) * self.radius)
+    if self.half_arc then
+        for i = -8, 8 do
+            local a = self.angle + (i / 8) * (math.pi / 2)
+            table.insert(pts, math.cos(a) * self.radius)
+            table.insert(pts, math.sin(a) * self.radius)
+        end
+    else
+        for i = 0, 8 do
+            local a = (i / 8) * math.pi * 2 + math.pi / 8
+            table.insert(pts, math.cos(a) * self.radius)
+            table.insert(pts, math.sin(a) * self.radius)
+        end
     end
     love.graphics.line(pts)
 

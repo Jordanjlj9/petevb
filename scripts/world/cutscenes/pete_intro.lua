@@ -24,7 +24,7 @@ end
 
 -- The locked-up door in the middle of the screen. Back to front: door, boards, tape, chains + lock.
 local function buildDoor()
-    local cx, cy = SCREEN_WIDTH / 2, 205
+    local cx, cy = SCREEN_WIDTH / 2, 242
     local door = piece("world/door/door_1", cx, cy, 0)
     local bits = {
         piece("world/door/boards", cx, cy - 10, 1),
@@ -63,7 +63,6 @@ local function silhouette(path, x, y)
     spr:setParallax(0, 0)
     spr:setColor(0, 0, 0)
     spr.alpha = 0
-    spr:play(0.2, true)
     Game.world:spawnObject(spr, "above_ui")
     return spr
 end
@@ -89,7 +88,7 @@ return {
 
         local px, py = cutscene:getMarker("pete")
         local pete = cutscene:spawnNPC("pete", px, py)
-        pete:setAnimation("back_idle")
+        pete:setFacing("right")
         pete.visible = false
 
         ------------------------------------------------------------------
@@ -107,112 +106,191 @@ return {
             cutscene:text("* C'mon now,[wait:5] partner.[wait:5]\n* It ain't gonna open itself.")
         end
 
-        -- The door fades in from above while the line types out
+        -- (video 7.25-8.0) the door fades in, in place, while the line types out
         local door, bits = buildDoor()
         local all = { door, bits[1], bits[2], bits[3] }
         for _, p in ipairs(all) do
             p.alpha = 0
-            p.y = p.y - 60
-            Game.world.timer:tween(0.8, p, { alpha = 1, y = p.y + 60 }, "out-quad")
+            Game.world.timer:tween(0.75, p, { alpha = 1 })
         end
         cutscene:text("* (You put the Janitor's Key up to a random\nlock)")
-        cutscene:wait(0.6)
+        cutscene:wait(0.5)
 
-        -- Everything glows white, then flies off
+        -- (10.5-11.5) the tape, boards and chains slowly glow white...
         Assets.playSound("sparkle_glock")
-        for _, p in ipairs(all) do p:flash() end
-        cutscene:wait(0.4)
+        local glows = {}
+        for _, b in ipairs(bits) do
+            local fx = b:addFX(ColorMaskFX({ 1, 1, 1 }, 0))
+            table.insert(glows, fx)
+            Game.world.timer:tween(1.0, fx, { amount = 1 })
+        end
+        cutscene:wait(1.5)
 
+        -- (12.0) ...then snap back to colour and fly off: boards and tape up-right, chains down-left
+        for _, fx in ipairs(glows) do fx.amount = 0 end
         Assets.playSound("locker")
         local flings = {
-            { 7, -9, 0.15 },   -- boards: up and right
-            { 6, -7, 0.12 },   -- tape: up and right
-            { -6, -2, -0.1 },  -- chains + lock: down and left
+            { 9, -10, 0.12 },  -- boards
+            { 8, -9, 0.1 },    -- tape
+            { -7, 2, -0.12 },  -- chains + lock
         }
         for i, b in ipairs(bits) do
-            b:setPhysics({ speed_x = flings[i][1], speed_y = flings[i][2], gravity = 0.9, spin = flings[i][3] })
-            b:fadeOutAndRemove(1.0)
+            b:setPhysics({ speed_x = flings[i][1], speed_y = flings[i][2], gravity = 1.0, spin = flings[i][3] })
         end
-        cutscene:wait(1.2)
+        cutscene:wait(1.0)
+        for _, b in ipairs(bits) do b:remove() end
 
-        -- The little bandaid on the door peels off and drops
-        local bandaid = piece("world/door/bandaid/bandaid", door.x - 40, door.y + 110, 4)
-        bandaid:play(0.1, false)
-        bandaid:setPhysics({ speed_y = 1, gravity = 0.5 })
-        bandaid:fadeOutAndRemove(1.2)
-        cutscene:wait(1.6)
+        -- (13.0-15.5) the bandaid on the door flutters down off the screen
+        local bandaid = piece("world/door/bandaid/bandaid", door.x - 54, door.y + 106, 4)
+        bandaid:play(0.25, true)
+        local t0 = 0
+        Game.world.timer:during(2.5, function()
+            t0 = t0 + DT
+            bandaid.y = bandaid.y + 1.6 * DTMULT
+            bandaid.x = door.x - 54 + math.sin(t0 * 4) * 14
+        end, function() bandaid:remove() end)
+        cutscene:wait(3.0)
 
-        -- Door swings open, and we go through it
+        -- (16.0-18.0) the door swings open, we move in through it and everything goes black
         Assets.playSound("dooropen")
         door:setSprite("world/door/door")
-        door:play(0.08, false)
-        cutscene:wait(0.9)
-        Game.world.timer:tween(0.8, door, { scale_x = 12, scale_y = 12 }, "in-cubic")
-        cutscene:wait(0.8)
+        door:play(1 / 15, false)
+        cutscene:wait(0.75)
+        Game.world.timer:tween(1.0, door, { scale_x = 3.2, scale_y = 3.2, alpha = 0 }, "in-quad")
+        cutscene:wait(1.25)
         door:remove()
-        cutscene:wait(0.6)
 
         ------------------------------------------------------------------
-        -- 2. Pete's set: dark and empty at first, then the lights come on
+        -- 2. Pete's set fades in from black (18.75-20.5), Pete walks in from the left
+        --    and stops at his spot (21-24.25); the party comes in behind him.
         ------------------------------------------------------------------
-        black.alpha = 0.45
-        cutscene:wait(1.6)
-        Assets.playSound("noise")
+        Game.world.timer:tween(1.75, black, { alpha = 0 })
+        cutscene:wait(2.0)
         black:remove()
-        for _, chara in ipairs(party) do if chara then chara.visible = true end end
-        pete.visible = true
-        cutscene:wait(0.6)
 
+        local home_x, home_y = pete.x, pete.y
+        pete:setPosition(-30, home_y)
+        pete.visible = true
+        cutscene:walkTo(pete, home_x, home_y, 3.6, "right")
+        cutscene:wait(1.1)
+        local marks = { "spawn", "susie", "ralsei" }
+        for i, chara in ipairs(party) do
+            if chara then
+                local mx, my = cutscene:getMarker(marks[i])
+                chara:setPosition(-40, my)
+                chara.visible = true
+                cutscene:walkTo(chara, mx, my, 0.8, "right")
+            end
+        end
+        cutscene:wait(function() return pete.x >= home_x - 1 end)
+        pete:setFacing("right")
+        cutscene:wait(0.3)
+
+        -- (video) facing his home for "My home...", then round to face the party
         cutscene:text("* My home...")
+        pete:setFacing("left")
+        cutscene:wait(0.35)
         cutscene:text("* It's been ages since I last\nsaw my ol abode.")
         cutscene:text("* Yeah it's very...", "neutral", "susie")
         cutscene:text("* ...", "neutral", "susie")
         cutscene:text("* Colorful?", "nervous", "susie")
+        -- looks at the party, then turns his back to admire the place
+        pete:setFacing("down")
+        cutscene:wait(0.77)
+        pete:setFacing("up")
+        cutscene:wait(0.83)
+        pete:setAnimation("back_idle")
+        cutscene:wait(0.5)
         cutscene:text("* Isn't it a beaut?[wait:5]\n* Thought I'd never see this\nplace ever again...")
         cutscene:text("* If it weren't for you...[wait:10]\nlil' partner.")
         cutscene:text("* I just can't believe it.")
 
+        cutscene:wait(0.45)
         pete:setAnimation("turn")
-        cutscene:text("* Can't believe that you're so\n[wait:10]S T U P I D")
+        cutscene:wait(0.5)
+        -- the line stays up while he draws (the player never closes it)
+        cutscene:text("* Can't believe that you're so\n[speed:0.5]S T U P I D", nil, nil, { advance = false })
+        cutscene:wait(function() return not (cutscene.textbox and cutscene.textbox:isTyping()) end)
+        cutscene:wait(1.3)
 
         ------------------------------------------------------------------
-        -- 3. He draws on them
+        -- 3. He draws on them (54.80): three stars light up over his head, Susie and Ralsei
+        --    jump, the room dims, BANG, hard cut to black.
         ------------------------------------------------------------------
-        Assets.playSound("alert")
-        pete:setAnimation("shoot")
-        if susie then susie:setSprite("battle/attackready") end
-        cutscene:wait(0.25)
+        pete:setAnimation("draw")
+        local stars = {}
+        local function star(i, on)
+            if not stars[i] then
+                stars[i] = Sprite("ambush/star_off", pete.x - 45 + (i - 1) * 16, pete.y - 168)
+                stars[i]:setScale(2)
+                Game.world:spawnObject(stars[i], "above_events")
+            end
+            stars[i]:setSprite(on and "ambush/star_on" or "ambush/star_off")
+        end
+        cutscene:wait(0.05)
+        star(1, false)
+        cutscene:wait(0.15)
+        star(1, true); star(2, false)
+        cutscene:wait(0.05)
+        if susie then susie:setSprite("shock_right") end
+        if ralsei then ralsei:setSprite("surprised_down") end
+        cutscene:wait(0.1)
+        star(2, true); star(3, false)
+        cutscene:wait(0.15)
         local grey = overlay(0, 0, 0, 0.5, "above_events")
-        local stars = Object(pete.x - 24, pete.y - 170)
-        stars.draw = function()
-            love.graphics.setFont(Assets.getFont("main_mono", 20))
-            Draw.setColor(1, 0.9, 0.2, 1)
-            love.graphics.print("***", 0, 0)
+        star(3, true)
+        cutscene:wait(1 / 30)
+
+        -- BANG: the shell leaves the barrel with a little muzzle flash (one frame)
+        local shot = Sprite("bullets/green_bullet_1", 331, 222)
+        shot:setOrigin(68 / 98, 48 / 51)
+        shot:setScale(0.33)
+        shot:setParallax(0, 0)
+        Game.world:spawnObject(shot, "above_events")
+        local flash = Object(0, 0)
+        flash:setParallax(0, 0)
+        flash.draw = function()
+            love.graphics.setLineStyle("rough")
+            love.graphics.setLineWidth(2)
+            Draw.setColor(1, 1, 0.85, 1)
+            love.graphics.line(326, 208, 308, 191)
+            love.graphics.line(313, 210, 300, 205)
+            love.graphics.line(313, 223, 308, 225)
+            love.graphics.line(325, 224, 308, 240)
+            love.graphics.setLineWidth(1)
             Draw.setColor(1, 1, 1, 1)
         end
-        Game.world:spawnObject(stars, "above_events")
-        cutscene:wait(0.35)
+        Game.world:spawnObject(flash, "above_events")
+        cutscene:wait(1 / 30)
 
         -- Ambush: green SOUL + shield
+        cutscene:closeText()
+        shot:remove(); flash:remove(); grey:remove()
+        for _, st in pairs(stars) do st:remove() end
         local ambush = ShieldAmbush()
         Game.world:spawnObject(ambush, "below_textbox")
         cutscene:wait(function() return ambush.done end)
         ambush:remove()
-        grey:remove()
-        stars:remove()
 
+        -- (65.8) back in the room: he's crouched, the others are back to normal
         pete:setAnimation("crouch")
         if susie then susie:resetSprite(); susie:setFacing("right") end
+        if ralsei then ralsei:resetSprite(); ralsei:setFacing("right") end
+        cutscene:wait(0.5)
         cutscene:text("* HEY![wait:5]\n* Did you just shoot at us?!", "teeth", "susie")
         cutscene:text("* ...")
-        -- Susie whips out her axe
+        -- (72.0) Susie swings her axe out and holds it pointed at him
         if susie then
             Assets.playSound("weaponpull_fast")
-            susie:setSprite("battle/attackready")
+            susie:setAnimation("battle/attack")
         end
+        cutscene:wait(0.9)
         cutscene:text("* What the hell?![wait:5]\n* Why?!?!?!?!", "teeth", "susie")
         if susie then susie:resetSprite(); susie:setFacing("right") end
-        pete:setAnimation("talk")
+        -- he cackles before answering
+        pete:setAnimation("laugh")
+        cutscene:wait(1.7)
+        pete:setAnimation("crouch")
         cutscene:text("* Isn't it obvious?[wait:5]\n* I need you filthy Lightners\nout of my way.")
         cutscene:text("* You see, I originally had\nsome other plans before I\nmet you, Kris.")
         cutscene:text("* And when I realized there\nwere more of you...")
@@ -222,29 +300,29 @@ return {
         cutscene:text("* You said you were some\n\"Great Vigilante\".", "annoyed", "susie")
         cutscene:text("* Where you save the ones in\nneed?", "concern", "ralsei")
         cutscene:text("* And that speech about\nreturning to the west to\nlive freely again?", "concern", "ralsei")
-        pete:setAnimation("crouch")
+        pete:setAnimation("holster")
         cutscene:text("* ...")
         cutscene:text("* Did y'all really believe in\nall that nonsense?")
         pete:setAnimation("aim")
-        if susie then susie:setSprite("battle/attackready") end
+        if susie then susie:setSprite("shock_right") end
         shout(cutscene, "IDIOTS!!!!!")
         if susie then susie:resetSprite(); susie:setFacing("right") end
         cutscene:text("* This whole studio is FILLED\nwith actors!")
         cutscene:text("* I used to be one, but they\nthrew me out when they\nCANCELLED my show...")
-        pete:setAnimation("crouch")
+        pete:setAnimation("holster")
         cutscene:text("* You see,[wait:15] I'd 100% understand\ntheir decision and move on\nwith my life...")
         cutscene:text("* But this show...")
         cutscene:text("* Meant everything to my\ncreator...")
         cutscene:text("* I'm really sorry to hear\nthat, Mr. Pe-", "concern", "ralsei")
         pete:setAnimation("aim")
-        if susie then susie:setSprite("battle/attackready") end
+        if susie then susie:setSprite("shock_right") end
         shout(cutscene, "SHUTUP!!!!!")
         if susie then susie:resetSprite(); susie:setFacing("right") end
-        pete:setAnimation("crouch")
+        pete:setAnimation("holster")
         cutscene:text("* I was left to rot all by\nmyself...")
         cutscene:text("* But little did they know,\nI was never alone.")
         cutscene:text("* And I can tell you weren't\nalone out there either, Kris.")
-        pete:setAnimation("talk")
+        pete:setAnimation("laugh")
         cutscene:text("* We all got a friend inside of\nus.[wait:5]\n* And I'd like to meet yours.")
 
         ------------------------------------------------------------------
@@ -283,6 +361,9 @@ return {
         cutscene:wait(0.3)
         c2.alpha = 0; s_ralsei.alpha = 1; c3.alpha = 1
         Assets.playSound("impact")
+        -- The battle theme kicks in on "ACTION!" (the battle picks it up from the same spot)
+        Game.world.music:play("pete_battle")
+        Mod.pete_music_t0 = love.timer.getTime()
         cutscene:wait(0.3)
         Game.world.timer:tween(0.3, c3, { alpha = 0 })
         cutscene:wait(0.5)

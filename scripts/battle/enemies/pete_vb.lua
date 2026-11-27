@@ -77,6 +77,13 @@ function PeteVB:onAct(battler, name)
 
     elseif name == "Distract" then
         self.distracted = true
+        -- Pete can't help but stare (video: open mouth, then the stare he holds)
+        self:setAnimation("stare")
+        -- Kris's distraction dance (Fun Gang sheet)
+        if battler.sprite then
+            battler.sprite:setCustomSprite("party/kris_dance", 0, 0)
+            battler.sprite:play(0.1, true)
+        end
         return "* Kris performed a distraction dance!\n* Pete couldn't help but notice it."
 
     elseif name == "Empty Cylinder" then

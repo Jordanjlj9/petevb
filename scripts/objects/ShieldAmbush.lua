@@ -1,18 +1,43 @@
--- The scripted "Pete shoots Kris" moment from the intro (intro video ~0:55-1:05).
---   1. Hard cut to black: party in battle poses on the left, Pete as a white outline on the right,
---      twirling his revolver. A big green bullet flies in and stops right in front of Kris.
---   2. Kris's SOUL shows up (red), flashes, and turns green with a burst. "Press [Z]" appears.
---   3. Z: Kris raises a shield, the bullet turns pale and shatters.
---   4. The SOUL zips to the middle (green trail), Pete slides off to the right.
---   5. Three shots (blue from up-right, red from the right, blue from down-right). Arrow keys
---      (diagonals too) swing the shield; it flashes red when it blocks.
+-- The scripted "Pete shoots Kris" moment from the intro (intro recording 55.37 - 65.8).
+-- Every position, size, colour and timing below was measured frame by frame (30 fps) from the
+-- recording. Times in the comments are recording times; t = 0 is the hard cut to black (55.367).
+--
+--   55.37  cut to black. Party in their shocked poses, Pete as a dark sprite with a grey edge,
+--          the green bullet flies at Kris and grows, the SOUL fades in big and pink -> white -> red.
+--   57.47  Kris raises his shield (defend pose), the SOUL goes pale green -> white -> green with a
+--          dark green heart burst behind it.
+--   59.10  "Press [Z]" above Kris. The bullet keeps creeping toward him until you press it.
+--   [Z]    the bullet flashes pale and bursts; a ring flashes around the SOUL.
+--   +1.23  the SOUL zips to the middle (trail), Pete slides away to the right.
+--   +2.0   shield swings in from the top, the reach arc draws itself in, three shots come in from the
+--          right, up-right and down-right (light blue far away, red when close). Arrow keys turn it.
+--   last block + 1.27: cut to black, 0.7 s later the room comes back.
 -- `self.done` is set when it's over; the cutscene waits on it.
 ---@class ShieldAmbush : Object
 local ShieldAmbush, super = Class(Object)
 
-local SOUL_HOME_X, SOUL_HOME_Y = 277, 240
-local RADIUS = 57
-local SHIELD_LEN = 135
+local SOUL_SCALE = 1.5                    -- the SOUL is drawn 1.5x in this scene
+local KRIS_SOUL_X, KRIS_SOUL_Y = 123, 163 -- SOUL on Kris's chest
+local HOME_X, HOME_Y = 276, 238           -- SOUL position for the shield part
+local GREEN = { 0, 0.75, 0 }
+local ARC_COLOR = { 0, 0.69, 0 }
+local SHIELD_BLUE = { 0.2, 0.2, 0.9 }
+local ARC_R = 55.5
+-- Shield shape, facing right (u = forward, v = clockwise side): a long line and a shorter one
+-- that meets it at one end, like a thin wedge.
+local LONG_A, LONG_B = { 59, -62 }, { 59, 69 }
+local SHORT_A = { 35, -23 }
+local HIT_DIST = 88   -- bullet centre distance at which it touches the shield
+local RED_DIST = 170  -- bullets turn from light blue to red this close
+-- Pete's outline frames: shown at these times after the cut
+local PETE_FRAMES = { 0, 0.167, 0.333, 0.467, 0.7 }
+
+local function topLeftSprite(parent, path, x, y)
+    local spr = Sprite(path, x, y)
+    spr:setScale(2)
+    parent:addChild(spr)
+    return spr
+end
 
 function ShieldAmbush:init()
     super.init(self, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -20,160 +45,210 @@ function ShieldAmbush:init()
 
     self.done = false
     self.state = "intro"
+    self.t = 0
     self.timer = Timer()
     self:addChild(self.timer)
 
-    -- Party, Kristal's battle sprites at 2x, placed like the video
-    self.kris = self:addPartySprite("party/kris/dark/battle/idle", 124, 190, true)
-    self.susie = self:addPartySprite("party/susie/dark/battle/idle", 104, 262, true)
-    self.ralsei = self:addPartySprite("party/ralsei/dark/battle/idle", 122, 378, true)
+    -- big heart burst behind everyone
+    self.burst = Sprite("player/heart", KRIS_SOUL_X, KRIS_SOUL_Y)
+    self.burst:setOrigin(0.5, 0.5)
+    self.burst:setColor(0, 0.4, 0)
+    self.burst.visible = false
+    self.burst.layer = -10
+    self:addChild(self.burst)
 
-    -- Pete: white outline, twirling the gun
-    self.pete = Sprite("ambush/pete_outline", 480, 190)
-    self.pete:setOrigin(0.5, 0.5)
-    self.pete:setScale(2)
-    self.pete:play(0.08, true)
-    self:addChild(self.pete)
+    -- Party exactly where (and in the poses) the recording has them
+    self.kris = topLeftSprite(self, "party/kris/dark/walk/right_1", 106, 134)
+    self.susie = topLeftSprite(self, "party/susie/dark/shock_right", 64, 208)
+    self.ralsei = topLeftSprite(self, "party/ralsei/dark/surprised_down", 92, 308)
 
-    -- SOUL on Kris's chest
-    self.soul_x, self.soul_y = 124, 168
+    -- Pete: his sprite with a grey edge (the gun is still smoking from the shot)
+    self.pete = topLeftSprite(self, "ambush/pete_outline_1", 300, 128)
+    self.pete_frame = 1
+
+    -- The bullet (origin = bottom-right corner of the shell)
+    self.big = Sprite("bullets/green_bullet_1", 322, 221)
+    self.big:setOrigin(68 / 98, 48 / 51)
+    self.big:setScale(0.55)
+    self.big.layer = 5
+    self:addChild(self.big)
+    self.big_x, self.big_y = 322, 221
+
+    -- SOUL
+    self.soul_x, self.soul_y = KRIS_SOUL_X, KRIS_SOUL_Y
     self.soul = Sprite("player/heart", self.soul_x, self.soul_y)
     self.soul:setOrigin(0.5, 0.5)
-    self.soul:setColor(1, 0.85, 0.85)
-    self.soul.visible = false
+    self.soul:setScale(1.7)
+    self.soul:setColor(0.9, 0.45, 0.5)
+    self.soul.layer = 10
     self:addChild(self.soul)
 
-    self.angle = 0
+    self.ring = Sprite("ambush/heart_outline", 0, 0)
+    self.ring:setOrigin(0.5, 0.5)
+    self.ring:setScale(SOUL_SCALE)
+    self.ring:setColor(0, 0.45, 0)
+    self.ring.visible = false
+    self.ring.layer = 11
+    self:addChild(self.ring)
+
+    self.angle = -math.pi / 2
     self.target_angle = 0
     self.flash = 0
     self.show_shield = false
+    self.arc_progress = 0
     self.bullets = {}
     self.trail = {}
+    self.show_prompt = false
 
     self:startSequence()
 end
 
-function ShieldAmbush:addPartySprite(path, x, y, animate)
-    local spr = Sprite(path, x, y)
-    spr:setOrigin(0.5, 1)
-    spr:setScale(2)
-    if animate then spr:play(0.2, true) end
-    self:addChild(spr)
-    return spr
+function ShieldAmbush:tweenColor(obj, time, r, g, b)
+    local c = { obj.color[1], obj.color[2], obj.color[3] }
+    local t = { v = 0 }
+    self.timer:tween(time, t, { v = 1 }, "linear")
+    self.timer:during(time + 0.02, function()
+        obj:setColor(MathUtils.lerp(c[1], r, t.v), MathUtils.lerp(c[2], g, t.v), MathUtils.lerp(c[3], b, t.v))
+    end)
 end
 
 function ShieldAmbush:startSequence()
     self.timer:script(function(wait)
-        -- The big green bullet flies in and stops in front of Kris
-        Assets.playSound("bigcut")
-        self.big = Sprite("bullets/green_bullet_1", 300, 172)
-        self.big:setOrigin(0.5, 0.5)
-        self.big:setScale(0.8)
-        self:addChild(self.big)
-        self.big:slideTo(222, 172, 0.25, "out-cubic")
-        self.timer:tween(0.25, self.big, { scale_x = 2, scale_y = 2 }, "out-cubic")
-        self.soul.visible = true
-        wait(0.25)
-        self.soul:setColor(1, 0, 0)
-        wait(2.0)
+        -- 55.37-55.57: the bullet flies in and grows to full size in front of Kris
+        self.timer:tween(0.2, self, { big_x = 284, big_y = 218 }, "linear")
+        self.timer:tween(0.2, self.big, { scale_x = 2, scale_y = 2 }, "linear")
+        -- the SOUL fades in big and pink, flashes white, then settles red at its normal size
+        self:tweenColor(self.soul, 0.2, 1, 1, 1)
+        self.timer:tween(0.133, self.soul, { scale_x = 2, scale_y = 2 }, "linear")
+        wait(0.267)
+        self:tweenColor(self.soul, 0.13, 1, 0, 0)
+        self.timer:tween(0.1, self.soul, { scale_x = SOUL_SCALE, scale_y = SOUL_SCALE }, "linear")
+        wait(0.2)
+        self.creep = true
 
-        -- Flash, then green with a burst
-        self.soul:setColor(1, 1, 1)
-        Assets.playSound("noise")
-        wait(0.12)
-        self.soul:setColor(0, 1, 0)
+        -- 57.47: Kris raises his shield, the SOUL turns green
+        wait(1.63)
+        self.kris:setSprite("party/kris/dark/battle/defend_6")
+        self.kris:setPosition(100, 129)
+        wait(0.1)
+        self:tweenColor(self.soul, 0.033, 0.6, 0.85, 0.6)
+        wait(0.033)
+        self:tweenColor(self.soul, 0.133, 1, 1, 1)
+        wait(0.2)
         Assets.playSound("bell")
-        local burst = Sprite("player/heart", self.soul_x, self.soul_y)
-        burst:setOrigin(0.5, 0.5)
-        burst:setColor(0, 0.35, 0)
-        burst.layer = -1
-        self:addChild(burst)
-        self.timer:tween(0.5, burst, { scale_x = 4, scale_y = 4, alpha = 0 }, "out-quad", function() burst:remove() end)
-        wait(1.5)
+        self.burst.visible = true
+        self.burst:setScale(SOUL_SCALE)
+        self.burst.alpha = 0.6
+        self.timer:tween(0.6, self.burst, { scale_x = 7, scale_y = 7, alpha = 0 }, "out-quad")
+        self:tweenColor(self.soul, 0.2, GREEN[1], GREEN[2], GREEN[3])
 
-        -- Wait for Z
+        -- 59.10: "Press [Z]"
+        wait(1.3)
+        self.show_prompt = true
         self.state = "prompt"
         while self.state == "prompt" do wait() end
+        self.show_prompt = false
+        self.creep = false
 
-        -- Shield up; the bullet goes pale and shatters
+        -- [Z]: the shell flashes pale and pops, a ring flashes around the SOUL
         Assets.playSound("bell_bounce_short")
-        self.kris_shield = Sprite("ambush/kris_shield", 146, 168)
-        self.kris_shield:setOrigin(0.5, 0.5)
-        self.kris_shield:setScale(2)
-        self:addChild(self.kris_shield)
-        self.big.alpha = 0.6
-        wait(0.25)
-        self.big.alpha = 1
-        self.big:setSprite("bullets/green_bullet")
-        self.big:play(0.07, false, function(spr) spr:remove() end)
+        self.big:setSprite("bullets/green_bullet_2")
+        self.big:setScale(2.2)
+        self.ring.visible = true
+        self.ring:setPosition(self.soul_x, self.soul_y)
+        self.ring.alpha = 1
+        self.timer:tween(0.2, self.ring, { alpha = 0 }, "linear")
+        wait(1 / 30)
         Assets.playSound("break2")
-        wait(1.0)
+        self.big:setScale(2)
+        self.big:setAnimation({ "bullets/green_bullet", 1 / 20, false, frames = { 3, 4, 5, 6, 7 },
+            callback = function(spr) spr:remove() end })
+        self.big_vx = 13
+        wait(1.2)
 
-        -- SOUL zips to the middle with a trail; Pete slides off
+        -- 61.83: the SOUL zips to the middle with a trail, Pete slides off to the right
         self.state = "moving"
-        self.pete:slideTo(SCREEN_WIDTH + 140, 190, 0.5, "in-quad")
-        self.soul:slideTo(SOUL_HOME_X, SOUL_HOME_Y, 0.4, "out-quad")
-        wait(0.5)
-        self.soul_x, self.soul_y = SOUL_HOME_X, SOUL_HOME_Y
+        self.timer:tween(0.35, self.pete, { x = self.pete.x + 260 }, "in-quad")
+        self.timer:tween(0.33, self, { soul_x = HOME_X, soul_y = HOME_Y }, "linear")
+        wait(0.34)
+        self.soul_x, self.soul_y = HOME_X, HOME_Y
+        self.state = "alone"
+        wait(0.4)
 
-        -- Shield swings in from the top to face right
+        -- 62.57: the shield swings in from the top, the reach arc draws itself in
         self.angle = -math.pi / 2
         self.target_angle = 0
         self.show_shield = true
         self.state = "shield"
-        wait(0.6)
+        self.timer:after(0.06, function()
+            self.timer:tween(0.15, self, { arc_progress = 1 }, "linear")
+        end)
 
-        local shots = {
-            { -math.pi / 4, "blue" }, { 0, "red" }, { math.pi / 4, "blue" },
-        }
-        for _, s in ipairs(shots) do
-            self:fire(s[1], s[2])
-            wait(0.5)
-        end
+        -- three shots: right, up-right, down-right
+        self.timer:after(0.28, function() self:fire(0, 20) end)
+        self.timer:after(0.41, function() self:fire(-math.pi / 4, 16.7) end)
+        self.timer:after(0.61, function() self:fire(math.pi / 4, 16) end)
+        wait(0.7)
         while #self.bullets > 0 do wait() end
-        wait(0.3)
+        wait(1.27)
 
-        -- Cut to black
-        for _, obj in ipairs({ self.kris, self.susie, self.ralsei, self.soul, self.kris_shield }) do
-            if obj then obj.visible = false end
-        end
-        self.show_shield = false
-        wait(0.6)
+        -- cut to black, then back to the room
+        self.blackout = true
+        wait(0.7)
         self.done = true
     end)
 end
 
-function ShieldAmbush:fire(from_angle, color)
-    local tex = color == "blue" and "bullets/pete_bullet_blue" or "bullets/pete_bullet"
-    local dist = 380
-    local b = Sprite(tex, self.soul_x + math.cos(from_angle) * dist, self.soul_y + math.sin(from_angle) * dist)
+function ShieldAmbush:fire(from_angle, speed)
+    local dist = 400
+    local b = Sprite("bullets/pete_bullet_blue",
+        HOME_X + math.cos(from_angle) * dist, HOME_Y + math.sin(from_angle) * dist)
     b:setOrigin(0.5, 0.5)
     b:setScale(2)
     b.rotation = from_angle + math.pi
     b.from = from_angle
-    b.physics.speed = 11
+    b.red = false
+    b.physics.speed = speed
     b.physics.direction = from_angle + math.pi
-    Assets.playSound("bigcut", 0.6)
+    b.layer = 6
     self:addChild(b)
     table.insert(self.bullets, b)
 end
 
 function ShieldAmbush:update()
     super.update(self)
+    self.t = self.t + DT
+
+    -- Pete's smoking-gun frames
+    local frame = 1
+    for i, ft in ipairs(PETE_FRAMES) do
+        if self.t >= ft then frame = i end
+    end
+    if frame ~= self.pete_frame then
+        self.pete_frame = frame
+        self.pete:setSprite("ambush/pete_outline_" .. frame)
+    end
+
+    -- the shell creeps toward Kris while you wait (~5 px a second)
+    if self.creep and self.big_x > 240 then
+        self.big_x = self.big_x - 4.7 * DT
+        self.big_y = self.big_y - 0.7 * DT
+    end
+    if self.big_vx then self.big_x = self.big_x + self.big_vx * DTMULT end
+    if not self.big:isRemoved() then self.big:setPosition(self.big_x, self.big_y) end
 
     if self.state == "prompt" and Input.pressed("confirm") then
-        self.state = "shielding"
+        self.state = "popped"
     end
 
-    -- SOUL trail while it moves
+    -- SOUL + trail
     if self.state == "moving" then
-        table.insert(self.trail, { self.soul.x, self.soul.y, 0.4 })
+        table.insert(self.trail, 1, { self.soul_x, self.soul_y })
+        if #self.trail > 4 then table.remove(self.trail) end
+    elseif #self.trail > 0 and self.state ~= "moving" then
+        table.remove(self.trail)
     end
-    for i = #self.trail, 1, -1 do
-        local tr = self.trail[i]
-        tr[3] = tr[3] - DT
-        if tr[3] <= 0 then table.remove(self.trail, i) end
-    end
+    self.soul:setPosition(self.soul_x, self.soul_y)
 
     if self.state == "shield" then
         local dx, dy = 0, 0
@@ -183,23 +258,29 @@ function ShieldAmbush:update()
         if Input.down("down") then dy = dy + 1 end
         if dx ~= 0 or dy ~= 0 then self.target_angle = math.atan2(dy, dx) end
     end
-    local diff = MathUtils.angleDiff(self.target_angle, self.angle)
-    local step = 0.4 * DTMULT
-    if math.abs(diff) <= step then self.angle = self.target_angle
-    else self.angle = self.angle + (diff > 0 and step or -step) end
+    if self.show_shield then
+        local diff = MathUtils.angleDiff(self.target_angle, self.angle)
+        local step = 0.35 * DTMULT
+        if math.abs(diff) <= step then self.angle = self.target_angle
+        else self.angle = self.angle + (diff > 0 and step or -step) end
+    end
     if self.flash > 0 then self.flash = self.flash - DTMULT end
 
-    -- Bullets vs shield / SOUL
+    -- Bullets: light blue far away, red up close; blocked by the shield or they hit the SOUL
     for i = #self.bullets, 1, -1 do
         local b = self.bullets[i]
         local d = MathUtils.dist(b.x, b.y, self.soul_x, self.soul_y)
+        if not b.red and d <= RED_DIST then
+            b.red = true
+            b:setSprite("bullets/pete_bullet")
+        end
         local facing = math.abs(MathUtils.angleDiff(b.from, self.angle)) < math.rad(30)
-        if d <= RADIUS + 6 and facing then
+        if d <= HIT_DIST and facing then
             Assets.playSound("bell", 0.6)
-            self.flash = 4
+            self.flash = 2
             b:remove()
             table.remove(self.bullets, i)
-        elseif d < 10 then
+        elseif d < 12 then
             Assets.playSound("hurt")
             self.soul:shake(4)
             b:remove()
@@ -208,46 +289,69 @@ function ShieldAmbush:update()
     end
 end
 
+local function rot(a, u, v)
+    local c, s = math.cos(a), math.sin(a)
+    return u * c - v * s, u * s + v * c
+end
+
+function ShieldAmbush:drawShield()
+    local sx, sy = self.soul_x, self.soul_y
+    love.graphics.setLineStyle("rough")
+
+    -- reach arc: half of a 12-sided ring on the right, drawn in from both ends
+    if self.arc_progress > 0 then
+        Draw.setColor(ARC_COLOR[1], ARC_COLOR[2], ARC_COLOR[3], 1)
+        love.graphics.setLineWidth(1)
+        local pts = {}
+        for i = 0, 6 do
+            local a = math.rad(-90 + i * 30)
+            table.insert(pts, { sx + math.cos(a) * ARC_R, sy + math.sin(a) * ARC_R })
+        end
+        -- segments 1..6; reveal the outer ones first
+        local order = { 1, 6, 2, 5, 3, 4 }
+        local shown = math.floor(self.arc_progress * 6 + 0.001)
+        for k = 1, shown do
+            local s = order[k]
+            love.graphics.line(pts[s][1], pts[s][2], pts[s + 1][1], pts[s + 1][2])
+        end
+    end
+
+    -- the shield itself
+    local ax, ay = rot(self.angle, LONG_A[1], LONG_A[2])
+    local bx, by = rot(self.angle, LONG_B[1], LONG_B[2])
+    local cx, cy = rot(self.angle, SHORT_A[1], SHORT_A[2])
+    love.graphics.setLineWidth(4)
+    Draw.setColor(SHIELD_BLUE[1], SHIELD_BLUE[2], SHIELD_BLUE[3], 1)
+    love.graphics.line(sx + cx, sy + cy, sx + bx, sy + by)
+    if self.flash > 0 then Draw.setColor(1, 0, 0, 1) end
+    love.graphics.line(sx + ax, sy + ay, sx + bx, sy + by)
+    love.graphics.setLineWidth(1)
+end
+
 function ShieldAmbush:draw()
     Draw.setColor(0, 0, 0, 1)
     love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+    if self.blackout then return end
 
-    -- green trail behind the moving SOUL
+    -- trail behind the moving SOUL
     local heart = Assets.getTexture("player/heart")
-    for _, tr in ipairs(self.trail) do
-        Draw.setColor(0, 0.6, 0, tr[3] / 0.4 * 0.6)
-        Draw.draw(heart, tr[1], tr[2], 0, 1, 1, heart:getWidth() / 2, heart:getHeight() / 2)
-    end
-
-    if self.show_shield then
-        local sx, sy = self.soul_x, self.soul_y
-        -- reach arc (half octagon on the facing side)
-        love.graphics.setLineWidth(1)
-        Draw.setColor(0, 0.6, 0, 1)
-        local pts = {}
-        for i = -2, 2 do
-            local a = self.angle + i * (math.pi / 4)
-            table.insert(pts, sx + math.cos(a) * RADIUS)
-            table.insert(pts, sy + math.sin(a) * RADIUS)
-        end
-        love.graphics.line(pts)
-        -- shield
-        local cx, cy = sx + math.cos(self.angle) * RADIUS, sy + math.sin(self.angle) * RADIUS
-        local px, py = -math.sin(self.angle) * SHIELD_LEN / 2, math.cos(self.angle) * SHIELD_LEN / 2
-        love.graphics.setLineWidth(3)
-        if self.flash > 0 then Draw.setColor(1, 0, 0, 1) else Draw.setColor(0.25, 0.25, 1, 1) end
-        love.graphics.line(cx - px, cy - py, cx + px, cy + py)
-        love.graphics.setLineWidth(1)
+    local alphas = { 0.55, 0.35, 0.2, 0.1 }
+    for i, tr in ipairs(self.trail) do
+        Draw.setColor(GREEN[1], GREEN[2], GREEN[3], alphas[i] or 0.1)
+        Draw.draw(heart, tr[1], tr[2], 0, SOUL_SCALE, SOUL_SCALE, 8, 8)
     end
     Draw.setColor(1, 1, 1, 1)
 
     super.draw(self)
 
-    if self.state == "prompt" then
+    if self.show_shield then self:drawShield() end
+
+    if self.show_prompt then
         love.graphics.setFont(Assets.getFont("small"))
         Draw.setColor(1, 1, 1, 1)
-        love.graphics.print("Press [Z]", 92, 124)
+        love.graphics.print("Press [Z]", 91, 123)
     end
+    Draw.setColor(1, 1, 1, 1)
 end
 
 return ShieldAmbush
