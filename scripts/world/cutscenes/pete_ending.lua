@@ -64,7 +64,7 @@ return {
         cutscene:wait(0.4)
         pete:setAnimation("sad")
         cutscene:text("* Is this REALLY what he\nwould've wanted?")
-        cutscene:text("* Ohh, Mr. Pete...\n* It's not too late to make\nthings right?", "concern", "ralsei")
+        cutscene:text("* Ohh, Mr. Pete...\n* It's not too late to\nmake things right?", "concern", "ralsei")
         cutscene:text("* Save your breath, lil'\nfluff ball...")
         cutscene:text("* \"FATHER\" said the same thing,\nand look where it lead me...")
         cutscene:text("* ...")
