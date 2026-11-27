@@ -79,10 +79,10 @@ return {
       parallaxy = 1,
       properties = {},
       objects = {
-        { id = 10, name = "spawn", type = "", shape = "point", x = 150, y = 190, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
-        { id = 11, name = "susie", type = "", shape = "point", x = 150, y = 255, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
-        { id = 12, name = "ralsei", type = "", shape = "point", x = 150, y = 320, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
-        { id = 13, name = "pete", type = "", shape = "point", x = 470, y = 250, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
+        { id = 10, name = "spawn", type = "", shape = "point", x = 135, y = 205, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
+        { id = 11, name = "susie", type = "", shape = "point", x = 140, y = 298, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
+        { id = 12, name = "ralsei", type = "", shape = "point", x = 135, y = 383, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
+        { id = 13, name = "pete", type = "", shape = "point", x = 465, y = 298, width = 0, height = 0, rotation = 0, visible = true, properties = {} },
         { id = 14, name = "ralsei_off", type = "", shape = "point", x = 150, y = 420, width = 0, height = 0, rotation = 0, visible = true, properties = {} }
       }
     }

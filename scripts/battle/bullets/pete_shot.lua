@@ -1,0 +1,34 @@
+-- One of Pete's revolver shots. Flies straight at the SOUL.
+-- In the shield attack (`shieldable`), it is stopped if the shield faces it.
+local PeteShot, super = Class(Bullet)
+
+---@param color string "red", "blue" or "yellow"
+function PeteShot:init(x, y, dir, speed, color, shieldable)
+    local tex = "bullets/pete_bullet"
+    if color == "blue" then tex = "bullets/pete_bullet_blue"
+    elseif color == "yellow" then tex = "bullets/pete_bullet_yellow" end
+    super.init(self, x, y, tex)
+
+    self:setScale(2)
+    self.physics.direction = dir
+    self.physics.speed = speed
+    -- Bullet art points right with the tip on the right; turn it toward where it flies
+    self.rotation = dir
+    self.shieldable = shieldable
+    self.damage = 18
+end
+
+function PeteShot:update()
+    local soul = Game.battle.soul
+    if self.shieldable and soul and soul.blocks then
+        local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
+        if d <= soul.radius + 6 and soul:blocks(self.x, self.y) then
+            soul:onBlock()
+            self:remove()
+            return
+        end
+    end
+    super.update(self)
+end
+
+return PeteShot

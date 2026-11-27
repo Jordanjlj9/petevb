@@ -1,5 +1,7 @@
--- Pete n VB, battle side. Stats, ACTs and waves are placeholders until the
--- rest of the fight (after the intro) is recorded and transcribed.
+-- Pete n VB, battle side. ACTs and X-Actions follow the fight video:
+--   Kris:   Check / Reason / Intervention (with Susie + Ralsei); later Reason becomes Distract
+--   Susie:  "Reason" S-Action, later "Empty Cylinder"
+--   Ralsei: "Reason" R-Action, later "Empty Cylinder"
 local PeteVB, super = Class(EnemyBattler)
 
 function PeteVB:init()
@@ -15,35 +17,76 @@ function PeteVB:init()
     self.money = 0
     self.spare_points = 0
 
-    self.waves = {
-        "pete_quickdraw",
-        "pete_crossfire",
+    self.waves = {}
+    self.dialogue = {}
+    self.dialogue_offset = { 0, -30 }
+
+    -- TODO: the Check text is never shown in the recordings.
+    self.check = "AT 10 DF 10\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
+
+    self.text = {}
+
+    self:registerAct("Reason")
+    self:registerAct("Intervention", "", { "susie", "ralsei" })
+
+    -- Per-turn bookkeeping
+    self.reason_shown = false
+    self.distracted = false
+end
+
+function PeteVB:onTurnStart()
+    self.reason_shown = false
+    self.distracted = false
+end
+
+--- Swap Kris's "Reason" for "Distract" (after Susie works out the cylinder plan).
+function PeteVB:unlockDistract()
+    for i, act in ipairs(self.acts) do
+        if act.name == "Reason" then
+            table.remove(self.acts, i)
+            break
+        end
+    end
+    -- Keep "Distract" where "Reason" was (between Check and Intervention)
+    local distract = {
+        ["character"] = nil, ["name"] = "Distract", ["description"] = "",
+        ["party"] = {}, ["tp"] = 0, ["short"] = false,
     }
+    table.insert(self.acts, 2, distract)
+end
 
-    self.dialogue = {
-        "Draw, partner!",
-        "Smile for the camera!",
-    }
-
-    self.check = "AT 10 DF 0\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
-
-    self.text = {
-        "* Pete twirls his revolver.",
-        "* VB stares from Pete's back.",
-        "* The boom mic sways overhead.",
-    }
-    self.low_health_text = "* Pete's grip on his revolver\nis shaking."
-
-    -- TODO: the video shows a "distraction" mechanic around 5:48. Replace this with how it really works.
-    self:registerAct("Distract", "Throw\nhim off")
+local function finishSilently()
+    local action = Game.battle:getCurrentAction()
+    if action then Game.battle:finishAction(action) end
 end
 
 function PeteVB:onAct(battler, name)
-    if name == "Distract" then
-        self:addMercy(5)
-        self.dialogue_override = "Huh?! Where'd ya-"
-        return "* You waved at the camera.\n* Pete got distracted!"
+    local who = battler.chara.id
+
+    if name == "Reason" then
+        -- Everyone reasoning shows one shared line, like the video
+        if self.reason_shown then
+            finishSilently()
+            return
+        end
+        self.reason_shown = true
+        return "* You tried to reason with the upset\ncowboy.\n* He seems to not care what you\nhave to say."
+
+    elseif name == "Intervention" then
+        return "* Everyone sits in a circle."
+
+    elseif name == "Distract" then
+        self.distracted = true
+        return "* Kris performed a distraction dance!\n* Pete couldn't help but notice it."
+
+    elseif name == "Empty Cylinder" then
+        local enemy = self
+        Game.battle:startActCutscene(function(cutscene)
+            Game.battle.encounter:emptyCylinder(cutscene, who, enemy)
+        end)
+        return
     end
+
     return super.onAct(self, battler, name)
 end
 
