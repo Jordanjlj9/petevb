@@ -3,44 +3,51 @@
 A playable recreation of PootStablook's fan-made Pete n VB fight ("One Hell Of A Ride"), built in
 [Kristal](https://github.com/KristalTeam/Kristal). Mod id: `petevb` — put this folder at `Kristal/mods/petevb`.
 
-Everything below was matched frame by frame against two screen recordings of the video
-(intro 0:00–2:56 and the fight up to ~6:16).
+Everything below was matched frame by frame (positions, sprites, colours and timings measured
+from the recordings) against three screen recordings of the video.
 
 ## Intro (overworld)
 
-- Black screen, "Over there, lil' partner!", **Use Key / Do Not**
-- The door fades in, the boards/tape/chains flash white and fly off, the bandaid drops, the door opens and we go through
-- The set starts dark and empty, then the lights come on
+- Black screen, "Over there, lil' partner!", **Use Key / Do Not** (the heart starts in the middle)
+- The door fades in, the boards/tape/chains glow white and pop off, the bandaid flutters down,
+  the door opens and the screen goes black
+- The set fades in empty; Pete walks in from the left, the party follows him in
 - Full dialogue with the same speakers, portraits and line breaks as the video; Pete's poses follow it
-  (back turned → turning round → drawing his gun → crouched → aiming on "Left me no choice", "IDIOTS!!!!!", "SHUTUP!!!!!")
-- **Ambush**: hard cut to black, white-outline Pete twirling his gun, big green bullet stops at Kris,
-  SOUL goes red → white flash → green with a burst, **Press [Z]**, Kris's shield, bullet shatters,
-  SOUL zips to the middle, three shots to block with the shield (arrow keys, diagonals work)
-- Camera pans up into white: "Just smile to the camera, Lightner." … then **Lights / Camera / ACTION!**
+- "Can't believe that you're so S T U P I D": he draws, three stars light up over his head, Susie and
+  Ralsei jump, the room dims, BANG
+- **Ambush**: Pete as a dark sprite with a grey edge (smoking gun), the green shell flies at Kris and grows,
+  the SOUL fades in pink → white → red, Kris raises his shield, SOUL turns green with a heart burst,
+  **Press [Z]**, the shell pops, the SOUL zips to the middle, three shots (light blue far away, red up
+  close) to block with the shield (arrow keys, diagonals work)
+- Susie swings her axe out at "What the hell?!", jumps at "IDIOTS!!!!!" and "SHUTUP!!!!!"
+- Camera pans up into white, "Just smile to the camera, Lightner." … **Lights / Camera / ACTION!** with
+  the party fading in as silhouettes, Susie swings her axe, and the battle fades in with its theme
 
 ## Battle
 
-- Party HP 150 / 170 / 130, Susie has Rude Buster + UltimatHeal, Ralsei Heal Prayer + Pacify (chapter 2 setup)
-- Opens on Pete's set → silhouettes on white → "Bullseye!" reel → the desert set
+- Party HP 150 / 170 / 130
 - Kris: **Check / Reason / Intervention**; Susie's S-Action and Ralsei's R-Action: **Reason**
-- Turn 1: Ralsei and Pete's bubbles → **"Lock and loaded."** green SOUL + shield, sign shows where the next shot comes from, big green bullet at the end
-- Turn 2: Susie / Pete / Ralsei argument → **"IT'S MY BOOT!"** boot on a chain, pellets, the white creature climbing out
-- Turn 3: Ralsei pleads, Pete reloads (CLICK!) → **"Let's put some holes into ya!"** riders + crosshair
-- Turn 4: Susie's idea → **Empty Cylinder** QTE (press Z when the circle meets the ring; +1% mercy per bullet),
-  Ralsei learns it, Kris gets **Distract**. Empty Cylinder only works on a turn Kris distracted Pete.
+- Turn 1 **"Lock and loaded."** green SOUL + shield, the sign shows where the next shot comes from,
+  then the big green shell
+- Turn 2 **"IT'S MY BOOT!"**, turn 3 **"Let's put some holes into ya!"**
+- Turn 4: Susie's idea → **Empty Cylinder** QTE (+1% mercy per bullet), Ralsei learns it, Kris gets
+  **Distract**. Empty Cylinder only works on a turn Kris distracted Pete.
+- Turns 4–8 (distract turns): "A friend for a friend" (VB head), "Onwards my steed!" (puppet horse),
+  "Let's make some noise!" (cartridges), "I'm a-givin' ya one second to draw a gun!" (quick draw)
+- **Green bullets** (the big shell, the horse's green orbs) hit you if the shield isn't facing them,
+  and bounce straight back if it is.
+- Battle theme: `assets/music/pete_battle.ogg`, one seamless loop (130.76 s) cut from the recording.
 
 ## Art
 
-All art is by **PootStablook / PooterStapot** (official Pete n VB sheet + background sheet), cut by script.
-Still placeholder: Kris's pink shield and the shield bar graphics in `assets/sprites/ambush/`.
+All art is by **PootStablook / PooterStapot** (official Pete n VB sheet, background sheet and the
+Fun Gang sheet), cut by script. Party sprites are Kristal's own.
 
-## TODO
+## Not in yet
 
-- Fight music and sound effects (the recordings were checked frame by frame, so no audio was matched)
-- "Do Not" at the door, and the cut-off lines ("I'm pretty good at di…")
-- The Check text
-- Everything after ~6:16 of the video: the rhythm section (~4:57 in the full video), the grand finale (~11:13),
-  the ending and the Shadow Crystal (~14:13). Turns after turn 4 currently loop the three attacks.
+- Voice lines and most of the original sound effects (stand-ins from Kristal are used)
+- Turn 8's attack and everything after it in the video (waiting on more recordings); after turn 8 the
+  distract attacks repeat
 
 ## Testing
 

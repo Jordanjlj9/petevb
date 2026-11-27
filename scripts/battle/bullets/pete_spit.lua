@@ -23,12 +23,17 @@ end
 function Spit:update()
     self.life = self.life + DT
     local soul = Game.battle.soul
-    if soul and soul.blocks then
+    if not self.reflected and soul and soul.blocks then
         local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
         if d <= soul.radius + 8 and soul:blocks(self.x, self.y) then
-            soul:onBlock()
-            self:remove()
-            return
+            if self.kind == "orb" then
+                -- green orbs bounce back off the shield
+                soul:reflect(self)
+            else
+                soul:onBlock()
+                self:remove()
+                return
+            end
         end
     end
     super.update(self)

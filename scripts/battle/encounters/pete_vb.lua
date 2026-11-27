@@ -67,12 +67,15 @@ end
 
 function PeteVB:update()
     super.update(self)
-    -- Keep the battle theme going from where it started in the intro instead of restarting it
-    if not self.music_synced and Game.battle.music and Game.battle.music:isPlaying() then
-        self.music_synced = true
-        if Mod.pete_music_t0 then
-            Game.battle.music:seek((love.timer.getTime() - Mod.pete_music_t0) % 130.758)
-        end
+    -- Coming from the intro, the battle fades in from white (the theme starts with it)
+    if Mod.pete_white_in then
+        Mod.pete_white_in = false
+        local white = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+        white:setColor(1, 1, 1)
+        white.alpha = 0.85
+        white.layer = BATTLE_LAYERS["top"]
+        Game.battle:addChild(white)
+        Game.battle.timer:tween(0.35, white, { alpha = 0 }, "linear", function() white:remove() end)
     end
     -- Run a cutscene before the menu opens (Kristal shows the menu first, so start it right after)
     if self.pending_cutscene and Game.battle.state == "ACTIONSELECT" and not Game.battle.cutscene then

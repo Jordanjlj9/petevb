@@ -10,7 +10,7 @@ function ShieldSoul:init(x, y, half_arc)
     super.init(self, x, y, { 0, 1, 0 })
     self.half_arc = half_arc
 
-    self.radius = 60        -- distance from the SOUL to the shield
+    self.radius = 59        -- distance from the SOUL to the shield
     self.shield_len = 70    -- length of the shield line
     self.angle = -math.pi / 2
     self.target_angle = self.angle
@@ -51,40 +51,70 @@ function ShieldSoul:blocks(x, y)
 end
 
 function ShieldSoul:onBlock()
-    self.flash_timer = 4
+    self.flash_timer = 2
     Assets.playSound("bell", 0.6)
 end
 
+--- Green bullets don't vanish on the shield: they bounce back the way they came (mirrored off the
+--- shield) and can't hurt anyone after that. Unblocked, they hit like any other bullet.
+function ShieldSoul:reflect(bullet)
+    self:onBlock()
+    bullet.reflected = true
+    bullet.collidable = false
+    local nx, ny = math.cos(self.angle), math.sin(self.angle)
+    local vx, vy = bullet.physics.speed_x or 0, bullet.physics.speed_y or 0
+    if (bullet.physics.speed or 0) ~= 0 then
+        local d = bullet.physics.direction or 0
+        vx = vx + math.cos(d) * bullet.physics.speed
+        vy = vy + math.sin(d) * bullet.physics.speed
+    end
+    local dot = vx * nx + vy * ny
+    if dot > 0 then dot = -dot end -- only bounce bullets moving into the shield
+    local rx, ry = vx - 2 * dot * nx, vy - 2 * dot * ny
+    local speed = math.max(6, math.sqrt(rx * rx + ry * ry))
+    bullet.physics.speed = speed
+    bullet.physics.direction = math.atan2(ry, rx)
+    bullet.physics.speed_x, bullet.physics.speed_y = 0, 0
+    bullet.remove_offscreen = true
+end
+
+local function rot(a, u, v)
+    local c, sn = math.cos(a), math.sin(a)
+    return u * c - v * sn, u * sn + v * c
+end
+
 function ShieldSoul:draw()
-    -- Reach octagon (drawn relative to the SOUL)
+    love.graphics.setLineStyle("rough")
+    -- Reach ring: a thin 12-sided ring (only the half on the shield's side for the horse attack)
     love.graphics.setLineWidth(1)
-    Draw.setColor(0, 0.6, 0, 1)
+    Draw.setColor(0, 0.69, 0, 1)
+    local r = self.radius - 4
     local pts = {}
     if self.half_arc then
-        for i = -8, 8 do
-            local a = self.angle + (i / 8) * (math.pi / 2)
-            table.insert(pts, math.cos(a) * self.radius)
-            table.insert(pts, math.sin(a) * self.radius)
+        for i = -3, 3 do
+            local a = self.angle + i * (math.pi / 6)
+            table.insert(pts, math.cos(a) * r)
+            table.insert(pts, math.sin(a) * r)
         end
     else
-        for i = 0, 8 do
-            local a = (i / 8) * math.pi * 2 + math.pi / 8
-            table.insert(pts, math.cos(a) * self.radius)
-            table.insert(pts, math.sin(a) * self.radius)
+        for i = 0, 12 do
+            local a = i * (math.pi / 6)
+            table.insert(pts, math.cos(a) * r)
+            table.insert(pts, math.sin(a) * r)
         end
     end
     love.graphics.line(pts)
 
-    -- Shield line, perpendicular to the facing direction
-    local cx, cy = math.cos(self.angle) * self.radius, math.sin(self.angle) * self.radius
-    local px, py = -math.sin(self.angle) * self.shield_len / 2, math.cos(self.angle) * self.shield_len / 2
-    love.graphics.setLineWidth(3)
-    if self.flash_timer > 0 then
-        Draw.setColor(1, 0, 0, 1)
-    else
-        Draw.setColor(0.25, 0.25, 1, 1)
-    end
-    love.graphics.line(cx - px, cy - py, cx + px, cy + py)
+    -- Shield: a long line plus a shorter one meeting it at one end (a thin wedge)
+    local k = self.radius / 59
+    local ax, ay = rot(self.angle, 59 * k, -62 * k)
+    local bx, by = rot(self.angle, 59 * k, 69 * k)
+    local cx, cy = rot(self.angle, 35 * k, -23 * k)
+    love.graphics.setLineWidth(4)
+    Draw.setColor(0.2, 0.2, 0.9, 1)
+    love.graphics.line(cx, cy, bx, by)
+    if self.flash_timer > 0 then Draw.setColor(1, 0, 0, 1) end
+    love.graphics.line(ax, ay, bx, by)
     love.graphics.setLineWidth(1)
     Draw.setColor(1, 1, 1, 1)
 

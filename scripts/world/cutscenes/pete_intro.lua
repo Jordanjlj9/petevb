@@ -58,7 +58,6 @@ end
 
 local function silhouette(path, x, y)
     local spr = Sprite(path, x, y)
-    spr:setOrigin(0.5, 1)
     spr:setScale(2)
     spr:setParallax(0, 0)
     spr:setColor(0, 0, 0)
@@ -326,53 +325,70 @@ return {
         cutscene:text("* We all got a friend inside of\nus.[wait:5]\n* And I'd like to meet yours.")
 
         ------------------------------------------------------------------
-        -- 4. Camera pans up into white
+        -- 4. (151.5-154.0) The camera pans up off the set into white: it speeds up for
+        --    0.75 s, then keeps going at 240 px/s until the room is gone.
         ------------------------------------------------------------------
-        local white_above = Rectangle(-200, -900, SCREEN_WIDTH + 400, 900)
+        local white_above = Rectangle(-200, -1400, SCREEN_WIDTH + 400, 1400)
         white_above:setColor(1, 1, 1)
         Game.world:spawnObject(white_above, "below_ui")
         local cam = Game.world.camera
         cam.keep_in_bounds = false
         local cx, cy = cam.x, cam.y
-        Game.world.timer:tween(1.4, cam, { y = cy - 520 }, "in-out-quad")
-        cutscene:wait(1.6)
+        local pan_t = 0
+        cutscene:wait(0.1)
+        Game.world.timer:during(2.55, function()
+            pan_t = pan_t + DT
+            local moved
+            if pan_t < 0.75 then moved = 0.5 * 320 * pan_t * pan_t
+            else moved = 90 + (pan_t - 0.75) * 240 end
+            cam.y = cy - moved
+        end)
+        cutscene:wait(3.1)
 
         -- Keep the box at the bottom like the video (Kris is off-screen now)
         cutscene:setTextboxTop(false)
         cutscene:text("* Just smile to the camera,\nLightner.")
-        cutscene:text("* Or should I say...[wait:10]\nPartner.")
+        cutscene:text("* Or should I say...[wait:35]\nPartner.")
         cutscene:text("* Let's re-imagine what this\nstudio couldn't.")
-
-        -- Lights... Camera... ACTION!
-        local white = overlay(1, 1, 1, 1, "above_events")
-        local s_kris = silhouette("party/kris/dark/battle/idle", 112, 200)
-        local s_susie = silhouette("party/susie/dark/battle/idle", 106, 280)
-        local s_ralsei = silhouette("party/ralsei/dark/battle/idle", 112, 345)
-        local c1 = caption("Lights", 250, 205, 24, { 0.8, 0.8, 0.8 })
-        local c2 = caption("Camera", 210, 280, 28, { 0.3, 0.3, 0.3 })
-        local c3 = caption("ACTION!", 140, 260, 56, { 0, 0, 0 })
         cutscene:setTextboxTop(nil)
 
-        s_kris.alpha = 1; c1.alpha = 1
-        Assets.playSound("noise")
-        cutscene:wait(0.3)
-        c1.alpha = 0; s_susie.alpha = 1; c2.alpha = 1
-        Assets.playSound("noise")
-        cutscene:wait(0.3)
-        c2.alpha = 0; s_ralsei.alpha = 1; c3.alpha = 1
-        Assets.playSound("impact")
-        -- The battle theme kicks in on "ACTION!" (the battle picks it up from the same spot)
-        Game.world.music:play("pete_battle")
-        Mod.pete_music_t0 = love.timer.getTime()
-        cutscene:wait(0.3)
-        Game.world.timer:tween(0.3, c3, { alpha = 0 })
-        cutscene:wait(0.5)
+        ------------------------------------------------------------------
+        -- 5. Lights... Camera... ACTION! (165.0-167.1). Each word pops up black and fades out
+        --    over 0.4 s while the next party member fades in as a black silhouette. After
+        --    "ACTION!" Susie swings her axe (still a silhouette) and the battle fades in.
+        ------------------------------------------------------------------
+        local white = overlay(1, 1, 1, 1, "above_events")
+        local sil = {
+            silhouette("party/kris/dark/walk/right_1", 82, 89),
+            silhouette("party/susie/dark/walk/right_1", 77, 169),
+            silhouette("party/ralsei/dark/walk/right_1", 78, 260),
+        }
+        local caps = {
+            caption("Lights", 251, 206, 48, { 0, 0, 0 }),
+            caption("Camera", 215, 190, 72, { 0, 0, 0 }),
+            caption("ACTION!", 151, 175, 100, { 0, 0, 0 }),
+        }
+        local gaps = { 0.467, 0.533, 0 }
+        for i = 1, 3 do
+            caps[i].alpha = 1
+            Game.world.timer:tween(0.4, caps[i], { alpha = 0 }, "linear")
+            Game.world.timer:tween(0.33, sil[i], { alpha = 1 }, "linear")
+            if gaps[i] > 0 then cutscene:wait(gaps[i]) end
+        end
+        cutscene:wait(0.533)
+        -- Susie's silhouette swings her axe (her battle intro)
+        sil[2]:setSprite("party/susie/dark/battle/attack")
+        sil[2]:setPosition(15, 119)
+        sil[2]:play(1 / 15, true)
+        cutscene:wait(0.6)
 
         Game:setFlag("petevb_intro_done", true)
 
+        -- the battle fades in from white and its theme starts right then (167.13)
+        Mod.pete_white_in = true
         cutscene:startEncounter("pete_vb", false)
 
-        for _, o in ipairs({ white, white_above, s_kris, s_susie, s_ralsei, c1, c2, c3 }) do o:remove() end
+        for _, o in ipairs({ white, white_above, sil[1], sil[2], sil[3], caps[1], caps[2], caps[3] }) do o:remove() end
         cam.y = cy
         cam.keep_in_bounds = true
         cutscene:attachCamera()
