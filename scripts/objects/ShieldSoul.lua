@@ -55,27 +55,42 @@ function ShieldSoul:onBlock()
     Assets.playSound("bell", 0.6)
 end
 
---- Green bullets don't vanish on the shield: they bounce back the way they came (mirrored off the
---- shield) and can't hurt anyone after that. Unblocked, they hit like any other bullet.
-function ShieldSoul:reflect(bullet)
+--- Green bullets (video): the shield can't stop them. Against the shield they slow right down,
+--- the shield flickers and goes grey, and they push through and hit. If one touches the SOUL itself
+--- (shield turned away), it bounces back off the SOUL and can't hurt anyone after that.
+function ShieldSoul:greenPush(bullet)
+    if bullet.pushing then return end
     self:onBlock()
+    bullet.pushing = true
+    bullet.push_time = 0
+    bullet.physics.speed = 0
+    bullet.physics.speed_x, bullet.physics.speed_y = 0, 0
+    -- creep from the shield to the SOUL in about 1.4 s
+    local dx, dy = self.x - bullet.x, self.y - bullet.y
+    bullet.push_dir = math.atan2(dy, dx)
+    bullet.push_speed = 0.7
+    self.green_push = bullet
+end
+
+function ShieldSoul:greenBounce(bullet)
+    Assets.playSound("bell", 0.8)
     bullet.reflected = true
     bullet.collidable = false
-    local nx, ny = math.cos(self.angle), math.sin(self.angle)
-    local vx, vy = bullet.physics.speed_x or 0, bullet.physics.speed_y or 0
-    if (bullet.physics.speed or 0) ~= 0 then
-        local d = bullet.physics.direction or 0
-        vx = vx + math.cos(d) * bullet.physics.speed
-        vy = vy + math.sin(d) * bullet.physics.speed
-    end
-    local dot = vx * nx + vy * ny
-    if dot > 0 then dot = -dot end -- only bounce bullets moving into the shield
-    local rx, ry = vx - 2 * dot * nx, vy - 2 * dot * ny
-    local speed = math.max(6, math.sqrt(rx * rx + ry * ry))
-    bullet.physics.speed = speed
-    bullet.physics.direction = math.atan2(ry, rx)
+    local d = math.atan2(bullet.y - self.y, bullet.x - self.x)
+    bullet.physics.speed = 10
+    bullet.physics.direction = d
     bullet.physics.speed_x, bullet.physics.speed_y = 0, 0
     bullet.remove_offscreen = true
+end
+
+--- How grey the shield is while a green bullet pushes through it (0 = normal blue).
+function ShieldSoul:getGrey()
+    local b = self.green_push
+    if not b or b:isRemoved() or not b.pushing then return 0 end
+    local t = b.push_time or 0
+    if t >= 1.0 then return 1 end
+    if t >= 0.8 then return (math.floor(t * 15) % 2 == 0) and 1 or 0 end
+    return 0
 end
 
 local function rot(a, u, v)
@@ -111,9 +126,9 @@ function ShieldSoul:draw()
     local bx, by = rot(self.angle, 59 * k, 69 * k)
     local cx, cy = rot(self.angle, 35 * k, -23 * k)
     love.graphics.setLineWidth(4)
-    Draw.setColor(0.2, 0.2, 0.9, 1)
+    if self:getGrey() > 0 then Draw.setColor(0.55, 0.55, 0.55, 1) else Draw.setColor(0.2, 0.2, 0.9, 1) end
     love.graphics.line(cx, cy, bx, by)
-    if self.flash_timer > 0 then Draw.setColor(1, 0, 0, 1) end
+    if self.flash_timer > 0 and self:getGrey() == 0 then Draw.setColor(1, 0, 0, 1) end
     love.graphics.line(ax, ay, bx, by)
     love.graphics.setLineWidth(1)
     Draw.setColor(1, 1, 1, 1)

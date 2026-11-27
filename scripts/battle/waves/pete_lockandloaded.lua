@@ -23,7 +23,7 @@ local PATTERN = {
 
 function Wave1:init()
     super.init(self)
-    self.time = 9.8 -- long enough for the big green shot to land (or bounce back)
+    self.time = 10.6 -- long enough for the big green shell to push through (or bounce back)
     self:setArenaSize(142, 142)
 end
 

@@ -1,5 +1,7 @@
--- The big green bullet that ends "Lock and loaded". It slams into the box from the right.
--- Facing the shield at it bounces it straight back; otherwise it hits the whole party.
+-- The big green shell that ends "Lock and loaded". It slams into the box from the right.
+-- Green bullets can't be stopped by the shield: against it the shell slows down, the shield goes
+-- grey and the shell pushes through and hits the whole party. If it reaches the SOUL with the
+-- shield turned away, it bounces back off the SOUL instead.
 local BigShot, super = Class(Bullet)
 
 function BigShot:init(x, y)
@@ -19,18 +21,34 @@ end
 
 function BigShot:update()
     local soul = Game.battle.soul
-    if not self.reflected and soul and soul.blocks then
+    if self.pushing then
+        self.push_time = self.push_time + DT
+        self.x = self.x - 1.3 * DTMULT -- through the shield to the SOUL in ~1.4 s (video)
+    elseif not self.reflected and soul and soul.blocks then
         -- the shell's front edge (left side) reaches the shield
         local front = self.x - (self.width / 2 - 7) * self.scale_x
         if front - soul.x <= soul.radius + 4 and soul:blocks(soul.x + 100, soul.y) then
-            soul:reflect(self)
-            self.physics.speed = 12
-            self.physics.direction = 0
-            Game.battle:shakeCamera(3)
+            soul:greenPush(self)
+            Game.battle:shakeCamera(2)
         end
     end
     super.update(self)
     if self.reflected and self.x > SCREEN_WIDTH + 140 then self:remove() end
+end
+
+function BigShot:onCollide(soul)
+    if self.pushing then
+        -- pushed through the shield: hits everyone, then fades
+        super.onCollide(self, soul)
+        self.collidable = false
+        self:fadeOutAndRemove(0.1)
+    elseif soul.greenBounce then
+        soul:greenBounce(self)
+        self.physics.direction = 0
+        self.physics.speed = 12
+    else
+        super.onCollide(self, soul)
+    end
 end
 
 return BigShot

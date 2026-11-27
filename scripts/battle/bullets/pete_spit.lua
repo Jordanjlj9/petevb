@@ -23,12 +23,16 @@ end
 function Spit:update()
     self.life = self.life + DT
     local soul = Game.battle.soul
-    if not self.reflected and soul and soul.blocks then
+    if self.pushing then
+        -- green orb pushing through the shield toward the SOUL
+        self.push_time = self.push_time + DT
+        self.x = self.x + math.cos(self.push_dir) * 1.2 * DTMULT
+        self.y = self.y + math.sin(self.push_dir) * 1.2 * DTMULT
+    elseif not self.reflected and soul and soul.blocks then
         local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
         if d <= soul.radius + 8 and soul:blocks(self.x, self.y) then
             if self.kind == "orb" then
-                -- green orbs bounce back off the shield
-                soul:reflect(self)
+                soul:greenPush(self)
             else
                 soul:onBlock()
                 self:remove()
@@ -46,6 +50,16 @@ function Spit:draw()
         love.graphics.circle("fill", 0, 0, 6)
     end
     super.draw(self)
+end
+
+
+function Spit:onCollide(soul)
+    if self.kind == "orb" and not self.pushing and soul.greenBounce then
+        soul:greenBounce(self)
+    else
+        super.onCollide(self, soul)
+        if self.pushing then self:remove() end
+    end
 end
 
 return Spit
