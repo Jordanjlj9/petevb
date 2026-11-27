@@ -18,6 +18,12 @@ function PeteBattleBG:init()
     self.fading_out = false
     self.set = Assets.getTexture("backgrounds/pete_set")
     self.desert = Assets.getTexture("backgrounds/desert_set")
+    -- the cloudy sky behind the desert set scrolls left (~107 px/s at 1x), and the little flag on
+    -- the rocks waves (frames 5-11 at 12 fps), both measured from the recordings
+    self.sky = Assets.getTexture("backgrounds/sky")
+    self.sky_x = 434
+    self.flag = {}
+    for i = 1, 11 do self.flag[i] = Assets.getTexture("backgrounds/flag_" .. i) end
     self.silhouette = 0
 
     -- The reel goes over everything, including the battle UI
@@ -49,12 +55,9 @@ function PeteBattleBG:update()
     super.update(self)
     local before = self.t
     self.t = self.t + DT
-    -- If the player picks their actions before the reel plays, play it right away so the
-    -- first turn's talking happens on the desert set like in the video.
-    local menu_states = { INTRO = true, ACTIONSELECT = true, MENUSELECT = true, ENEMYSELECT = true, PARTYSELECT = true }
-    if self.t < T_REEL and not menu_states[Game.battle.state] then
-        self.t = T_REEL
-    end
+    self.sky_x = (self.sky_x + 107 * DT) % self.sky:getWidth()
+    -- The "Bullseye!" target is always hit at the same moment (7.9 s), like the recording,
+    -- no matter how fast the first turn's actions are picked.
 
     if self.t >= T_WHITE and self.t < T_REEL then
         self:setSilhouette(math.min(1, (self.t - T_WHITE) / 0.4))
@@ -79,7 +82,15 @@ function PeteBattleBG:draw()
         love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
     else
         Draw.setColor(1, 1, 1, 1)
+        local w = self.sky:getWidth()
+        local x = -math.floor(self.sky_x) * 2
+        while x < SCREEN_WIDTH do
+            Draw.draw(self.sky, x, -40, 0, 2, 2)
+            x = x + w * 2
+        end
         Draw.draw(self.desert, 0, 0, 0, 2, 2)
+        local f = 5 + math.floor(self.t * 12) % 7
+        Draw.draw(self.flag[f], 373, 44, 0, 2, 2)
     end
     Draw.setColor(1, 1, 1, 1)
     super.draw(self)

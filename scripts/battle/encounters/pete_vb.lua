@@ -34,11 +34,44 @@ function PeteVB:createBackground()
     return bg
 end
 
+-- Where the party stands, measured from the recordings (sprite top-left matched against Kristal's
+-- own battle sprites): Kris (82,124), Susie (36,182), Ralsei (82,246) - lower and tighter than
+-- Kristal's default spacing.
+local PARTY_SHIFT = { { 8, 74 }, { -6, 52 }, { 12, 28 } }
+
+function PeteVB:getPartyPosition(index)
+    local x, y = super.getPartyPosition(self, index)
+    local s = PARTY_SHIFT[index]
+    if s and #Game.battle.party == 3 then x, y = x + s[1], y + s[2] end
+    return x, y
+end
+
+-- The first turn can't start before the "Bullseye!" reel has played (7.9-8.8 s), like the video:
+-- if the actions are picked sooner, they go through as soon as the desert set is up.
+local function holdUntilReel(enc, battle)
+    local orig = battle.processCharacterActions
+    battle.processCharacterActions = function(b, ...)
+        local bg = b.background
+        if bg and bg.t and bg.t < 8.8 then
+            enc.held_actions = true
+            return
+        end
+        return orig(b, ...)
+    end
+end
+
 function PeteVB:createBattleDarkener()
     return Game.battle:addChild(PeteDarkener())
 end
 
 function PeteVB:onBattleInit()
+    holdUntilReel(self, Game.battle)
+    -- the TP bar in the video is drawn ~15% bigger and lower (bar x 50-70, y 65-277)
+    local tp = Game.battle.tension_bar
+    if tp then
+        tp:setScale(1.15)
+        tp:setOriginExact(-7.4, -15.7)
+    end
     Game.battle:registerXAction("susie", "Reason", "What am I\nsupposed\nto say??")
     Game.battle:registerXAction("ralsei", "Reason", "It's not\ntoo late\njust yet.")
 end
@@ -90,6 +123,24 @@ end
 
 function PeteVB:update()
     super.update(self)
+    local battle = Game.battle
+    if self.held_actions and battle.background and battle.background.t >= 8.8 then
+        self.held_actions = nil
+        battle:processCharacterActions()
+    end
+    -- during attacks the HP row sits 19 px lower than Kristal puts it (measured: top line y 344)
+    local ui = battle.battle_ui
+    if ui then
+        local want = (battle.state == "DEFENDINGBEGIN" or battle.state == "DEFENDING") and 19 or 0
+        if not ui.animation_done then
+            ui.pete_off = 0
+        else
+            local cur = ui.pete_off or 0
+            local nxt = MathUtils.approach(cur, want, 4 * DTMULT)
+            ui.y = ui.y + (nxt - cur)
+            ui.pete_off = nxt
+        end
+    end
     -- Coming from the intro, the battle fades in from white (the theme starts with it)
     if Mod.pete_white_in then
         Mod.pete_white_in = false
@@ -370,9 +421,13 @@ function PeteVB:setXAction(id, name, desc)
     Game.battle:registerXAction(id, name, desc)
 end
 
+local GRAB_OFS = { susie = { { 3, 2 }, { 5, 2 } }, ralsei = { { -3, 6 }, { -2, 6 } } }
+local GRAB_YANK = { { 4, 0.05 }, { 5, 0.1 }, { 6, 0.25 }, { 1, 0.1 }, { 2, 0.05 }, { 3, 0 } }
+
 --- Plays the cylinder QTE inside a cutscene and waits for it.
-function PeteVB:runCylinder(cutscene)
+function PeteVB:runCylinder(cutscene, on_pop)
     local qte = CylinderQTE(self.pete)
+    qte.on_pop = on_pop
     Game.battle:addChild(qte)
     cutscene:text("* Press (Z) at the correct timing.", nil, nil, { wait = false, advance = false })
     cutscene:wait(function() return qte.done end)
@@ -401,13 +456,28 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
         -- back to staring at Kris for the next try
         pete:setAnimation("stare")
     end
-    -- Susie / Ralsei reach for the cylinder (their poses from the Fun Gang sheet)
+    -- Susie / Ralsei reach for the cylinder and hold it (Fun Gang sheet poses); every bullet they
+    -- pop, they yank: frames 4-5-6 (pull), 1-2 (reach back), hold 3. Timing and placement from the
+    -- recording at 20 fps (Susie 186-191, Ralsei 194-198).
     local b = party(who)
-    if b and b.sprite then
-        b.sprite:setCustomSprite("party/" .. who .. "_grab", 0, 0)
-        b.sprite:play(0.1, false)
+    local handle
+    local function pose(f)
+        if not (b and b.sprite) then return end
+        local o = GRAB_OFS[who][f <= 3 and 1 or 2]
+        b.sprite:setCustomSprite("party/" .. who .. "_grab_" .. f, o[1], o[2])
     end
-    self:runCylinder(cutscene)
+    local function play(seq)
+        if handle then Game.battle.timer:cancel(handle) end
+        handle = Game.battle.timer:script(function(wait)
+            for _, st in ipairs(seq) do
+                pose(st[1])
+                if st[2] > 0 then wait(st[2]) end
+            end
+        end)
+    end
+    play({ { 1, 0.05 }, { 2, 0.05 }, { 3, 0 } })
+    self:runCylinder(cutscene, function() play(GRAB_YANK) end)
+    if handle then Game.battle.timer:cancel(handle) end
     if b then b:resetSprite() end
 end
 

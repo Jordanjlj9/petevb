@@ -40,8 +40,13 @@ from the recordings) against three screen recordings of the video.
   face three times (SLAM! POW! KA-BLAM!), then VB rises
 - After the finale: "ENOUGH!!", the lasso bundle, the flag gun, and the ending back on the set
   (CartoonVoicebox + ShadowCrystal, Susie's goodbye, end card). Ending song: "That's All Folks" by Cyndi
-- **Green bullets**: blocked with the shield they slow down, push through and hit you; let them hit
-  the SOUL itself and they bounce straight back.
+- **Green bullets**: blocked with the shield they slow down and push through - press **[Z]** while
+  one is held at the shield to make it burst; let a green bullet hit the SOUL itself and it bounces
+  straight back (the big shell, the horse's orbs, the green cartridges, the green HAW!, the
+  quick-draw shell and the finale's green cartridge, which flies back into Pete's face).
+- Attacks don't vanish when they hit you (the boot, the horse, the shots...).
+- Quick draw ("I'm a-givin' ya one second to draw a gun!"): the DRAW! sign, towers of cut-out
+  cowboys, white shots to dodge and a green shell to let hit you; Kris's HP icon gets the cowboy hat.
 - The background goes dark only on Pete's last line before each attack, and the party fades out
   during attacks, like the video.
 - Battle theme: `assets/music/pete_battle.ogg`, one seamless loop (130.76 s) cut from the recording.

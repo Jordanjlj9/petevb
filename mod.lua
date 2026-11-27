@@ -1,6 +1,12 @@
 function Mod:init()
     Mod.logger = Logger("Pete n VB", ConsoleFormats.GREEN)
     Mod.logger:info("Loaded " .. self.info.name .. "!")
+    -- Pete's attacks don't vanish when they hit you (the boot, the horse, the cowboys, the shots...):
+    -- they keep going like in the video, and the usual invincibility frames stop repeat hits.
+    Utils.hook(Bullet, "init", function(orig, bullet, ...)
+        orig(bullet, ...)
+        bullet.destroy_on_hit = false
+    end)
 end
 
 --- Shared by the shield attacks: a shot that starts light blue at the screen edge in direction

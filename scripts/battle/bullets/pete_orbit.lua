@@ -25,7 +25,7 @@ function Orbit:update()
         local prev = self.a
         self.a = self.a + self.spin * DT
         local x, y = self.cx + math.cos(self.a) * self.rx, self.cy + math.sin(self.a) * self.ry
-        self.rotation = math.atan2(y - self.y, x - self.x)
+        self.rotation = math.atan2(y - self.y, x - self.x) + math.pi -- round tip (left in the art) leads
         self.x, self.y = x, y
         -- crossed the dive angle?
         local d0 = MathUtils.angleDiff(self.a1, prev)
@@ -35,7 +35,7 @@ function Orbit:update()
             local dir = math.atan2(self.cy - self.y, self.cx - self.x)
             self.physics.direction = dir
             self.physics.speed = 9
-            self.rotation = dir
+            self.rotation = dir + math.pi
         end
     elseif soul and soul.blocks then
         local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)

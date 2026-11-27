@@ -1,92 +1,189 @@
--- Distract turn 1 attack, "A friend for a friend, let them have some fun!" (fight video ~6:10-6:30).
--- A tall box on the left, green SOUL. VB's head flies around on a green tether from Pete's back
--- and hollers "YEEEE-HAW!": a Y, then a stream of E's, sometimes a big green "HAW!", all flying left.
+-- Distract-turn attack "A friend for a friend, let them have some fun!" (part 3, 15.6-35.5),
+-- rebuilt from the recording at 10 fps:
+--  * Pete (dark) hugs VB, throws its head out on a green tether and stands facing us holding it
+--  * VB's head swoops up and down in front of him hollering a Y and streams of E's to the left
+--  * three times (20.6, 26.5, 33.0) it yells a big green "HAW!" that drifts left. Green: let it hit
+--    the SOUL and it bounces straight back into VB's face, which gets knocked back big and dazed
+--  * at the end the head is pulled back in and Pete turns back round
+-- Times below are recording times; the wave starts (box spins in) at 15.9.
 local YeeHaw, super = Class(Wave)
 
---- The party fades out while this attack's box is up (as in the video).
-local function showParty(show)
-    for _, b in ipairs(Game.battle.party) do
-        b:fadeTo(show and 1 or 0, 0.2)
-    end
-end
+local T0 = 15.9
+local function at(t) return t - T0 end
+
+-- head path: {time, x, y}
+local PATH = {
+    { 17.4, 400, 165 }, { 18.0, 392, 189 }, { 18.4, 370, 269 }, { 18.8, 365, 230 }, { 19.0, 365, 171 },
+    { 19.6, 385, 36 }, { 19.8, 395, 47 }, { 20.0, 396, 134 }, { 20.5, 388, 224 }, { 20.6, 380, 205 },
+    { 21.3, 368, 220 }, { 21.4, 365, 235 }, { 22.6, 364, 246 }, { 23.0, 380, 260 }, { 23.5, 398, 127 },
+    { 24.1, 389, 20 }, { 24.5, 364, 63 }, { 25.0, 366, 208 }, { 25.5, 385, 273 }, { 26.0, 394, 220 },
+    { 26.4, 384, 165 }, { 27.0, 368, 153 }, { 27.3, 366, 153 }, { 28.4, 364, 153 }, { 29.0, 384, 81 },
+    { 29.4, 399, 25 }, { 30.0, 388, 66 }, { 30.5, 359, 198 }, { 31.0, 370, 267 }, { 31.5, 390, 203 },
+    { 32.0, 395, 54 }, { 32.3, 391, 20 }, { 32.6, 371, 161 }, { 32.9, 363, 184 }, { 33.5, 341, 172 },
+    { 33.8, 338, 173 },
+}
+local HAWS = { 20.6, 26.5, 33.0 }
+-- Y at the start of each swoop, then E's
+local YS = { 18.1, 19.1, 22.7, 24.2, 28.5, 30.1, 31.6 }
 
 function YeeHaw:init()
     super.init(self)
-    self.time = 18.5
-    self:setArenaSize(140, 320)
-    self:setArenaPosition(150, 191)
+    self.time = -1
+    self:setArenaSize(136, 320)
+    self:setArenaPosition(147, 193)
+    -- Pete starts hugging VB as the dialogue ends (15.6, before the box spins in)
+    self.pete = Game.battle.encounter.pete
+    self.pete:setAnimation("dark_vbout")
 end
 
 function YeeHaw:onStart()
-    showParty(false)
-    local arena = Game.battle.arena
+    local battle = Game.battle
+    local arena = battle.arena
     local cx, cy = arena:getCenter()
-    Game.battle:addChild(ArenaSpin(cx, cy, 160))
-    Game.battle.soul:setColor(0, 1, 0)
+    battle:addChild(ArenaSpin(cx, cy, 160))
+    battle.soul:setColor(0, 1, 0)
 
-    local pete = Game.battle.encounter.pete
-    pete:setAnimation("dark")
-    self.anchor_x, self.anchor_y = pete.x + 14, pete.y - 92
+    local pete = self.pete
+    self.anchor_x, self.anchor_y = pete.x - 6, pete.y - 82
 
-    -- VB's head on its tether
     local head = Sprite("bullets/vb_head", self.anchor_x, self.anchor_y)
     head:setOrigin(0.5, 0.5)
     head:setScale(2)
     head:setFrame(1)
     head.layer = BATTLE_LAYERS["above_bullets"]
-    Game.battle:addChild(head)
+    head.visible = false
+    battle:addChild(head)
     self.head = head
+    self.clock = 0
+    self.hurt = nil
 
     self.timer:script(function(wait)
-        wait(0.5)
-        local spots = {
-            { 400, 170 }, { 360, 300 }, { 330, 70 }, { 420, 250 }, { 350, 120 },
-            { 390, 330 }, { 330, 200 }, { 420, 60 }, { 360, 260 }, { 400, 150 },
-        }
-        for n, spot in ipairs(spots) do
-            -- fly to the next spot with the mouth closing
-            head:setFrame(2)
-            head:slideTo(spot[1], spot[2], 0.35, "out-quad")
-            wait(0.4)
-            -- open up...
-            for f = 3, 14 do head:setFrame(f); wait(1 / 30) end
-            -- ...and holler
-            Assets.playSound("bigcut", 0.4)
-            self:shout(head.x - 30, head.y, "letter_y", 7)
-            wait(0.12)
-            local count = MathUtils.random() < 0.5 and 3 or 4
-            for i = 1, count do
-                self:shout(head.x - 30, head.y + MathUtils.random(-18, 18), "letter_e", 7.5)
-                wait(0.1)
-            end
-            if n % 3 == 0 then
-                for f = 18, 22 do head:setFrame(f); wait(1 / 30) end
-                local haw = self:shout(head.x - 60, head.y, "haw", 9)
-                haw.big = true
-                Game.battle:shakeCamera(2)
-                wait(0.25)
-            end
-            for f = 14, 3, -1 do head:setFrame(f); wait(1 / 60) end
-        end
-        -- pull the head back in
-        head:slideTo(self.anchor_x, self.anchor_y, 0.3)
+        local function untilT(rec) while self.clock < at(rec) do wait() end end
+        -- (16.9) the head comes out of his chest to its first spot
+        untilT(16.9)
+        head.visible = true
+        head:slideTo(PATH[1][2], PATH[1][3], 0.5, "out-quad")
+        untilT(17.4)
+        self.following = true
+        untilT(33.9)
+        -- (33.9) pulled back in, shrinking away
+        self.following = false
+        head:slideTo(self.anchor_x, self.anchor_y, 0.3, "in-quad")
         for f = 23, 27 do head:setFrame(f); wait(0.06) end
         head.visible = false
+        untilT(34.3)
+        pete:setAnimation("dark_vbin")
+        untilT(35.2)
+        self:setFinished()
     end)
+
+    -- Y's
+    for _, t in ipairs(YS) do
+        self.timer:after(at(t), function() self:shout("letter_y", 5) end)
+    end
+    -- HAW's
+    for _, t in ipairs(HAWS) do
+        self.timer:after(at(t), function() self:haw() end)
+    end
 end
 
---- Fire one letter toward the left.
-function YeeHaw:shout(x, y, tex, speed)
-    local b = self:spawnBullet("pete_letter", x, y, tex, speed)
-    return b
+--- Where the head should be at wave time `t` (linear between the measured points).
+function YeeHaw:pathAt(t)
+    local rec = t + T0
+    if rec <= PATH[1][1] then return PATH[1][2], PATH[1][3] end
+    for i = 1, #PATH - 1 do
+        local a, b = PATH[i], PATH[i + 1]
+        if rec <= b[1] then
+            local k = (rec - a[1]) / (b[1] - a[1])
+            return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
+        end
+    end
+    return PATH[#PATH][2], PATH[#PATH][3]
+end
+
+function YeeHaw:shout(tex, speed)
+    local h = self.head
+    if not h or not h.visible then return end
+    return self:spawnBullet("pete_letter", h.x - 30, h.y + MathUtils.random(-12, 12), tex, speed)
+end
+
+--- The big green HAW!: VB opens wide and it drifts left toward the box.
+function YeeHaw:haw()
+    local h = self.head
+    if not h then return end
+    self.mouth = 0.5
+    local b = self:spawnBullet("pete_letter", h.x - 40, h.y, "haw", 6)
+    b.green = true
+    b.wave = self
+    b.big = true
+    Game.battle:shakeCamera(2)
+    Assets.playSound("bigcut", 0.6)
+end
+
+--- A bounced HAW reached VB: knocked back big and dazed for a second.
+function YeeHaw:headHit()
+    if self.hurt then return end
+    local h = self.head
+    Assets.playSound("damage")
+    Game.battle:shakeCamera(4)
+    self.hurt = 0
+    self.hurt_x, self.hurt_y = h.x, h.y
+end
+
+function YeeHaw:update()
+    super.update(self)
+    self.clock = (self.clock or 0) + DT
+    local h = self.head
+    if not h then return end
+    if self.hurt then
+        -- (21.6-22.5) big dazed head swings back toward Pete and returns
+        self.hurt = self.hurt + DT
+        local t = self.hurt
+        local k = t < 0.4 and t / 0.4 or math.max(0, 1 - (t - 0.4) / 0.5)
+        h:setScale(2 + 0.8 * k)
+        h.x = self.hurt_x + (520 - self.hurt_x) * k
+        h.y = self.hurt_y + (252 - self.hurt_y) * k * 0.5
+        h:setFrame(23 + math.floor(t * 8) % 2)
+        if t >= 0.9 then
+            self.hurt = nil
+            h:setScale(2)
+        end
+        return
+    end
+    if self.following then
+        h.x, h.y = self:pathAt(self.clock)
+        -- talking mouth, wide open while it yells HAW
+        if self.mouth and self.mouth > 0 then
+            self.mouth = self.mouth - DT
+            h:setFrame(18 + math.floor(self.clock * 10) % 3)
+        else
+            h:setFrame(3 + math.floor(self.clock * 15) % 12)
+        end
+        -- a stream of E's while it swoops (not right after a HAW)
+        self.e_t = (self.e_t or 0) + DT
+        if self.e_t >= 0.17 and not (self.mouth and self.mouth > 0) then
+            self.e_t = 0
+            self:shout("letter_e", MathUtils.random(4, 6))
+        end
+        -- Pete tugs on the tether when the head is high up
+        local pete = self.pete
+        if h.y < 60 then
+            if pete.sprite.anim ~= "dark_vbpull" then pete:setAnimation("dark_vbpull") end
+        elseif pete.sprite.anim == "dark_vbpull" then
+            pete:setAnimation("dark_vbhold")
+        end
+    end
 end
 
 function YeeHaw:draw()
-    -- green tether from Pete's back to VB's head
+    -- green tether from Pete's chest to VB's head
     if self.head and self.head.visible then
-        love.graphics.setLineWidth(4)
+        love.graphics.setLineStyle("rough")
+        love.graphics.setLineWidth(2)
         Draw.setColor(0.1, 0.85, 0.2, 1)
-        love.graphics.line(self.anchor_x, self.anchor_y, self.head.x + 8, self.head.y + 6)
+        for i = -1, 1 do
+            love.graphics.line(self.anchor_x, self.anchor_y + i * 3, self.head.x + 18, self.head.y + 4 + i * 4)
+        end
         love.graphics.setLineWidth(1)
         Draw.setColor(1, 1, 1, 1)
     end
@@ -94,7 +191,6 @@ function YeeHaw:draw()
 end
 
 function YeeHaw:onEnd()
-    showParty(true)
     if self.head then self.head:remove() end
     local arena = Game.battle.arena
     if arena then

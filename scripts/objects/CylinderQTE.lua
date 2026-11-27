@@ -76,6 +76,7 @@ function CylinderQTE:update()
                         self.popped = self.popped + 1
                         Assets.playSound("bell")
                         self:popShell(i)
+                        if self.on_pop then self.on_pop(i) end
                     elseif p > GROW_TIME + WINDOW then
                         r.result = "miss"
                     end

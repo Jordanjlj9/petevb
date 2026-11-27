@@ -48,6 +48,19 @@ function actor:init()
         ["dark_shootup"] = { "dark_shoot", 1 / 12, false, frames = { 4, 5, 6, 7, 8, 9 } },
         ["dark_drop"]  = { "dark_fall", 1 / 10, false, frames = { 1, 2, 3 } },
         ["dark_fall"]  = { "dark_fall", 1 / 10, false },
+        -- quick draw (part 3, 175-195): ready stance, then the draw into the aim
+        ["dark_ready"] = { "dark_draw", 1, false, frames = { 1 } },
+        ["dark_draw"]  = { "dark_draw", 1 / 18, false, frames = { 2, 3, 4, 5, 6 } },
+        -- "A friend for a friend" (part 3, 15.6-35.1): hugs VB, throws the head out on its tether,
+        -- turns round and stands holding it (sheet cells 264-286); turns back at the end
+        ["dark_vbout"]  = { "dark_vb", 1 / 14, false, frames = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 } },
+        ["dark_vbhold"] = { "dark_vb", 1, false, frames = { 22 } },
+        -- "Tighten your boots" (part 4, 20.0-33.7): stands up and tap dances (cells 203-232)
+        ["dark_tapstart"] = { "dark_tap", 1 / 10, false, frames = { 2, 3, 4 }, next = "dark_tap" },
+        ["dark_tap"]      = { "dark_tap", 1 / 10, true, frames = { 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 } },
+        ["dark_vbpull"] = { "dark_vb", 1, false, frames = { 21 } },
+        ["dark_vbin"]   = { "dark_vb", 1 / 10, false, frames = { 15, 14, 13 }, next = "dark" },
+        ["dark_gunup"] = { "dark_shoot", 1 / 12, false, frames = { 7, 8, 9 } },
     }
     self.offsets = {
         ["talk_open"]  = { 2, 0 },
@@ -66,6 +79,9 @@ function actor:init()
         ["dark_crouchgun"] = { -14, 1 },
         ["dark_bang"]  = { -30, -29 },
         ["dark_fall"]  = { -47, -29 },
+        ["dark_draw"]  = { -45, -16 },
+        ["dark_vb"]    = { -23, -5 },
+        ["dark_tap"]   = { -9, -11 },
     }
 end
 

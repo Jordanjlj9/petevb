@@ -2,19 +2,20 @@
 -- In the shield attack (`shieldable`), it is stopped if the shield faces it.
 local PeteShot, super = Class(Bullet)
 
----@param color string "red", "blue", "yellow" or "auto" (light blue far away, red within 170 px of the SOUL)
+---@param color string "red", "blue", "yellow", "white" or "auto" (light blue far away, red within 170 px of the SOUL)
 function PeteShot:init(x, y, dir, speed, color, shieldable)
     local tex = "bullets/pete_bullet"
     self.auto_color = color == "auto"
     if color == "blue" or color == "auto" then tex = "bullets/pete_bullet_blue"
-    elseif color == "yellow" then tex = "bullets/pete_bullet_yellow" end
+    elseif color == "yellow" then tex = "bullets/pete_bullet_yellow"
+    elseif color == "white" then tex = "bullets/small_shot_side" end
     super.init(self, x, y, tex)
 
     self:setScale(2)
     self.physics.direction = dir
     self.physics.speed = speed
-    -- Bullet art points right with the tip on the right; turn it toward where it flies
-    self.rotation = dir
+    -- The bullet art has its round tip on the LEFT; the tip leads (checked in the recordings)
+    self.rotation = dir + math.pi
     self.shieldable = shieldable
     self.damage = 18
 end

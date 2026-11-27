@@ -18,11 +18,33 @@ end
 function Letter:update()
     self.wobble = self.wobble + 0.25 * DTMULT
     self.y = self.base_y + math.sin(self.wobble) * 3
+    -- a bounced green HAW! flies back into VB's face
+    if self.reflected and self.wave and self.wave.head then
+        local h = self.wave.head
+        if self.x >= h.x - 24 then
+            self.wave:headHit()
+            self:remove()
+            return
+        end
+    end
     if self.big then
         self.x = self.x + MathUtils.random(-1, 1)
     end
     super.update(self)
     if self.x < -80 then self:remove() end
+end
+
+--- Green HAW!: touching the SOUL bounces it straight back (no damage).
+function Letter:onCollide(soul)
+    if self.green and not self.reflected then
+        self.reflected = true
+        self.collidable = false
+        self.physics.speed_x = 18
+        Assets.playSound("bell", 0.8)
+        if soul.pulse ~= nil or soul.greenBounce then soul.pulse = 0.2 end
+        return
+    end
+    super.onCollide(self, soul)
 end
 
 return Letter

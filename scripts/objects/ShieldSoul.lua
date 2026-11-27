@@ -42,6 +42,30 @@ function ShieldSoul:update()
     if self.flash_timer > 0 then
         self.flash_timer = self.flash_timer - DTMULT
     end
+    if self.pulse and self.pulse > 0 then self.pulse = math.max(0, self.pulse - DT) end
+    -- [Z] while a green bullet is pushing through the shield: it shatters (like the ambush)
+    local b = self.green_push
+    if b and not b:isRemoved() and b.pushing and Input.pressed("confirm") then
+        self:greenShatter(b)
+    end
+end
+
+--- [Z] on a green bullet held at the shield: it flashes pale and bursts into bits, harmlessly.
+function ShieldSoul:greenShatter(b)
+    b.pushing = false
+    b.collidable = false
+    b.physics.speed = 0
+    b.physics.speed_x, b.physics.speed_y = 0, 0
+    self.green_push = nil
+    Assets.playSound("bell_bounce_short")
+    Game.battle.timer:after(1 / 30, function() Assets.playSound("break2") end)
+    if b.shatter then
+        b:shatter()
+    else
+        b:setColor(0.85, 1, 0.85)
+        Game.battle.timer:tween(0.15, b, { scale_x = b.scale_x * 1.5, scale_y = b.scale_y * 1.5 })
+        b:fadeOutAndRemove(0.15)
+    end
 end
 
 --- Whether a bullet at (x, y) is stopped by the shield.
@@ -74,6 +98,7 @@ end
 
 function ShieldSoul:greenBounce(bullet)
     Assets.playSound("bell", 0.8)
+    self.pulse = 0.2
     bullet.reflected = true
     bullet.collidable = false
     local d = math.atan2(bullet.y - self.y, bullet.x - self.x)
@@ -132,6 +157,18 @@ function ShieldSoul:draw()
     love.graphics.line(ax, ay, bx, by)
     love.graphics.setLineWidth(1)
     Draw.setColor(1, 1, 1, 1)
+
+    -- the SOUL pulses (bigger and paler) when a green bullet bounces off it (r3 130.0, 136.0)
+    if self.pulse and self.pulse > 0 and self.sprite then
+        local k = self.pulse / 0.2
+        local tex = self.sprite.texture
+        if tex then
+            Draw.setColor(0.45, 0.85, 0.45, 0.9 * k)
+            local sc = (self.sprite.scale_x or 1) * (1 + 0.6 * k)
+            Draw.draw(tex, 0, 0, 0, sc, sc, tex:getWidth() / 2, tex:getHeight() / 2)
+            Draw.setColor(1, 1, 1, 1)
+        end
+    end
 
     super.draw(self)
 end

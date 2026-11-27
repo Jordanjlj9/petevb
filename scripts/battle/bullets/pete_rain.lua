@@ -27,11 +27,19 @@ function Rain:update()
         self.rotation = math.pi
     end
     if self.reflected then
+        -- bounced off the SOUL: it homes straight into his face (r4 152.3)
         local wave = self.wave
-        if wave and wave.head and self.y < 300 and math.abs(self.x - 320) < 120 then
-            wave:headHit(self)
-            self:remove()
-            return
+        if wave and wave.head then
+            local hx, hy = wave.head:getCenter()
+            local dir = math.atan2(hy - self.y, hx - self.x)
+            self.physics.direction = dir
+            self.physics.speed = 16
+            self.rotation = dir + math.pi / 2
+            if MathUtils.dist(self.x, self.y, hx, hy) < 24 then
+                wave:headHit(self)
+                self:remove()
+                return
+            end
         end
         if self.y < -80 then self:remove() end
     elseif self.falling and self.y > SCREEN_HEIGHT + 60 then

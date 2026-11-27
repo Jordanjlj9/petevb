@@ -18,7 +18,7 @@ function Stomp:onStart()
     local arena = Game.battle.arena
     Game.battle:addChild(ArenaSpin(CX, CY, 228))
     local pete = Game.battle.encounter.pete
-    pete:setAnimation("dark")
+    pete:setAnimation("dark_tapstart")
     self.pete = pete
 
     -- the boot: leg (two white lines down from the top), sole and spur

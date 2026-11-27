@@ -20,16 +20,36 @@ end
 function Cartridge:update()
     self.life = self.life + DT
     local soul = Game.battle.soul
-    if soul and soul.blocks then
+    if self.pushing then
+        -- green one pushing through the shield toward the SOUL
+        self.push_time = self.push_time + DT
+        self.x = self.x + math.cos(self.push_dir) * 1.2 * DTMULT
+        self.y = self.y + math.sin(self.push_dir) * 1.2 * DTMULT
+    elseif not self.reflected and soul and soul.blocks then
         local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
         if d <= soul.radius + 8 and soul:blocks(self.x, self.y) then
-            soul:onBlock()
-            self:remove()
-            return
+            if self.green and soul.greenPush then
+                soul:greenPush(self)
+            else
+                soul:onBlock()
+                self:remove()
+                return
+            end
         end
     end
     super.update(self)
+    if self.reflected then self.rotation = self.physics.direction + math.pi / 4 end
     if self.life > 5 then self:remove() end
+end
+
+--- Green cartridges bounce back off the SOUL itself (r3 130.0, 131.8, 134.4, 136.0).
+function Cartridge:onCollide(soul)
+    if self.green and not self.pushing and soul.greenBounce then
+        soul:greenBounce(self)
+    else
+        super.onCollide(self, soul)
+        if self.pushing then self:remove() end
+    end
 end
 
 function Cartridge:draw()

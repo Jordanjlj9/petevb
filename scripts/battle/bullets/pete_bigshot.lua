@@ -52,4 +52,14 @@ function BigShot:onCollide(soul)
     end
 end
 
+--- [Z] at the shield: pale flash, then it bursts into bits (frames from the ambush).
+function BigShot:shatter()
+    self:setSprite("bullets/green_bullet_2")
+    Game.battle.timer:after(1 / 30, function()
+        if self:isRemoved() then return end
+        self.sprite:setAnimation({ "bullets/green_bullet", 1 / 20, false, frames = { 3, 4, 5, 6, 7 },
+            callback = function() self:remove() end })
+    end)
+end
+
 return BigShot
