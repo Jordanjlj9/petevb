@@ -1,7 +1,8 @@
--- Small white pellet (used by the boot attack). Moves with simple physics.
+-- Small white pellet (boot attacks). Moves with simple physics. kind "star" draws the little
+-- white star (bullets/spur_star) instead of a dot.
 local Pellet, super = Class(Bullet)
 
-function Pellet:init(x, y, sx, sy, gravity)
+function Pellet:init(x, y, sx, sy, gravity, kind)
     super.init(self, x, y)
     self.width, self.height = 10, 10
     self.collider = CircleCollider(self, 0, 0, 4)
@@ -9,11 +10,24 @@ function Pellet:init(x, y, sx, sy, gravity)
     self.physics.speed_y = sy or 0
     self.physics.gravity = gravity or 0
     self.damage = 16
+    self.kind = kind
+    if kind == "star" then
+        self.star = Sprite("bullets/spur_star", 0, 0)
+        self.star:setOrigin(0.5, 0.5)
+        self:addChild(self.star)
+    end
+end
+
+function Pellet:update()
+    super.update(self)
+    if self.star then self.star.rotation = self.star.rotation + 0.2 * DTMULT end
 end
 
 function Pellet:draw()
-    Draw.setColor(1, 1, 1, 1)
-    love.graphics.circle("fill", 0, 0, 5)
+    if not self.star then
+        Draw.setColor(1, 1, 1, 1)
+        love.graphics.circle("fill", 0, 0, 5)
+    end
     super.draw(self)
 end
 

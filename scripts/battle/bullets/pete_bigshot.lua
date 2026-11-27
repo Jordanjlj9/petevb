@@ -22,12 +22,14 @@ end
 function BigShot:update()
     local soul = Game.battle.soul
     if self.pushing then
+        -- through the shield to the SOUL in ~1.4 s (video)
         self.push_time = self.push_time + DT
-        self.x = self.x - 1.3 * DTMULT -- through the shield to the SOUL in ~1.4 s (video)
+        self.x = self.x + math.cos(self.push_dir) * 1.3 * DTMULT
+        self.y = self.y + math.sin(self.push_dir) * 1.3 * DTMULT
     elseif not self.reflected and soul and soul.blocks then
-        -- the shell's front edge (left side) reaches the shield
-        local front = self.x - (self.width / 2 - 7) * self.scale_x
-        if front - soul.x <= soul.radius + 4 and soul:blocks(soul.x + 100, soul.y) then
+        -- the shell's front edge reaches the shield
+        local front = MathUtils.dist(self.x, self.y, soul.x, soul.y) - (self.width / 2 - 7) * self.scale_x
+        if front <= soul.radius + 4 and soul:blocks(self.x, self.y) then
             soul:greenPush(self)
             Game.battle:shakeCamera(2)
         end
@@ -44,7 +46,6 @@ function BigShot:onCollide(soul)
         self:fadeOutAndRemove(0.1)
     elseif soul.greenBounce then
         soul:greenBounce(self)
-        self.physics.direction = 0
         self.physics.speed = 12
     else
         super.onCollide(self, soul)

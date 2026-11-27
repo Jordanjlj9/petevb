@@ -34,6 +34,10 @@ function PeteVB:createBackground()
     return bg
 end
 
+function PeteVB:createBattleDarkener()
+    return Game.battle:addChild(PeteDarkener())
+end
+
 function PeteVB:onBattleInit()
     Game.battle:registerXAction("susie", "Reason", "What am I\nsupposed\nto say??")
     Game.battle:registerXAction("ralsei", "Reason", "It's not\ntoo late\njust yet.")
@@ -65,6 +69,25 @@ function PeteVB:onTurnStart()
     end
 end
 
+--- After the grand finale the battle doesn't go back to the menu: Pete's last stand plays and
+--- the battle ends (part 4, 175-216).
+function PeteVB:onTurnEnd()
+    if self.finale_done then
+        if not self.after_finale_started then
+            self.after_finale_started = true
+            Game.battle:startCutscene(function(cutscene) self:afterFinale(cutscene) end)
+        end
+        return true -- no more turns
+    end
+end
+
+function PeteVB:onReturnToWorld(events)
+    if self.finale_done then
+        Game:setFlag("petevb_fight_done", true)
+        Game.world:startCutscene("pete_ending", "start")
+    end
+end
+
 function PeteVB:update()
     super.update(self)
     -- Coming from the intro, the battle fades in from white (the theme starts with it)
@@ -83,6 +106,7 @@ function PeteVB:update()
         self.pending_cutscene = nil
         local cs = Game.battle:startCutscene(function(cutscene) self[which](self, cutscene) end)
         cs:after(function()
+            if not Game.battle then return end
             Game.battle:setState("ACTIONSELECT", "CUTSCENE")
             Game.battle.battle_ui.current_encounter_text = { text = self:getEncounterText() }
             Game.battle:setEncounterText(Game.battle.battle_ui.current_encounter_text, false)
@@ -97,9 +121,8 @@ function PeteVB:getNextWaves()
     if turn == 3 then return { "pete_holes" } end
     local d = self:getDTurn()
     if d and d.wave then return { d.wave } end
-    -- TODO: past the recordings; cycle through the attacks seen so far
-    local cycle = { "pete_yeehaw", "pete_horse", "pete_noise", "pete_draw", "pete_lockandloaded", "pete_boot", "pete_holes" }
-    return { cycle[(turn % #cycle) + 1] }
+    -- Only reachable if the distract turns are skipped somehow: go straight to the finale
+    return { "pete_finale" }
 end
 
 ---------------------------------------------------------------------------
@@ -124,6 +147,7 @@ local function talk(cutscene, text, face, who)
 end
 
 local function goDark(pete)
+    Game.battle.encounter.dark_line = true
     Game.battle:darken()
     pete:setAnimation("dark")
 end
@@ -180,6 +204,17 @@ function PeteVB:getDialogueCutscene()
     local d = self:getDTurn()
     if d then
         return function(cutscene)
+            if d.standup then
+                -- (103.3) he straightens up, twirls the lasso and stands tall, then talks
+                pete:setAnimation("standup")
+                cutscene:wait(12 / 14 + 1.0)
+                pete:setAnimation("talk")
+                pete_say(cutscene, d.comeback)
+                -- (108.8) the lasso throw that starts the finale
+                pete:setAnimation("lasso")
+                cutscene:wait(10 / 14)
+                return
+            end
             self:peteLine(cutscene, d.comeback)
             pete:setAnimation("idle")
             if d.dark then
@@ -227,21 +262,37 @@ local DTURNS = {
         dark = "I'm a-givin' ya\none second to\ndraw a gun!",
         wave = "pete_draw",
     },
-    {   -- turn 8 (the recordings end during this turn)
+    {   -- turn 8
         flavor = "* The air crackles with freedom.",
         susie = "Are y'all\nseeing\nwhat I'm\nseeing?",
         ralsei = "*Unintelli-\ngible\ngrumbling*",
         comeback = "*GRUMBLE\nGRUMBLE*",
-        -- TODO: the dark line and attack for this turn aren't recorded yet
+        dark = "Tighten your\nboots, things'll\nget ugly.",
+        wave = "pete_bootstomp",
+    },
+    {   -- turn 9 (part 4, 34-76): he just stares and says nothing
+        flavor = "* Pete wasn't actually grumbling, he\njust said \"GRUMBLE\" out loud.",
+        susie = "...",
+        ralsei = "...",
+        comeback = "...",
+        dark = "Ready. Aim. FIRE!",
+        wave = "pete_fire",
+    },
+    {   -- turn 10 (part 4, 77-110): he stands up tall and goes for the grand finale
+        flavor = "* Destiny awaits.",
+        susie = "...",
+        ralsei = "...",
+        comeback = "I can go on\nfor so long\nbut this\nends NOW!",
+        standup = true,
         dark = nil,
-        wave = nil,
+        wave = "pete_finale",
     },
 }
 
 --- The distract-turn data for the current turn (turns 4-8), or nil.
 function PeteVB:getDTurn()
     if not self.cylinder_unlocked and Game.battle.turn_count < 4 then return nil end
-    return DTURNS[Game.battle.turn_count - 3]
+    return DTURNS[math.min(Game.battle.turn_count - 3, #DTURNS)]
 end
 
 --- A Pete line; right after a cylinder was emptied he reloads ("6/6" + CLICK!) while saying it.
@@ -358,6 +409,64 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
     end
     self:runCylinder(cutscene)
     if b then b:resetSprite() end
+end
+
+---------------------------------------------------------------------------
+-- After the finale (part 4, 175-216)
+---------------------------------------------------------------------------
+
+function PeteVB:afterFinale(cutscene)
+    local pete = self.pete
+    local battle = Game.battle
+    cutscene:wait(1.0)
+    pete:setAnimation("talk")
+    pete_say(cutscene, "ENOUGH!!")
+    -- (177.7) he lassos the three of them into one bundle
+    pete:setAnimation("lasso")
+    Assets.playSound("whip_throw_only")
+    cutscene:wait(10 / 14)
+    local susie = party("susie")
+    local bx, by = 0, 0
+    if susie then bx, by = 225, susie.y end
+    local bundle = Sprite("party/bundle_1", bx, by)
+    bundle:setOrigin(0.5, 1)
+    bundle:setScale(2)
+    bundle.layer = BATTLE_LAYERS["battlers"] + 1
+    battle:addChild(bundle)
+    bundle:play(1 / 10, false)
+    for _, b in ipairs(battle.party) do b.visible = false end
+    Assets.playSound("whip_crack_only")
+    self.bundle = bundle
+    cutscene:wait(0.8)
+    pete:setAnimation("talk")
+    cutscene:wait(1.0)
+    pete:setAnimation("aim")
+    pete_say(cutscene, "That attack\nwas nothing!\nI have one\nmore in me!")
+    pete_say(cutscene, "Say your\nprayers,\nLightners!")
+    pete_say(cutscene, "FOR DESTINY\nAWAITS!!!")
+    -- (188.8) the screen goes dark, he aims at them... and a little BANG! flag pops out
+    goDark(pete)
+    pete:setAnimation("dark_aim")
+    cutscene:wait(3.25)
+    -- (191.8) he fires straight up and holds the gun up
+    pete:setAnimation("dark_shootup")
+    Assets.playSound("noise")
+    cutscene:wait(3.0)
+    cutscene:battlerText(susie or battle.party[1], "Are we...\nDead yet?", { right = true })
+    -- (199) BANG! ...it's a flag gun
+    Game.battle:addChild(PopText("BANG!", pete.x - 60, pete.y - 200, { 1, 1, 1 }, 14, 2.4))
+    cutscene:wait(2.5)
+    pete:setAnimation("dark_bang")
+    cutscene:wait(2.5)
+    cutscene:battlerText(susie or battle.party[1], "Got anything\nelse up your\nsleeve?", { right = true })
+    pete_say(cutscene, "...")
+    pete_say(cutscene, "I don't.\nI'm fresh\nout of\nideas...")
+    -- (214) he drops it and falls flat
+    pete:setAnimation("dark_drop")
+    cutscene:wait(2.0)
+    -- straight back to the set (no battle transition), then the ending cutscene
+    self:onReturnToWorld({})
+    battle:returnToWorld()
 end
 
 return PeteVB

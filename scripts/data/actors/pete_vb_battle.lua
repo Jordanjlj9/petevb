@@ -37,6 +37,17 @@ function actor:init()
         ["dark_shoot"] = { "dark_shoot", F, false },
         ["hurt"]       = { "hurt", 1, false },
         ["spared"]     = { "spared", 1, false },
+        -- turn 10 (part 4, 103.3-106): he straightens up, twirls the lasso and stands tall
+        ["standup"]    = { "standup", 1 / 14, false },
+        -- the lasso throw (part 4, 108.8-109.5 and 177.7)
+        ["lasso"]      = { "lasso", 1 / 14, false },
+        ["dark_aim"]   = { "dark_aimd", 1, false, frames = { 1 } },
+        ["dark_crouch"] = { "dark_crouchgun", 1, false, frames = { 1 } },
+        -- part 4, 199-216: the little BANG! flag, then he drops it and falls over
+        ["dark_bang"]  = { "dark_bang", 1, false, frames = { 1 } },
+        ["dark_shootup"] = { "dark_shoot", 1 / 12, false, frames = { 4, 5, 6, 7, 8, 9 } },
+        ["dark_drop"]  = { "dark_fall", 1 / 10, false, frames = { 1, 2, 3 } },
+        ["dark_fall"]  = { "dark_fall", 1 / 10, false },
     }
     self.offsets = {
         ["talk_open"]  = { 2, 0 },
@@ -49,6 +60,12 @@ function actor:init()
         ["dark_shoot"] = { -45, -16 },
         ["hurt"]       = { 6, -4 },
         ["spared"]     = { 2, -4 },
+        ["standup"]    = { -21, -26 },
+        ["lasso"]      = { -23, -5 },
+        ["dark_aimd"]  = { -29, -5 },
+        ["dark_crouchgun"] = { -14, 1 },
+        ["dark_bang"]  = { -30, -29 },
+        ["dark_fall"]  = { -47, -29 },
     }
 end
 

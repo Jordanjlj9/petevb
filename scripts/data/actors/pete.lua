@@ -39,6 +39,13 @@ function actor:init()
         -- open-mouthed cackle; the only looping animation in the intro
         ["laugh"]        = { "laugh", F, true },
         ["talk"]         = { "talk_open", 1, false },
+        -- the ending (part 4, 216-296): lying where he fell, getting up, standing hunched,
+        -- a finger up ("Wait..."), a hand over his face ("I'm sorry...")
+        ["prone"]        = { "prone", 1, false, frames = { 2 } },
+        ["rise"]         = { "rise", 1 / 8, false },
+        ["sad"]          = { "sad", 1 / 10, false },
+        ["wait"]         = { "wait", 1 / 10, false },
+        ["sorry"]        = { "sorry", 1 / 10, false },
     }
 
     self.offsets = {
@@ -54,6 +61,11 @@ function actor:init()
         ["crouch_still"] = { -8, 6 },
         ["laugh"]        = { -2, 2 },
         ["talk_open"]    = { -6, 6 },
+        ["prone"]        = { -15, 6 },
+        ["rise"]         = { -22, 6 },
+        ["sad"]          = { -22, 6 },
+        ["wait"]         = { -22, 6 },
+        ["sorry"]        = { -22, 6 },
     }
 end
 

@@ -2,10 +2,11 @@
 -- In the shield attack (`shieldable`), it is stopped if the shield faces it.
 local PeteShot, super = Class(Bullet)
 
----@param color string "red", "blue" or "yellow"
+---@param color string "red", "blue", "yellow" or "auto" (light blue far away, red within 170 px of the SOUL)
 function PeteShot:init(x, y, dir, speed, color, shieldable)
     local tex = "bullets/pete_bullet"
-    if color == "blue" then tex = "bullets/pete_bullet_blue"
+    self.auto_color = color == "auto"
+    if color == "blue" or color == "auto" then tex = "bullets/pete_bullet_blue"
     elseif color == "yellow" then tex = "bullets/pete_bullet_yellow" end
     super.init(self, x, y, tex)
 
@@ -20,6 +21,10 @@ end
 
 function PeteShot:update()
     local soul = Game.battle.soul
+    if self.auto_color and soul and MathUtils.dist(self.x, self.y, soul.x, soul.y) <= 170 then
+        self.auto_color = false
+        self:setSprite("bullets/pete_bullet")
+    end
     if self.shieldable and soul and soul.blocks then
         local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
         if d <= soul.radius + 6 and soul:blocks(self.x, self.y) then

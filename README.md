@@ -34,8 +34,16 @@ from the recordings) against three screen recordings of the video.
   **Distract**. Empty Cylinder only works on a turn Kris distracted Pete.
 - Turns 4–8 (distract turns): "A friend for a friend" (VB head), "Onwards my steed!" (puppet horse),
   "Let's make some noise!" (cartridges), "I'm a-givin' ya one second to draw a gun!" (quick draw)
-- **Green bullets** (the big shell, the horse's green orbs) hit you if the shield isn't facing them,
-  and bounce straight back if it is.
+- Turn 8 **"Tighten your boots"** (the giant boot stomps), turn 9 **"Ready. Aim. FIRE!"**
+- Turn 10 **THE GRAND FINALE**: the lasso throw, the karaoke stage with cowboy Susie and Ralsei, then
+  Pete's giant head — catch the GREEN cartridge on your hat SOUL (left/right) to bounce it into his
+  face three times (SLAM! POW! KA-BLAM!), then VB rises
+- After the finale: "ENOUGH!!", the lasso bundle, the flag gun, and the ending back on the set
+  (CartoonVoicebox + ShadowCrystal, Susie's goodbye, end card). Ending song: "That's All Folks" by Cyndi
+- **Green bullets**: blocked with the shield they slow down, push through and hit you; let them hit
+  the SOUL itself and they bounce straight back.
+- The background goes dark only on Pete's last line before each attack, and the party fades out
+  during attacks, like the video.
 - Battle theme: `assets/music/pete_battle.ogg`, one seamless loop (130.76 s) cut from the recording.
 
 ## Art
@@ -46,8 +54,7 @@ Fun Gang sheet), cut by script. Party sprites are Kristal's own.
 ## Not in yet
 
 - Voice lines and most of the original sound effects (stand-ins from Kristal are used)
-- Turn 8's attack and everything after it in the video (waiting on more recordings); after turn 8 the
-  distract attacks repeat
+- The "deltarune" logo on the end card is plain text
 
 ## Testing
 

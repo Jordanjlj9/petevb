@@ -3,6 +3,17 @@ function Mod:init()
     Mod.logger:info("Loaded " .. self.info.name .. "!")
 end
 
+--- Shared by the shield attacks: a shot that starts light blue at the screen edge in direction
+--- `from` (radians, as seen from the SOUL) and flies at the point (cx, cy), turning red up close.
+function PeteFireAt(wave, cx, cy, from, speed)
+    local dx, dy = math.cos(from), math.sin(from)
+    -- distance from (cx, cy) to the screen edge along that direction, plus a little
+    local tx = dx > 0.01 and (SCREEN_WIDTH + 10 - cx) / dx or (dx < -0.01 and (-10 - cx) / dx or math.huge)
+    local ty = dy > 0.01 and (SCREEN_HEIGHT - 150 + 10 - cy) / dy or (dy < -0.01 and (-10 - cy) / dy or math.huge)
+    local d = math.min(tx, ty)
+    return wave:spawnBullet("pete_shot", cx + dx * d, cy + dy * d, from + math.pi, speed or 16, "auto", true)
+end
+
 -- HP the party has in the video (KRIS 150, SUSIE 170, RALSEI 130)
 local PARTY_HP = { kris = 150, susie = 170, ralsei = 130 }
 
