@@ -42,9 +42,19 @@ function Finale:init()
     self:setArenaSize(140, 140)
     self:setArenaPosition(CX, CY)
     self.hits = 0
+    self.no_darken = true
 end
 
-function Finale:onStart()
+-- In the recording no box appears at first: the lasso goes straight for the SOUL.
+-- Everything starts as soon as the bubble closes (Kristal's DEFENDINGBEGIN), like the recording.
+function Finale:onArenaEnter()
+    self:begin()
+    return true
+end
+
+function Finale:onStart() end
+
+function Finale:begin()
     local battle = Game.battle
     local arena = battle.arena
     arena.visible = false
@@ -109,8 +119,10 @@ function Finale:runScript(wait)
     self.rope = true
     waitUntil(109.8)
     self.timer:tween(0.15, self.cover, { alpha = 0.85 })
+    waitUntil(110.15)
+    -- (110.2) the party is gone and the SOUL is yanked over to him
     for _, b in ipairs(battle.party) do b.alpha = 0 end
-    heart:slideTo(pete.x - 60, pete.y - 40, 0.35, "in-quad")
+    heart:slideTo(pete.x - 60, pete.y - 40, 0.2, "in-quad")
     waitUntil(110.15)
     -- whirled around him and up over his head
     local ang = math.pi
@@ -122,6 +134,20 @@ function Finale:runScript(wait)
         wait()
     end
     heart:slideTo(pete.x - 10, pete.y - 150, 0.3, "out-quad")
+    -- (110.85-111.45) the view follows the SOUL up: Pete, the background and the HP row slide
+    -- down out of the picture
+    waitUntil(110.85)
+    local pan = { y = 0 }
+    local movers = { pete, battle.background, battle.battle_ui }
+    local base = {}
+    for i, o in ipairs(movers) do if o then base[i] = o.y end end
+    self.timer:tween(0.6, pan, { y = 230 }, "in-quad")
+    self.timer:during(0.65, function()
+        for i, o in ipairs(movers) do if o and base[i] then o.y = base[i] + pan.y end end
+    end)
+    self.pan_restore = function()
+        for i, o in ipairs(movers) do if o and base[i] then o.y = base[i] end end
+    end
     waitUntil(111.1)
     -- flung up off the screen; everything drops away
     self.rope = nil
@@ -132,32 +158,39 @@ function Finale:runScript(wait)
     battle.tension_bar.visible = false
     waitUntil(111.5)
     pete.visible = false
+    if self.pan_restore then self.pan_restore() end
     heart:setPosition(CX, -20)
     heart:slideTo(CX, 114, 0.13, "linear")
     waitUntil(111.75)
-    heart:slideTo(CX, 240, 1.0, "out-quad")
-    -- grey, then white flash, then black ink splats over it
+    heart:slideTo(CX, 240, 0.75, "out-quad")
+    -- (111.77-112.17) the screen fades up from grey to white, then (112.10-113.03) black ink
+    -- spreads down from the top until it's all black again: the ink frames are traced from the
+    -- recording (finale/ink_1..24, 640x480)
     local flash = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
     flash.layer = BATTLE_LAYERS["above_ui"]
-    flash:setColor(0.55, 0.55, 0.55)
+    flash:setColor(0.17, 0.17, 0.17)
     battle:addChild(flash)
     Assets.playSound("bell")
-    waitUntil(111.97)
-    flash:setColor(0.87, 0.87, 0.87)
-    waitUntil(112.13)
-    flash:setColor(1, 1, 1)
-    local splats = {}
-    for i, s in ipairs({ { "finale/splat_1", 60, -150 }, { "finale/splat_2", 330, -170 }, { "finale/splat_1", 200, -120 } }) do
-        local sp = Sprite(s[1], s[2], s[3])
-        sp:setScale(3.2)
-        sp.layer = BATTLE_LAYERS["above_ui"] + 1
-        battle:addChild(sp)
-        sp:slideTo(s[2] - 40, 150 + i * 30, 0.6, "out-quad")
-        table.insert(splats, sp)
+    local grey = { v = 0.17 }
+    self.timer:tween(0.4, grey, { v = 1 }, "linear")
+    self.timer:during(0.42, function() flash:setColor(grey.v, grey.v, grey.v) end)
+    waitUntil(112.10)
+    local INK_T = { 0.0, 0.033, 0.067, 0.1, 0.167, 0.2, 0.233, 0.267, 0.333, 0.367, 0.4, 0.433, 0.5,
+        0.533, 0.567, 0.6, 0.667, 0.7, 0.733, 0.767, 0.833, 0.867, 0.9, 0.933 }
+    local ink = Sprite("finale/ink_1", 0, 0)
+    ink.layer = BATTLE_LAYERS["above_ui"] + 1
+    battle:addChild(ink)
+    local t0 = self.clock
+    while self.clock - t0 < 0.97 do
+        local f = 1
+        for i, it in ipairs(INK_T) do if self.clock - t0 >= it then f = i end end
+        ink:setSprite("finale/ink_" .. f)
+        wait()
     end
-    waitUntil(112.8)
+    flash:setColor(0, 0, 0)
+    ink:remove()
+    waitUntil(113.4)
     flash:remove()
-    for _, sp in ipairs(splats) do sp:remove() end
 
     ------------------------------------------------------------------ 2. the stage
     waitUntil(113.6)

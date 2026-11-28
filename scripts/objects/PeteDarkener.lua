@@ -24,6 +24,10 @@ end
 -- (Battle:darken() does nothing while an old darkener is still fading out, so this re-arms itself.)
 function PeteDarkener:wantsDark()
     local battle = Game.battle
+    -- the Grand Finale handles its own darkness (the battle stays light until the lasso throw)
+    for _, w in ipairs(battle.waves or {}) do
+        if w.no_darken then return false end
+    end
     if battle.state == "DEFENDINGBEGIN" or battle.state == "DEFENDING" or battle.encounter.dark_line then
         self.darken = true
         return true
