@@ -19,44 +19,159 @@ local SCRIPT = {
     { 6.9, "green" },
 }
 
+-- Opening and ending measured at 10 fps (recording times; the bubble closes at 67.4):
+--   67.4 Pete aims at the SOUL as the box spins in; 67.7 BLAM!!! (shells fly up out of the top);
+--   67.9 he slides off to the right and the party fades out; 68.6 a sign swings in on the right and
+--   the first shot from the right bursts through it; 74.45 the big green shell (at the shield by
+--   74.85); 76.1 Pete and the party come back; 76.4 the box spins away.
+local T0 = 67.4
+local SCRIPT_T0 = 67.6
+
+local function showParty(show)
+    for _, b in ipairs(Game.battle.party) do
+        b:fadeTo(show and 1 or 0, 0.2)
+    end
+end
+
 function Fire:init()
     super.init(self)
-    self.time = 8.6
+    self.time = (76.65 - T0) - 0.5
     self:setArenaSize(140, 140)
     self:setArenaPosition(CX, CY)
 end
 
 function Fire:onStart()
-    Game.battle:addChild(ArenaSpin(CX, CY, 140))
     Game.battle:swapSoul(ShieldSoul(CX, CY))
     Game.battle.soul:setPosition(CX, CY)
-    local pete = Game.battle.encounter.pete
-    pete:setAnimation("dark")
-    self.pete = pete
-    -- the pink "BLAM!" over the party as he fires
-    Game.battle:addChild(PopText("BLAM!", 150, 70, { 1, 0.45, 0.75 }, 28, 0.9, -0.3))
-    Assets.playSound("bigcut")
+end
 
+function Fire:onArenaEnter()
+    local battle = Game.battle
+    local spin = ArenaSpin(CX, CY, 140)
+    spin.duration = 0.6
+    battle:addChild(spin)
+    local pete = battle.encounter.pete
+    self.pete = pete
+    self.pete_home = pete and { pete.x, pete.y }
+    if pete then pete:setAnimation("dark_aimshot") end
+
+    self.timer:after(67.7 - T0, function()
+        Assets.playSound("bigcut")
+        battle:addChild(PopText("BLAM!!!", CX + 30, CY - 20, { 0.75, 0.75, 0.75 }, 16, 0.6, 0.35))
+        if pete then
+            pete:setAnimation("dark_blam")
+            self:ejectShells(pete.x - 40, pete.y - 120)
+        end
+    end)
+    self.timer:after(67.9 - T0, function()
+        if pete then
+            pete:slideTo(pete.x + 300, pete.y, 0.17, "in-quad")
+            self.timer:after(0.2, function() pete.visible = false end)
+        end
+        showParty(false)
+    end)
+    self.timer:after(68.6 - T0, function() self:signIn() end)
+    self.timer:after(76.1 - T0, function()
+        showParty(true)
+        if pete and self.pete_home then
+            pete.physics.move_target = nil
+            pete:setPosition(self.pete_home[1], self.pete_home[2])
+            pete.visible = true
+            pete.alpha = 0
+            pete:fadeTo(1, 0.2)
+            pete:setAnimation("dark")
+        end
+    end)
+
+    local first_right = true
     for _, ev in ipairs(SCRIPT) do
-        self.timer:after(ev[1], function()
+        local at = ev[1] + SCRIPT_T0 - T0
+        if ev[2] == "green" then at = 74.45 - T0 end
+        self.timer:after(at, function()
             if ev[2] == "shot" then
                 PeteFireAt(self, CX, CY, ev[3], 16)
+                if ev[3] == R and first_right then
+                    first_right = false
+                    self.timer:after(0.1, function() self:signBreak() end)
+                end
             elseif ev[2] == "gold" then
                 self:spawnBullet("pete_shot", SCREEN_WIDTH + 10, CY, math.pi, 17, "yellow", true)
             elseif ev[2] == "orbit" then
                 self:spawnBullet("pete_orbit", CX, CY, ev[3], ev[4], ev[5], 150, 140)
             elseif ev[2] == "green" then
-                local g = self:spawnBullet("pete_bigshot", SCREEN_WIDTH + 90, CY)
-                g.physics.speed = 18
+                local g = self:spawnBullet("pete_bigshot", 680, CY)
+                g.physics.speed = 22
                 g.physics.direction = math.pi
             end
         end)
     end
+    return true
+end
+
+--- The six shells from his gun fly up and out of the top of the screen.
+function Fire:ejectShells(x, y)
+    for i = 1, 6 do
+        local shell = Sprite(i % 2 == 0 and "bullets/pete_bullet" or "bullets/pete_bullet_blue", x + i * 9, y - i * 3)
+        shell:setOrigin(0.5, 0.5)
+        shell:setScale(2)
+        shell.rotation = -math.pi / 2 + 0.3
+        shell.layer = BATTLE_LAYERS["above_bullets"]
+        shell.physics.speed_x = 3 + i * 0.6
+        shell.physics.speed_y = -14 - i * 0.5
+        shell.graphics.spin = 0.12
+        Game.battle:addChild(shell)
+        self.timer:after(0.6, function() shell:remove() end)
+    end
+end
+
+--- The sign on its bar swings in from the right edge and hangs there (2x, top left at 524, 126).
+function Fire:signIn()
+    Assets.playSound("swallow")
+    local sign = Sprite("battle/sign", SCREEN_WIDTH + 20, 126)
+    sign:setScale(2)
+    sign:setFrame(1)
+    sign.rotation = -0.5
+    sign.layer = BATTLE_LAYERS["above_arena"]
+    Game.battle:addChild(sign)
+    self.timer:tween(0.1, sign, { x = 524, rotation = 0 }, "out-quad")
+    self.timer:after(0.1, function() sign:play(0.08, false) end)
+    self.sign = sign
+end
+
+--- The first shot from the right bursts out through the sign: it flies off and falls apart.
+function Fire:signBreak()
+    local sign = self.sign
+    if not sign or sign:isRemoved() then return end
+    Assets.playSound("break2")
+    sign.physics.speed_x = -5
+    sign.physics.speed_y = -9
+    sign.physics.gravity = 1
+    sign.graphics.spin = -0.35
+    sign:fadeOutAndRemove(0.3)
+    for _ = 1, 7 do
+        local bit = Rectangle(sign.x + MathUtils.random(20, 110), sign.y + MathUtils.random(30, 80), 4, 4)
+        bit:setColor(1, 1, 1)
+        bit.layer = BATTLE_LAYERS["above_arena"]
+        bit.physics.speed_x = MathUtils.random(-4, 4)
+        bit.physics.speed_y = MathUtils.random(-6, 1)
+        bit.physics.gravity = 0.8
+        Game.battle:addChild(bit)
+        bit:fadeOutAndRemove(0.6)
+    end
 end
 
 function Fire:onEnd()
+    showParty(true)
+    if self.sign and not self.sign:isRemoved() then self.sign:remove() end
     Game.battle:addChild(ArenaSpin(CX, CY, 140, true))
-    if self.pete then self.pete:setAnimation("idle") end
+    local pete = self.pete
+    if pete then
+        pete.physics.move_target = nil
+        if self.pete_home then pete:setPosition(self.pete_home[1], self.pete_home[2]) end
+        pete.visible = true
+        pete.alpha = 1
+        pete:setAnimation("idle")
+    end
 end
 
 return Fire

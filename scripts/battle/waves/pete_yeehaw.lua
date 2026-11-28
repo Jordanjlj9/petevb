@@ -5,10 +5,13 @@
 --  * three times (20.6, 26.5, 33.0) it yells a big green "HAW!" that drifts left. Green: let it hit
 --    the SOUL and it bounces straight back into VB's face, which gets knocked back big and dazed
 --  * at the end the head is pulled back in and Pete turns back round
--- Times below are recording times; the wave starts (box spins in) at 15.9.
+-- Times below are recording times; the speech bubble closes and the box spins in at 15.6 (the
+-- wave runs from then, Kristal's DEFENDINGBEGIN).
+-- Letters (measured at 10 fps, 18-20.5): one every third of a second or so, flying left fast and
+-- speeding up (about 200 px/s at first, 400 px/s by the left edge).
 local YeeHaw, super = Class(Wave)
 
-local T0 = 15.9
+local T0 = 15.6
 local function at(t) return t - T0 end
 
 -- head path: {time, x, y}
@@ -22,6 +25,10 @@ local PATH = {
     { 32.0, 395, 54 }, { 32.3, 391, 20 }, { 32.6, 371, 161 }, { 32.9, 363, 184 }, { 33.5, 341, 172 },
     { 33.8, 338, 173 },
 }
+-- the PATH points were measured on the head's top-left; the sprite is centred (checked against
+-- the recording frame by frame: +25, +28)
+local PATH_DX, PATH_DY = 25, 28
+
 local HAWS = { 20.6, 26.5, 33.0 }
 -- Y at the start of each swoop, then E's
 local YS = { 18.1, 19.1, 22.7, 24.2, 28.5, 30.1, 31.6 }
@@ -37,11 +44,15 @@ function YeeHaw:init()
 end
 
 function YeeHaw:onStart()
+    if Game.battle.soul then Game.battle.soul:setColor(0, 1, 0) end
+end
+
+function YeeHaw:onArenaEnter()
     local battle = Game.battle
     local arena = battle.arena
     local cx, cy = arena:getCenter()
     battle:addChild(ArenaSpin(cx, cy, 160))
-    battle.soul:setColor(0, 1, 0)
+    if battle.soul then battle.soul:setColor(0, 1, 0) end
 
     local pete = self.pete
     self.anchor_x, self.anchor_y = pete.x - 6, pete.y - 82
@@ -62,7 +73,7 @@ function YeeHaw:onStart()
         -- (16.9) the head comes out of his chest to its first spot
         untilT(16.9)
         head.visible = true
-        head:slideTo(PATH[1][2], PATH[1][3], 0.5, "out-quad")
+        head:slideTo(PATH[1][2] + PATH_DX, PATH[1][3] + PATH_DY, 0.5, "out-quad")
         untilT(17.4)
         self.following = true
         untilT(33.9)
@@ -79,16 +90,22 @@ function YeeHaw:onStart()
 
     -- Y's
     for _, t in ipairs(YS) do
-        self.timer:after(at(t), function() self:shout("letter_y", 5) end)
+        self.timer:after(at(t), function() self:shout("letter_y", 6.5) end)
     end
     -- HAW's
     for _, t in ipairs(HAWS) do
         self.timer:after(at(t), function() self:haw() end)
     end
+    return true
 end
 
 --- Where the head should be at wave time `t` (linear between the measured points).
 function YeeHaw:pathAt(t)
+    local x, y = self:rawPathAt(t)
+    return x + PATH_DX, y + PATH_DY
+end
+
+function YeeHaw:rawPathAt(t)
     local rec = t + T0
     if rec <= PATH[1][1] then return PATH[1][2], PATH[1][3] end
     for i = 1, #PATH - 1 do
@@ -104,7 +121,9 @@ end
 function YeeHaw:shout(tex, speed)
     local h = self.head
     if not h or not h.visible then return end
-    return self:spawnBullet("pete_letter", h.x - 30, h.y + MathUtils.random(-12, 12), tex, speed)
+    local b = self:spawnBullet("pete_letter", h.x - 30, h.y + MathUtils.random(-6, 6), tex, speed)
+    b.accel = 0.2
+    return b
 end
 
 --- The big green HAW!: VB opens wide and it drifts left toward the box.
@@ -112,7 +131,7 @@ function YeeHaw:haw()
     local h = self.head
     if not h then return end
     self.mouth = 0.5
-    local b = self:spawnBullet("pete_letter", h.x - 40, h.y, "haw", 6)
+    local b = self:spawnBullet("pete_letter", h.x - 40, h.y, "haw", 9)
     b.green = true
     b.wave = self
     b.big = true
@@ -161,9 +180,10 @@ function YeeHaw:update()
         end
         -- a stream of E's while it swoops (not right after a HAW)
         self.e_t = (self.e_t or 0) + DT
-        if self.e_t >= 0.17 and not (self.mouth and self.mouth > 0) then
+        if self.e_t >= (self.e_gap or 0.33) and not (self.mouth and self.mouth > 0) then
             self.e_t = 0
-            self:shout("letter_e", MathUtils.random(4, 6))
+            self.e_gap = MathUtils.random(0.26, 0.42)
+            self:shout("letter_e", 6.5)
         end
         -- Pete tugs on the tether when the head is high up
         local pete = self.pete

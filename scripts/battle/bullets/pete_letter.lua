@@ -30,6 +30,10 @@ function Letter:update()
     if self.big then
         self.x = self.x + MathUtils.random(-1, 1)
     end
+    -- hollered letters speed up as they go
+    if self.accel and not self.reflected then
+        self.physics.speed_x = math.max(-14, self.physics.speed_x - self.accel * DTMULT)
+    end
     super.update(self)
     if self.x < -80 then self:remove() end
 end

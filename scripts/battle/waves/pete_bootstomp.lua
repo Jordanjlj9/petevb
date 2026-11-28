@@ -1,95 +1,193 @@
--- Turn 8 attack, "Tighten your boots, things'll get ugly." (part 4, 17.5-33.6).
--- Red SOUL, a 228x228 box. A giant boot swings in from the top right and knocks the box crooked
--- (it settles 320 wide), then the leg comes down and the boot stamps along the bottom of the box,
--- tilting it with each stamp and sliding left and right. From the third stamp on, stars and
--- pellets rain from the top. The leg pulls back up, then the box closes.
+-- Turn 8 attack, "Tighten your boots, things'll get ugly." Rebuilt from the recording (part 4,
+-- 19.95-32.8) at 15 fps. Times below are recording times; the bubble closes at 19.95.
+--   20.1   the box spins in (228 px). Pete hops over to the right of the screen and stays there
+--   21.03  his giant boot swings in from the top right and kicks the box around (it wobbles
+--          wildly); 21.70 it settles 320 wide
+--   21.90  the leg comes down from the top and the boot lands in the bottom right of the box
+--          (22.23), knocking the whole box down 36 px and back (22.3-22.9)
+--   then it taps its toe (23.3, 25.77, 29.63) and stomps (lift, then slam at 24.43, 26.43, 27.43,
+--          28.37, 30.30): the box tips 4 degrees around its top-left corner, grey stars and
+--          pellets are kicked up out of the top, and come raining back down white
+--   30.77  the leg lifts up and away; 32.77 the box spins away
 local Stomp, super = Class(Wave)
 
+local T0 = 19.95
+local function at(t) return t - T0 end
 local CX, CY = 321, 191
+local W1, W2, H = 228, 320, 228
+local BOOT_X, BOOT_Y = 300, 220      -- boot top-left while it rests (sole bottom at 296)
+
+local STOMPS = { 24.43, 26.43, 27.43, 28.37, 30.30 }
+local TAPS = { 23.30, 25.77, 29.63 }
+-- the box getting kicked around (21.10-21.70): {time, angle in degrees}
+local WOBBLE = { { 21.10, -22 }, { 21.17, 0 }, { 21.23, -13 }, { 21.30, 19 }, { 21.37, -12 }, { 21.43, 15 },
+    { 21.50, -30 }, { 21.57, -14 }, { 21.63, -6 }, { 21.70, 0 } }
+-- the box knocked down by the landing: {time, y offset}
+local DROP = { { 22.23, 0 }, { 22.30, 8 }, { 22.37, 22 }, { 22.43, 31 }, { 22.50, 34 }, { 22.57, 36 },
+    { 22.63, 35 }, { 22.70, 31 }, { 22.77, 22 }, { 22.83, 16 }, { 22.90, 0 } }
+-- box tip after a stomp: {seconds after the slam, degrees}
+local TIP = { { 0, 0 }, { 0.03, 2.3 }, { 0.2, 4.0 }, { 0.4, 3.4 }, { 0.53, 1.4 }, { 0.67, 0 } }
+
+local function sample(tbl, t)
+    if t <= tbl[1][1] then return tbl[1][2] end
+    for i = 1, #tbl - 1 do
+        local a, b = tbl[i], tbl[i + 1]
+        if t <= b[1] then return a[2] + (b[2] - a[2]) * (t - a[1]) / (b[1] - a[1]) end
+    end
+    return tbl[#tbl][2]
+end
 
 function Stomp:init()
     super.init(self)
-    self.time = 13.6
-    self:setArenaSize(228, 228)
+    self.time = at(32.77) - 0.3
+    self:setArenaSize(W1 - 8, H - 8)
     self:setArenaPosition(CX, CY)
 end
 
-function Stomp:onStart()
-    local arena = Game.battle.arena
-    Game.battle:addChild(ArenaSpin(CX, CY, 228))
-    local pete = Game.battle.encounter.pete
-    pete:setAnimation("dark_tapstart")
+function Stomp:onArenaEnter()
+    local battle = Game.battle
+    local arena = battle.arena
+    self.clock = 0
+    self.tip_at = nil
+    battle:addChild(ArenaSpin(CX, CY, W1))
+    local pete = battle.encounter.pete
     self.pete = pete
+    self.pete_home = pete and { pete.x, pete.y }
+    if pete then
+        pete:setAnimation("dark")
+        self.timer:after(0.2, function() pete:slideTo(pete.x + 140, pete.y - 20, 0.25, "out-quad") end)
+    end
 
-    -- the boot: leg (two white lines down from the top), sole and spur
-    local boot = self:spawnBullet("pete_stompboot", 560, -120)
+    local boot = self:spawnBullet("pete_stompboot", 560, -200)
+    boot.collidable = false
     self.boot = boot
 
     self.timer:script(function(wait)
-        wait(1.0)
-        -- swings in from the top right, knocks the box around
+        local function untilT(r) while self.clock < at(r) do wait() end end
+        -- 21.03 it swings in and kicks the box around
+        untilT(21.03)
         Assets.playSound("whip_throw_only")
-        boot:slideTo(420, 120, 0.25, "out-quad")
-        self.timer:tween(0.2, arena, { rotation = -0.5 }, "out-quad")
-        wait(0.2)
+        boot:slideTo(250, -30, 0.1, "out-quad")
+        self.wobbling = true
+        untilT(21.13)
         Assets.playSound("impact")
         Game.battle:shakeCamera(4)
-        self.timer:tween(0.25, arena, { rotation = 0.25 }, "in-out-quad")
-        wait(0.25)
-        self.timer:tween(0.25, arena, { rotation = 0 }, "out-quad")
-        arena:setSize(320, 228)
-        boot:slideTo(SCREEN_WIDTH + 200, -200, 0.3, "in-quad")
-        wait(0.55)
-
-        -- the leg comes down: boot along the bottom right of the box
-        local bottom = CY + 114
-        boot:setPosition(400, -200)
-        boot:slideTo(400, bottom - 22, 0.3, "in-quad")
-        wait(0.3)
-        local stamps = { 0.0, 2.2, 4.1, 5.1, 6.1, 8.0 }
-        local xs = { 400, 400, 300, 340, 260, 330 }
-        local t = 0
-        for i, at in ipairs(stamps) do
-            wait(math.max(0, at - t))
-            t = at
-            -- stamp: the box tips, a dust puff, and (from the third) a rain of stars
-            boot:stamp()
-            Assets.playSound("impact")
-            Game.battle:shakeCamera(3)
-            self.timer:tween(0.15, arena, { rotation = math.rad(4) }, "out-quad", function()
-                self.timer:tween(0.45, arena, { rotation = 0 }, "in-out-quad")
-            end)
-            if i >= 2 then self:rain(i) end
-            -- then the boot slides to its next spot
-            local nx = xs[i + 1]
-            if nx then
-                self.timer:after(0.6, function() boot:slideTo(nx, boot.y, 0.6, "in-out-sine") end)
+        boot:slideTo(330, -60, 0.2, "in-out-sine")
+        untilT(21.43)
+        boot:slideTo(420, -260, 0.15, "in-quad")
+        -- the box stretches out while it settles
+        local st = { w = W1 }
+        self.timer:tween(0.27, st, { w = W2 }, "out-quad")
+        self.timer:during(0.3, function() arena:setSize(st.w - 8, H - 8) end)
+        untilT(21.70)
+        self.wobbling = false
+        arena.rotation = 0
+        -- 21.90 the leg comes down
+        untilT(21.90)
+        boot:setPosition(BOOT_X + 5, -120)
+        boot:slideTo(BOOT_X + 5, BOOT_Y, 0.33, "in-quad")
+        untilT(22.23)
+        boot.collidable = true
+        Assets.playSound("impact")
+        Game.battle:shakeCamera(4)
+        self.dropping = true
+        untilT(22.90)
+        self.dropping = false
+        arena:setPosition(CX, CY)
+        -- toe taps and stomps
+        local events = {}
+        for _, t in ipairs(TAPS) do table.insert(events, { t, "tap" }) end
+        for _, t in ipairs(STOMPS) do table.insert(events, { t - 0.33, "lift" }); table.insert(events, { t, "stomp" }) end
+        table.sort(events, function(a, b) return a[1] < b[1] end)
+        for _, e in ipairs(events) do
+            untilT(e[1])
+            if e[2] == "tap" then
+                self.timer:tween(0.1, boot, { tilt = 0.12 }, "out-quad", function()
+                    self.timer:tween(0.15, boot, { tilt = 0 }, "in-quad")
+                end)
+                Assets.playSound("bump", 0.6)
+            elseif e[2] == "lift" then
+                boot:slideTo(BOOT_X, BOOT_Y - 32, 0.3, "out-quad")
+            else
+                boot:slideTo(BOOT_X, BOOT_Y, 0.04, "in-quad")
+                boot.tilt = 0.1
+                self.timer:tween(0.4, boot, { tilt = 0 }, "in-out-quad")
+                Assets.playSound("impact")
+                Game.battle:shakeCamera(3)
+                self.tip_at = self.clock
+                self:kickUp()
             end
         end
-        wait(1.2)
-        -- leg pulls back up
-        boot:slideTo(boot.x, -260, 0.9, "in-quad")
-        wait(1.4)
-        Game.battle:addChild(ArenaSpin(CX, CY, 228, true))
+        -- 30.77 the leg lifts up and away
+        untilT(30.77)
+        boot.collidable = false
+        boot:slideTo(BOOT_X + 130, -200, 0.8, "in-quad")
     end)
+    return true
 end
 
---- Stars and pellets fall from the top of the box.
-function Stomp:rain(n)
-    local left = CX - 150
-    for k = 1, 3 + (n % 2) do
-        local x = left + MathUtils.random(10, 210)
+function Stomp:onStart() end
+
+--- A stomp kicks grey stars and pellets up out of the top; they come back down white.
+function Stomp:kickUp()
+    local n = 4
+    for k = 1, n do
         local star = (k % 2 == 1)
-        self.timer:after(k * 0.08, function()
-            self:spawnBullet("pete_pellet", x, CY - 150, MathUtils.random(-1, 1), MathUtils.random(2, 4), 0.25, star and "star" or nil)
+        local x = BOOT_X + MathUtils.random(-10, 40)
+        local g = self:spawnBullet("pete_pellet", x, 260, MathUtils.random(-3, 1), MathUtils.random(-15, -11), 0, star and "star" or nil)
+        g.grey = true
+        g.collidable = false
+        g.remove_offscreen = true
+        self.timer:after(MathUtils.random(0.5, 1.1), function()
+            local fx = MathUtils.random(CX - 140, CX + 120)
+            self:spawnBullet("pete_pellet", fx, -10, MathUtils.random(-1, 1), MathUtils.random(4, 6), 0, star and "star" or nil)
         end)
+    end
+end
+
+function Stomp:update()
+    super.update(self)
+    self.clock = (self.clock or 0) + DT
+    local arena = Game.battle.arena
+    if not arena then return end
+    local rec = T0 + self.clock
+    if self.wobbling then
+        arena.rotation = math.rad(sample(WOBBLE, rec))
+    elseif self.dropping then
+        arena:setPosition(CX, CY + sample(DROP, rec))
+    elseif self.tip_at then
+        -- tip around the top-left corner
+        local deg = sample(TIP, self.clock - self.tip_at)
+        local a = math.rad(deg)
+        local hw, hh = (W2 - 8) / 2, (H - 8) / 2
+        -- keep the top-left corner where it is: centre = corner + rotated half-size
+        local cx0, cy0 = CX - hw, CY - hh
+        arena.rotation = a
+        arena:setPosition(cx0 + hw * math.cos(a) - hh * math.sin(a), cy0 + hw * math.sin(a) + hh * math.cos(a))
+        if self.clock - self.tip_at > 0.7 then
+            self.tip_at = nil
+            arena.rotation = 0
+            arena:setPosition(CX, CY)
+        end
+    end
+    -- falling stars and pellets vanish at the bottom of the box (like the recording)
+    for _, b in ipairs(self.bullets) do
+        if b ~= self.boot and (b.physics.speed_y or 0) > 0 and b.y > CY + H / 2 - 6 then b:remove() end
     end
 end
 
 function Stomp:onEnd()
     local arena = Game.battle.arena
-    if arena then arena.rotation = 0 end
-    if self.pete then self.pete:setAnimation("idle") end
+    if arena then
+        arena.rotation = 0
+        Game.battle:addChild(ArenaSpin(CX, CY, W2, true))
+    end
+    local pete = self.pete
+    if pete then
+        pete.physics.move_target = nil
+        if self.pete_home then pete:setPosition(self.pete_home[1], self.pete_home[2]) end
+        pete:setAnimation("idle")
+    end
 end
 
 return Stomp

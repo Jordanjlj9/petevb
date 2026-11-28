@@ -39,69 +39,88 @@ function Draw_:setBlack(on)
     self.black.visible = on
 end
 
-function Draw_:onStart()
+-- Fixed timeline (recording times, the speech bubble closes at 174.55 = Kristal's DEFENDINGBEGIN):
+-- black 174.55-175.1; rounds start 175.1, 181.2, 187.7; DRAW! drops 178.4, 184.5, 191.0; black
+-- between rounds 180.8-181.2 and 187.2-187.7; STRIKE 193.9, gun up 195.0, over at 196.3.
+local T0 = 174.55
+local ROUND_AT = { { 175.1, 178.4, 180.8 }, { 181.2, 184.5, 187.2 }, { 187.7, 191.0, nil } }
+
+function Draw_:onStart() end
+
+function Draw_:onArenaEnter()
     local battle = Game.battle
     local soul = battle.soul
-    soul:setColor(1, 1, 1)
-    soul.sprite:setSprite("battle/soul_hat_green")
-    soul.sprite:setScale(1.5)
-    soul.sprite:setColor(1, 1, 1)
+    if soul then
+        soul:setColor(1, 1, 1)
+        soul.sprite:setSprite("battle/soul_hat_green")
+        soul.sprite:setScale(1.5)
+        soul.sprite:setColor(1, 1, 1)
+    end
     self:setHatIcon(true)
 
     self.pete = battle.encounter.pete
     self.pete:setAnimation("dark_ready")
     self.cowboys = {}
     self.sign = nil
+    self.clock = 0
+    -- the party is already gone when the screen comes back from black
+    for _, b in ipairs(battle.party) do b.alpha = 0 end
+    for _, c in ipairs(battle.children) do
+        if c.party_fade then c.party_fade = 0 end
+    end
 
     self.timer:script(function(wait)
-        wait(0.25)
-        self:setBlack(false)
+        local function untilT(r) while self.clock < r - T0 do wait() end end
         for r, round in ipairs(ROUNDS) do
+            local times = ROUND_AT[r]
+            untilT(times[1])
+            self:setBlack(false)
             self:lineUp(round.tops)
             self.pete:setAnimation("dark_ready")
-            wait(round.draw)
+            untilT(times[2])
             self:dropSign()
             self.pete:setAnimation("dark_draw")
             for _, c in ipairs(self.cowboys) do c.state = "aim" end
-            -- the volley; the green shell may need a second try if it was dodged
+            -- the volley; the green shell gets another try if it was dodged (while there's time)
             self.knocked = false
             local t = 0
             local shots = TableUtils.copy(round.shots)
-            local green_from, retries = nil, 0
-            while not self.knocked do
+            local green_from = nil
+            local stop = times[3] and (times[3] - T0 - 0.8) or (193.9 - T0 - 0.5)
+            while not self.knocked and self.clock < stop do
                 t = t + DT
                 for i = #shots, 1, -1 do
                     if t >= shots[i][1] then
-                        local s = table.remove(shots, i)
-                        self:fire(self.cowboys[s[2]], s[3])
-                        if s[3] == "green" then green_from = s[2] end
+                        local sh = table.remove(shots, i)
+                        self:fire(self.cowboys[sh[2]], sh[3])
+                        if sh[3] == "green" then green_from = sh[2] end
                     end
                 end
-                -- missed the green one: fire another (up to 3)
-                if green_from and self.shell and self.shell:isRemoved() and not self.knocked and retries < 3 then
-                    retries = retries + 1
+                if green_from and self.shell and self.shell:isRemoved() and not self.knocked then
                     self.shell = nil
                     table.insert(shots, { t + 0.6, green_from, "green" })
                 end
-                if retries >= 3 and self.shell == nil and #shots == 0 then break end
                 wait()
             end
-            wait(1.33)
-            if r < #ROUNDS then
+            if times[3] then
+                untilT(times[3])
                 self:setBlack(true)
                 self:clearRound()
-                wait(0.47)
-                self:setBlack(false)
             end
         end
         -- STRIKE, he raises his gun, done
+        untilT(193.9)
         if self.sign then self.sign:setSprite("battle/sign_strike") self.sign:play(0.1, true) end
         Assets.playSound("impact")
-        wait(1.1)
+        untilT(195.0)
         self.pete:setAnimation("dark_gunup")
-        wait(1.1)
+        untilT(195.2)
+        -- the sign goes back up
+        if self.sign then self.sign:slideTo(self.sign.x, -110, 0.15, "in-quad") end
+        untilT(196.3)
         self:setFinished()
     end)
+    return true
 end
 
 --- The cut-out cowboys for a round (lowest one drawn in front).
@@ -172,6 +191,7 @@ end
 
 function Draw_:update()
     super.update(self)
+    self.clock = (self.clock or 0) + DT
     -- the bounced shell reaches the cut-outs: they all go flying
     local s = self.shell
     if s and not s:isRemoved() and s.reflected and not self.knocked and s.x >= 400 then
@@ -182,9 +202,10 @@ function Draw_:update()
         for i, c in ipairs(self.cowboys) do
             c.state = "knocked"
             c:setAnimation({ "bullets/clone", 0.08, true, frames = { 22, 23 } })
-            c.physics.speed_x = 2 + i * 0.4
-            c.physics.speed_y = -9 - (#self.cowboys - i) * 0.6
-            c.physics.gravity = 0.45
+            -- they fly up and off the top of the screen (recording 180.0-180.6, 186.0-186.6)
+            c.physics.speed_x = 3 + i * 0.4
+            c.physics.speed_y = -14 - (#self.cowboys - i) * 0.8
+            c.physics.gravity = 0.15
             c.graphics.spin = 0.15
         end
         self.pete:setAnimation("dark_draw")
