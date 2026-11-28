@@ -61,6 +61,9 @@ function actor:init()
         ["dark_vbpull"] = { "dark_vb", 1, false, frames = { 21 } },
         ["dark_vbin"]   = { "dark_vb", 1 / 10, false, frames = { 15, 14, 13 }, next = "dark" },
         ["dark_gunup"] = { "dark_shoot", 1 / 12, false, frames = { 7, 8, 9 } },
+        -- "Lock and loaded" (part 2, 29.2-29.6): aims, BLAM!!! (muzzle flash), recoil
+        ["dark_aimshot"] = { "dark_shoot", 1, false, frames = { 2 } },
+        ["dark_blam"]    = { "dark_shoot", 1 / 30, false, frames = { 4, 5, 6 } },
     }
     self.offsets = {
         ["talk_open"]  = { 2, 0 },

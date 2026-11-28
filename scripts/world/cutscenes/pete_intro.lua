@@ -36,6 +36,7 @@ end
 
 -- Big shouted text inside the textbox ("IDIOTS!!!!!", "SHUTUP!!!!!")
 local function shout(cutscene, word)
+    Assets.playSound("impact") -- recording 113.75 / 134.62
     cutscene:shakeCamera(4)
     cutscene:text("* [font:main_mono,64]" .. word)
 end
@@ -115,19 +116,20 @@ return {
         cutscene:text("* (You put the Janitor's Key up to a random\nlock)")
         cutscene:wait(0.5)
 
-        -- (10.5-11.5) the tape, boards and chains slowly glow white...
-        Assets.playSound("sparkle_glock")
+        -- (10.58) a rising "boost" sound; (10.75-11.35) the tape, boards and chains glow white...
+        Assets.playSound("boost")
         local glows = {}
         for _, b in ipairs(bits) do
             local fx = b:addFX(ColorMaskFX({ 1, 1, 1 }, 0))
             table.insert(glows, fx)
-            Game.world.timer:tween(1.0, fx, { amount = 1 })
+            Game.world.timer:after(0.17, function() Game.world.timer:tween(0.6, fx, { amount = 1 }) end)
         end
-        cutscene:wait(1.5)
+        cutscene:wait(1.19)
 
-        -- (12.0) ...then snap back to colour and fly off: boards and tape up-right, chains down-left
+        -- (11.77) ...then snap back to colour and fly off with a "bump": boards and tape up-right,
+        -- chains down-left
         for _, fx in ipairs(glows) do fx.amount = 0 end
-        Assets.playSound("locker")
+        Assets.playSound("bump")
         local flings = {
             { 9, -10, 0.12 },  -- boards
             { 8, -9, 0.1 },    -- tape
@@ -148,9 +150,9 @@ return {
             bandaid.y = bandaid.y + 1.6 * DTMULT
             bandaid.x = door.x - 54 + math.sin(t0 * 4) * 14
         end, function() bandaid:remove() end)
-        cutscene:wait(3.0)
+        cutscene:wait(3.69)
 
-        -- (16.0-18.0) the door swings open, we move in through it and everything goes black
+        -- (16.46-18.0) the door swings open, we move in through it and everything goes black
         Assets.playSound("dooropen")
         door:setSprite("world/door/door")
         door:play(1 / 15, false)
@@ -238,6 +240,7 @@ return {
         cutscene:wait(0.15)
         local grey = overlay(0, 0, 0, 0.5, "above_events")
         star(3, true)
+        Assets.playSound("bigcut") -- recording 55.26
         cutscene:wait(1 / 30)
 
         -- BANG: the shell leaves the barrel with a little muzzle flash (one frame)
@@ -264,6 +267,7 @@ return {
 
         -- Ambush: green SOUL + shield
         cutscene:closeText()
+        Assets.playSound("noise") -- the hard cut to black (55.42)
         shot:remove(); flash:remove(); grey:remove()
         for _, st in pairs(stars) do st:remove() end
         local ambush = ShieldAmbush()
@@ -277,13 +281,17 @@ return {
         if ralsei then ralsei:resetSprite(); ralsei:setFacing("right") end
         cutscene:wait(0.5)
         cutscene:text("* HEY![wait:5]\n* Did you just shoot at us?!", "teeth", "susie")
-        cutscene:text("* ...")
-        -- (72.0) Susie swings her axe out and holds it pointed at him
+        -- (68.9-71.0) the dots come slowly, then (71.4) "Yes."
+        cutscene:text("* [wait:15].[wait:12].[wait:36].")
+        cutscene:text("* Yes.", nil, nil, { wait = false })
+        -- (72.0) while he says it, Susie swings her axe out (laz_c) and (72.89) slams it down
+        cutscene:wait(0.55)
         if susie then
-            Assets.playSound("weaponpull_fast")
+            Assets.playSound("laz_c")
             susie:setAnimation("battle/attack")
         end
-        cutscene:wait(0.9)
+        cutscene:wait(0.89)
+        Assets.playSound("impact")
         cutscene:text("* What the hell?![wait:5]\n* Why?!?!?!?!", "teeth", "susie")
         if susie then susie:resetSprite(); susie:setFacing("right") end
         -- he cackles before answering
@@ -389,6 +397,11 @@ return {
         cutscene:startEncounter("pete_vb", false)
 
         for _, o in ipairs({ white, white_above, sil[1], sil[2], sil[3], caps[1], caps[2], caps[3] }) do o:remove() end
+        -- the fight is won: straight into the ending, still inside this cutscene
+        if Game:getFlag("petevb_fight_done") and not Game:getFlag("petevb_ending_started") then
+            Game:setFlag("petevb_ending_started", true)
+            return cutscene:gotoCutscene("pete_ending", "start")
+        end
         cam.y = cy
         cam.keep_in_bounds = true
         cutscene:attachCamera()

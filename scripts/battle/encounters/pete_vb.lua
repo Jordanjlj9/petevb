@@ -114,11 +114,22 @@ function PeteVB:onTurnEnd()
     end
 end
 
+-- The ending plays on the set once the battle is gone. Normally the intro cutscene (which
+-- started the battle and is still waiting on it) runs it itself; if the battle was started some
+-- other way, start it here as soon as no other cutscene is running.
 function PeteVB:onReturnToWorld(events)
-    if self.finale_done then
-        Game:setFlag("petevb_fight_done", true)
+    if not self.finale_done then return end
+    Game:setFlag("petevb_fight_done", true)
+    local function start()
+        if Game:getFlag("petevb_ending_started") then return end
+        if Game.world:hasCutscene() then
+            Game.world.timer:after(1 / 30, start)
+            return
+        end
+        Game:setFlag("petevb_ending_started", true)
         Game.world:startCutscene("pete_ending", "start")
     end
+    Game.world.timer:after(1 / 30, start)
 end
 
 function PeteVB:update()
@@ -373,7 +384,7 @@ function PeteVB:discovery(cutscene)
 
     -- Susie goes for it right away
     pete_say(cutscene, "Wait, what\nthe hell\nare you\ndoing?!")
-    self:runCylinder(cutscene)
+    self:grabQTE(cutscene, "susie")
     pete:setAnimation("talk")
     pete_say(cutscene, "...")
     pete:setAnimation("reload")
@@ -422,7 +433,11 @@ function PeteVB:setXAction(id, name, desc)
 end
 
 local GRAB_OFS = { susie = { { 3, 2 }, { 5, 2 } }, ralsei = { { -3, 6 }, { -2, 6 } } }
-local GRAB_YANK = { { 4, 0.05 }, { 5, 0.1 }, { 6, 0.25 }, { 1, 0.1 }, { 2, 0.05 }, { 3, 0 } }
+-- Two animations that take turns, one per bullet popped (recording at 60 fps, both QTEs):
+-- 1st, 3rd, 5th pop: pull (front, frames 4-5-6); 2nd, 4th, 6th pop: reach (back, frames 1-2-3).
+-- Each frame lasts 5/60 s and the last one holds until the next pop.
+local GRAB_PULL = { { 4, 5 / 60 }, { 5, 5 / 60 }, { 6, 0 } }
+local GRAB_REACH = { { 1, 5 / 60 }, { 2, 5 / 60 }, { 3, 0 } }
 
 --- Plays the cylinder QTE inside a cutscene and waits for it.
 function PeteVB:runCylinder(cutscene, on_pop)
@@ -456,9 +471,14 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
         -- back to staring at Kris for the next try
         pete:setAnimation("stare")
     end
-    -- Susie / Ralsei reach for the cylinder and hold it (Fun Gang sheet poses); every bullet they
-    -- pop, they yank: frames 4-5-6 (pull), 1-2 (reach back), hold 3. Timing and placement from the
-    -- recording at 20 fps (Susie 186-191, Ralsei 194-198).
+    self:grabQTE(cutscene, who)
+end
+
+--- The cylinder QTE with Susie's or Ralsei's grab animation.
+function PeteVB:grabQTE(cutscene, who)
+    -- Susie / Ralsei hold the cylinder (frame 3) as soon as the QTE starts; then every bullet they
+    -- pop plays the next of their two animations: pull, reach, pull, reach, pull, reach.
+    -- Timing and placement from the recording at 60 fps (Susie 186.2-191, Ralsei 193.8-198.5).
     local b = party(who)
     local handle
     local function pose(f)
@@ -475,8 +495,12 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
             end
         end)
     end
-    play({ { 1, 0.05 }, { 2, 0.05 }, { 3, 0 } })
-    self:runCylinder(cutscene, function() play(GRAB_YANK) end)
+    play({ { 3, 0 } })
+    local pops = 0
+    self:runCylinder(cutscene, function()
+        pops = pops + 1
+        play(pops % 2 == 1 and GRAB_PULL or GRAB_REACH)
+    end)
     if handle then Game.battle.timer:cancel(handle) end
     if b then b:resetSprite() end
 end
@@ -534,7 +558,8 @@ function PeteVB:afterFinale(cutscene)
     -- (214) he drops it and falls flat
     pete:setAnimation("dark_drop")
     cutscene:wait(2.0)
-    -- straight back to the set (no battle transition), then the ending cutscene
+    -- straight back to the set (no battle transition, so Kristal won't call onReturnToWorld
+    -- itself); the ending starts once the intro cutscene that started the battle resumes
     self:onReturnToWorld({})
     battle:returnToWorld()
 end

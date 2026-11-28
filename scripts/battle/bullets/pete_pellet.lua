@@ -19,6 +19,10 @@ function Pellet:init(x, y, sx, sy, gravity, kind)
 end
 
 function Pellet:update()
+    if self.size and not self.sized then
+        self.sized = true
+        self.collider = CircleCollider(self, 0, 0, 4 * self.size)
+    end
     super.update(self)
     if self.star then self.star.rotation = self.star.rotation + 0.2 * DTMULT end
 end
@@ -26,7 +30,7 @@ end
 function Pellet:draw()
     if not self.star then
         Draw.setColor(1, 1, 1, 1)
-        love.graphics.circle("fill", 0, 0, 5)
+        love.graphics.circle("fill", 0, 0, 5 * (self.size or 1))
     end
     super.draw(self)
 end

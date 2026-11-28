@@ -22,7 +22,7 @@ end
 
 function PeteShot:update()
     local soul = Game.battle.soul
-    if self.auto_color and soul and MathUtils.dist(self.x, self.y, soul.x, soul.y) <= 170 then
+    if self.auto_color and soul and MathUtils.dist(self.x, self.y, soul.x, soul.y) <= (self.red_dist or 170) then
         self.auto_color = false
         self:setSprite("bullets/pete_bullet")
     end

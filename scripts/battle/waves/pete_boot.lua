@@ -1,89 +1,243 @@
--- Turn 2 attack, "There's something on your face... IT'S MY BOOT!" (fight video ~1:06-1:18).
--- A boot swings down on a chain, flings pellets, drops to the bottom of the box,
--- and a long white creature climbs out of it and lunges at the SOUL. Pellets rain at the end.
+-- Turn 2 attack, "There's something on your face... IT'S MY BOOT!" Rebuilt from the recording
+-- (part 2, 68.9-79.4) at 30 fps. Times below are seconds after the speech bubble closes (68.93).
+--   0.07  a little boot sign comes down on its chains above the box; the box spins in (229 px)
+--   0.34  Pete swings ("Swing!!"); 0.87 the party fades out
+--   1.00  a big boot swings in on a chain under the sign, 1.30 it lets go and drops into the box
+--   1.45  it slams down (sparks), the box grows to 262 px and the boot bounces, spraying pellets
+--         up out of both sides, then sinks into the bottom of the box (2.6)
+--   3.2   eyes peek out of the boot; 3.38 a long white worm shoots up out of it ("bigcut") and up
+--         off the top of the screen; at 5.5 its other end (another head) leaves the boot and
+--         rises to hang over the box (6.2)
+--   7.17  it turns sideways and spits pellets down, then is pulled back up (7.5-8.1); the boot sinks
+--   8.1-9.1  pellets rain down from above; 8.5 the boot drops back through the box upside down
+--   9.57  the party comes back; 9.87 the box spins away
 local BootWave, super = Class(Wave)
+
+local CX = 321.5
+local BOX_A = { y = 190.5, outer = 229 }   -- box while the boot comes down
+local BOX_B = { y = 219, outer = 262 }     -- after it lands (bottom edge hidden under the UI)
+local LINE = 7
+local BOOT_REST = 353                      -- boot centre once it has sunk into the box bottom
+
+local function showParty(show)
+    for _, b in ipairs(Game.battle.party) do
+        b:fadeTo(show and 1 or 0, 0.2)
+    end
+end
 
 function BootWave:init()
     super.init(self)
-    self.time = 9
-    self:setArenaSize(142, 142)
+    self.time = 9.37 -- 9.87 after the bubble, minus Kristal's 0.5 s DEFENDINGBEGIN
+    self:setArenaSize(BOX_A.outer - LINE * 2, BOX_A.outer - LINE * 2)
+    self:setArenaPosition(CX, BOX_A.y)
 end
 
-function BootWave:onStart()
-    local arena = Game.battle.arena
-    local cx, cy = arena:getCenter()
-    local top, bottom = arena:getTop(), arena:getBottom()
-
-    Game.battle:addChild(ArenaSpin(cx, cy, 142))
-    for _, pete in ipairs(self:getAttackers()) do
-        pete:setAnimation("dark")
-        Game.battle:addChild(PopText("Swing!!", pete.x - 120, pete.y - 170, { 0.6, 0.6, 0.6 }, 18, 0.9, 0.2))
+function BootWave:onArenaEnter()
+    local battle = Game.battle
+    local arena = battle.arena
+    if arena then
+        arena.line_width = LINE
+        arena:setSize(BOX_A.outer - LINE * 2, BOX_A.outer - LINE * 2)
+        -- the bottom of the bigger box sits under the battle UI, like the recording
+        arena:setLayer(BATTLE_LAYERS["below_ui"] - 2)
     end
+    local spin = ArenaSpin(CX, BOX_A.y, BOX_A.outer)
+    spin.duration = 0.8
+    battle:addChild(spin)
 
-    -- The boot (decoration; the dangerous parts are the pellets and the creature)
-    local boot = Sprite("bullets/boot_side", cx, -60)
+    -- the little boot sign on its chains
+    local sign = Sprite("battle/sign_boot", CX - 4, -40)
+    sign:setOrigin(0.5, 0.5)
+    sign:setScale(2)
+    sign.layer = BATTLE_LAYERS["above_arena"]
+    battle:addChild(sign)
+    self.sign = sign
+
+    -- the boot (decoration: it doesn't hurt)
+    local boot = Sprite("bullets/boot_big_4", 380, -60)
     boot:setOrigin(0.5, 0.5)
     boot:setScale(2)
-    boot.layer = BATTLE_LAYERS["above_bullets"]
-    Game.battle:addChild(boot)
+    boot.rotation = 0.6
+    -- drawn over the battle UI: once it sinks into the bottom of the box its shaft covers the HP bars
+    boot.layer = BATTLE_LAYERS["below_bullets"]
+    boot.visible = false
+    battle:addChild(boot)
     self.boot = boot
-    local chain_len = 0
 
     self.timer:script(function(wait)
-        -- Swing down on the chain into the box
-        boot:slideTo(cx, cy, 0.6, "out-quad")
-        wait(0.8)
-        Assets.playSound("whip_throw_only")
-        for i = -2, 2 do
-            if i ~= 0 then
-                self:spawnBullet("pete_pellet", cx + i * 10, cy - 20, i * 2.2, -9, 0.7)
-            end
-        end
-        wait(0.7)
-        -- Drop to the bottom edge of the box
-        boot:slideTo(cx, bottom + 6, 0.25, "in-quad")
+        wait(0.07)
+        self.timer:tween(0.27, sign, { y = 30 }, "out-quad")
+        wait(0.27)
+        -- 0.34 Pete swings
+        Game.battle:addChild(PopText("Swing!!", 418, 142, { 0.7, 0.7, 0.7 }, 18, 0.6, -0.15))
+        wait(0.53)
+        -- 0.87 the party fades out
+        showParty(false)
+        wait(0.13)
+        -- 1.00 the boot swings in on a chain under the sign
+        boot.visible = true
+        self.chain = true
+        self.timer:tween(0.3, boot, { x = CX, y = 110, rotation = 0 }, "out-quad")
         wait(0.3)
+        -- 1.30 it lets go
+        self.chain = false
+        boot.physics.speed_y = 33
+        while boot.y < 235 do wait() end
+        -- 1.45 it slams down
+        boot.physics.speed_y = 0
+        boot.y = 235
         Assets.playSound("impact")
         Game.battle:shakeCamera(3)
-        wait(0.3)
-        -- The creature climbs out
-        local noodle = self:spawnBullet("pete_noodle", cx, bottom - 10)
-        noodle.target_top = top - 140
-        Assets.playSound("whip_hard")
-        wait(1.2)
-        -- Head swoops down toward the SOUL, then pulls back
-        local soul = Game.battle.soul
-        local sway_to = soul and (soul.x - cx) or 0
-        self.timer:tween(0.5, noodle, { sway = MathUtils.clamp(sway_to, -55, 55) }, "in-out-quad")
-        noodle.target_top = (soul and soul.y or cy) - 10
-        wait(1.3)
-        noodle.target_top = top - 140
-        self.timer:tween(0.4, noodle, { sway = 0 })
-        wait(0.6)
-        noodle.target_top = bottom
-        wait(0.6)
-        noodle:remove()
-        -- Pellets burst out of the boot and rain down
-        Assets.playSound("whip_throw_only")
-        for i = 1, 7 do
-            self:spawnBullet("pete_pellet", cx + MathUtils.random(-8, 8), bottom - 10,
-                MathUtils.random(-4, 4), MathUtils.random(-14, -10), 0.6)
+        self:sparks(boot.y + 50)
+        self:growBox()
+        self.timer:tween(0.4, sign, { y = -50 }, "in-quad")
+        -- the bounce: up 37 px and down into the bottom of the box
+        boot.physics.speed_y = -6
+        boot.physics.gravity = 0.567
+        self.bouncing = true
+        wait(0.2)
+        -- 1.67-2.0 pellets out of both sides
+        local pairs_ = { { 251, 394, -0.10 }, { 272, 381, -0.06 }, { 247, 400, -0.12 }, { 262, 386, -0.08 } }
+        for i, p in ipairs(pairs_) do
+            local y = boot.y - 5
+            local a = self:spawnBullet("pete_pellet", p[1], y, 0, -11, 0)
+            local b = self:spawnBullet("pete_pellet", p[2], y, 0, -11, 0)
+            a.ax, b.ax = p[3], -p[3]
+            a.size, b.size = 0.65, 0.65
+            wait(i == 3 and 0.13 or 0.1)
         end
-        wait(0.6)
-        for i = 1, 8 do
-            self:spawnBullet("pete_pellet", MathUtils.random(arena:getLeft() + 8, arena:getRight() - 8), top - 60,
-                0, MathUtils.random(3, 5), 0.15)
-            wait(0.18)
+        while self.bouncing do wait() end
+        wait(0.55)
+        -- 3.2 eyes peek out of the boot
+        boot:setSprite("bullets/boot_big_3")
+        wait(0.18)
+        -- 3.38 the worm shoots up out of it
+        boot:setSprite("bullets/boot_big_4")
+        Assets.playSound("bigcut")
+        local worm = self:spawnBullet("pete_bootworm", CX + 4, BOOT_REST - 61 + 4, BOOT_REST - 61 + 30)
+        self.worm = worm
+        self.worm_rising = true
+        wait(2.12)
+        -- 5.5 its other end comes out of the boot and rises to hang over the box
+        self.worm_rising = false
+        worm.lower_head = true
+        worm.bottom = BOOT_REST - 61
+        self.timer:tween(0.7, worm, { bottom = 185 }, "out-quad")
+        wait(0.7)
+        -- 6.2-7.17 it hangs there, swaying
+        self.timer:tween(0.5, worm, { sway = -25 }, "in-out-sine")
+        wait(0.5)
+        self.timer:tween(0.47, worm, { sway = 12 }, "in-out-sine")
+        wait(0.47)
+        -- 7.17 it turns sideways, lifts a little and spits
+        worm:setSide(true)
+        self.timer:tween(0.25, worm, { bottom = 171 }, "out-quad")
+        wait(0.17)
+        local spits = {
+            { 0.00, -4, 0, 10 }, { 0.16, 4, -0.3, 11 }, { 0.16, -6, -1.2, 10 }, { 0.30, 2, 1.3, 11 },
+            { 0.33, -2, 0, 12 }, { 0.43, 6, 0.6, 10 }, { 0.50, -8, -0.8, 11 }, { 0.56, 0, 0.2, 12 },
+            { 0.63, 3, 1.0, 11 }, { 0.70, -3, -0.4, 12 },
+        }
+        for _, s in ipairs(spits) do
+            self.timer:after(s[1], function()
+                local wx = worm.cx + worm:offsetAt(worm.bottom) + worm.sway
+                self:spawnBullet("pete_pellet", wx + s[2], worm.bottom + 4, s[3], s[4], 0).size = 0.65
+            end)
         end
+        wait(0.2)
+        -- 7.5 pulled back up and away; the boot sinks out of sight
+        self.timer:tween(0.55, worm, { bottom = -30 }, "in-quad")
+        self.timer:after(0.15, function()
+            self.timer:tween(0.15, boot, { y = BOOT_REST + 70 }, "in-quad")
+        end)
+        wait(0.6)
+        worm:remove()
+        -- 8.1-9.1 pellets rain down from above
+        for i = 1, 14 do
+            self:spawnBullet("pete_pellet", 325 + MathUtils.random(-22, 22), -8, MathUtils.random(-38, 38) / 10, 10, 0).size = 0.65
+            if i == 6 then
+                -- 8.5 the boot drops back down from the top, upside down, and falls through the box
+                boot.rotation = math.pi
+                boot.x, boot.y = 324, -60
+                boot.physics.speed_y = 10
+                boot.physics.gravity = 1.2
+            end
+            wait(0.07)
+        end
+        -- 9.57 the party comes back
+        wait(0.48)
+        showParty(true)
+    end)
+    return true
+end
+
+function BootWave:onStart() end
+
+--- Two white streaks fly out from under the boot when it lands.
+function BootWave:sparks(y)
+    for _, d in ipairs({ -1, 1 }) do
+        local line = Rectangle(CX + d * 75, y, 30, 3)
+        line:setOrigin(0.5, 0.5)
+        line:setColor(1, 1, 1)
+        line.layer = BATTLE_LAYERS["above_arena"]
+        line.physics.speed_x = d * 9
+        line.physics.speed_y = -1
+        Game.battle:addChild(line)
+        line:fadeOutAndRemove(0.25)
+    end
+end
+
+--- The box grows from 229 to 262 px as the boot lands (0.4 s).
+function BootWave:growBox()
+    local arena = Game.battle.arena
+    if not arena then return end
+    local st = { s = BOX_A.outer, y = BOX_A.y }
+    self.timer:tween(0.4, st, { s = BOX_B.outer, y = BOX_B.y }, "out-quad")
+    self.timer:during(0.42, function()
+        arena:setPosition(CX, st.y)
+        arena:setSize(st.s - LINE * 2, st.s - LINE * 2)
     end)
 end
 
+function BootWave:update()
+    super.update(self)
+    local boot = self.boot
+    if self.bouncing and boot.physics.speed_y > 0 and boot.y >= BOOT_REST then
+        boot.y = BOOT_REST
+        boot.physics.speed_y = 0
+        boot.physics.gravity = 0
+        self.bouncing = false
+    end
+    local worm = self.worm
+    if self.worm_rising and worm and not worm:isRemoved() then
+        worm.top = worm.top - 14.5 * DTMULT
+        worm.phase = worm.phase + 14.5 * DTMULT
+    end
+    -- outward-curving pellets from the boot
+    for _, b in ipairs(self.bullets) do
+        if b.ax then b.physics.speed_x = b.physics.speed_x + b.ax * DTMULT end
+    end
+end
+
+function BootWave:draw()
+    -- the chain from the sign to the boot while it hangs
+    if self.chain and self.boot and self.sign then
+        love.graphics.setLineWidth(2)
+        Draw.setColor(1, 1, 1, 1)
+        love.graphics.line(self.sign.x, self.sign.y + 30, self.boot.x + 10, self.boot.y - 50)
+        love.graphics.setLineWidth(1)
+    end
+    super.draw(self)
+end
+
 function BootWave:onEnd()
+    showParty(true)
     if self.boot then self.boot:remove() end
+    if self.sign then self.sign:remove() end
     local arena = Game.battle.arena
     if arena then
         local cx, cy = arena:getCenter()
-        Game.battle:addChild(ArenaSpin(cx, cy, 142, true))
+        Game.battle:addChild(ArenaSpin(cx, cy, BOX_B.outer, true))
     end
     local pete = Game.battle.encounter.pete
     if pete then pete:setAnimation("idle") end

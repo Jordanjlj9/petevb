@@ -8,17 +8,22 @@
 local CylinderQTE, super = Class(Object)
 
 local CX, CY = 320, 145
--- ring order follows the video: top-right, left, bottom-left, bottom-right, right, top-left
+-- ring order follows the video (60 fps): counter-clockwise from the top right:
+-- top-right, top-left, left, bottom-left, bottom-right, right
 local SLOTS = {
-    { 55, -85 }, { -135, 5 }, { -55, 75 }, { 55, 75 }, { 130, 5 }, { -50, -85 },
+    { 55, -85 }, { -50, -85 }, { -135, 5 }, { -55, 75 }, { 55, 75 }, { 130, 5 },
 }
 -- chamber holes in the cylinder sprite (2x), same order as SLOTS
 local CHAMBERS = {
-    { 16, -28 }, { -32, 0 }, { -16, 28 }, { 16, 28 }, { 32, 0 }, { -16, -28 },
+    { 16, -28 }, { -16, -28 }, { -32, 0 }, { -16, 28 }, { 16, 28 }, { 32, 0 },
 }
 local RING_R = 31          -- where the growing circle has to be when you press
-local GROW_TIME = 0.6      -- seconds for the circle to grow from nothing to the ring
-local STAGGER = 0.5        -- seconds between one ring starting and the next
+-- On the beat of the music, like the video: the first bullet is due 1.12 s after the QTE starts and
+-- one more every 0.417 s (Susie: 187.34, 187.75, 188.17, 188.58, 189.00, 189.42), each circle
+-- growing for 0.75 s first.
+local GROW_TIME = 0.75     -- seconds for the circle to grow from nothing to the ring
+local FIRST = 1.12 - GROW_TIME
+local STAGGER = 5 / 12     -- seconds between one ring starting and the next
 local WINDOW = 0.12        -- timing window either side
 
 function CylinderQTE:init(enemy)
@@ -32,11 +37,32 @@ function CylinderQTE:init(enemy)
     self.state = "intro"
     self.rings = {}
     for i, s in ipairs(SLOTS) do
-        self.rings[i] = { x = CX + s[1], y = CY + s[2], start = 0.25 + (i - 1) * STAGGER, result = nil, flash = 0 }
+        self.rings[i] = { x = CX + s[1], y = CY + s[2], start = FIRST + (i - 1) * STAGGER, result = nil, flash = 0 }
     end
     self.loaded = { true, true, true, true, true, true }
     self.font = Assets.getFont("main_mono", 32)
     Assets.playSound("noise")
+end
+
+-- The grey-out sits under the battlers: in the video only the background darkens, the party and
+-- Pete stay full colour (white sky goes to about 31% brightness).
+function CylinderQTE:onAdd(parent)
+    super.onAdd(self, parent)
+    local qte = self
+    local dim = Object(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+    dim.layer = BATTLE_LAYERS["below_battlers"]
+    function dim:draw()
+        Draw.setColor(0, 0, 0, 0.69 * qte.grey)
+        love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+        Draw.setColor(1, 1, 1, 1)
+    end
+    parent:addChild(dim)
+    self.dim = dim
+end
+
+function CylinderQTE:onRemove(parent)
+    if self.dim then self.dim:remove() end
+    super.onRemove(self, parent)
 end
 
 function CylinderQTE:popShell(i)
@@ -99,9 +125,9 @@ function CylinderQTE:update()
         end
     elseif self.state == "count" then
         self.count_t = self.count_t + DT
-        if self.count_t > 1.5 then
-            self.grey = math.max(0, 1 - (self.count_t - 1.5) / 0.3)
-            if self.count_t > 1.8 then
+        if self.count_t > 1.35 then
+            self.grey = math.max(0, 1 - (self.count_t - 1.35) / 0.3)
+            if self.count_t > 1.65 then
                 self.done = true
                 self:remove()
             end
@@ -130,10 +156,6 @@ function CylinderQTE:drawCylinder(alpha)
 end
 
 function CylinderQTE:draw()
-    -- grey the battle out (the video darkens everything but the UI)
-    Draw.setColor(0.18, 0.18, 0.18, 0.55 * self.grey)
-    love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT - 155)
-
     local a = self.grey
     if self.state == "rings" then
         local dark = Assets.getTexture("battle/ring_dark_1")
