@@ -3,18 +3,18 @@
 local Cartridge, super = Class(Bullet)
 
 function Cartridge:init(x, y, dir, speed, green)
-    super.init(self, x, y, "battle/shell_8")
+    -- the sheet's star cartridges (white or green, two flickering frames); they point up-right
+    super.init(self, x, y, green and "bullets/noise_cart_green" or "bullets/noise_cart_white")
     self:setScale(2)
-    -- shell_8 points up-right; turn it to point where it flies
+    self.sprite:play(0.08, true)
     self.rotation = dir + math.pi / 4
     self.physics.direction = dir
     self.physics.speed = speed
     self.green = green
-    if green then self:setColor(0.4, 1, 0.4) end
     self.damage = 18
     self.remove_offscreen = false
     self.life = 0
-    self.collider = CircleCollider(self, self.width / 2, self.height / 2, 7)
+    self.collider = CircleCollider(self, self.width / 2, self.height / 2, 9)
 end
 
 function Cartridge:update()
@@ -52,20 +52,5 @@ function Cartridge:onCollide(soul)
     end
 end
 
-function Cartridge:draw()
-    -- green star burst at the back end
-    local r = 10 + math.sin(self.life * 40) * 2
-    Draw.setColor(0.2, 1, 0.3, 0.9)
-    local pts = {}
-    for i = 0, 9 do
-        local a = i / 10 * math.pi * 2
-        local rr = (i % 2 == 0) and r or r * 0.45
-        table.insert(pts, 4 + math.cos(a) * rr)
-        table.insert(pts, 22 + math.sin(a) * rr)
-    end
-    love.graphics.polygon("fill", pts)
-    Draw.setColor(1, 1, 1, 1)
-    super.draw(self)
-end
 
 return Cartridge
