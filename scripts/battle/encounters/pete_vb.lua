@@ -139,6 +139,8 @@ function PeteVB:update()
         self.held_actions = nil
         battle:processCharacterActions()
     end
+    -- the TP bar reads 0% for the whole fight in every recording (no TP from grazing or ACTs)
+    if Game.tension ~= 0 then Game:setTension(0) end
     -- during attacks the HP row sits 19 px lower than Kristal puts it (measured: top line y 344)
     local ui = battle.battle_ui
     if ui then
@@ -166,9 +168,13 @@ function PeteVB:update()
     if self.pending_cutscene and Game.battle.state == "ACTIONSELECT" and not Game.battle.cutscene then
         local which = self.pending_cutscene
         self.pending_cutscene = nil
+        -- nobody's menu is open while they talk (the HP boxes stay closed, like the recording)
+        local selecting = Game.battle.current_selecting
+        Game.battle.current_selecting = 0
         local cs = Game.battle:startCutscene(function(cutscene) self[which](self, cutscene) end)
         cs:after(function()
             if not Game.battle then return end
+            Game.battle.current_selecting = selecting > 0 and selecting or 1
             Game.battle:setState("ACTIONSELECT", "CUTSCENE")
             Game.battle.battle_ui.current_encounter_text = { text = self:getEncounterText() }
             Game.battle:setEncounterText(Game.battle.battle_ui.current_encounter_text, false)

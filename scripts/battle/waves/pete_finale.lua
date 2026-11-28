@@ -142,11 +142,15 @@ function Finale:runScript(wait)
     local base = {}
     for i, o in ipairs(movers) do if o then base[i] = o.y end end
     self.timer:tween(0.6, pan, { y = 230 }, "in-quad")
-    self.timer:during(0.65, function()
+    self.panning = true
+    self.timer:during(0.6, function()
+        if not self.panning then return end
         for i, o in ipairs(movers) do if o and base[i] then o.y = base[i] + pan.y end end
     end)
     self.pan_restore = function()
+        self.panning = false
         for i, o in ipairs(movers) do if o and base[i] then o.y = base[i] end end
+        self.pan_restore = nil
     end
     waitUntil(111.1)
     -- flung up off the screen; everything drops away
@@ -158,7 +162,6 @@ function Finale:runScript(wait)
     battle.tension_bar.visible = false
     waitUntil(111.5)
     pete.visible = false
-    if self.pan_restore then self.pan_restore() end
     heart:setPosition(CX, -20)
     heart:slideTo(CX, 114, 0.13, "linear")
     waitUntil(111.75)
@@ -189,6 +192,8 @@ function Finale:runScript(wait)
     end
     flash:setColor(0, 0, 0)
     ink:remove()
+    -- everything is covered now: put Pete, the background and the HP row back where they were
+    if self.pan_restore then self.pan_restore() end
     waitUntil(113.4)
     flash:remove()
 
@@ -355,6 +360,7 @@ end
 
 function Finale:onEnd()
     local battle = Game.battle
+    if self.pan_restore then self.pan_restore() end
     if self.cover then self.cover:remove() end
     if self.head then self.head:remove() end
     if self.stage and self.stage.parent then self.stage:remove() end
