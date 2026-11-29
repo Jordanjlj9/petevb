@@ -32,27 +32,65 @@ return {
         bundle:setOrigin(0.5, 1)
         bundle:setScale(2)
         Game.world:spawnObject(bundle, "below_ui")
-        cutscene:wait(2.0)
+        cutscene:wait(2.9)
 
-        -- (218) the rope comes loose
-        Assets.playSound("whip_crack_only")
-        local puff = Sprite("party/rope_1", 225, 230)
-        puff:setOrigin(0.5, 0.5)
-        puff:setScale(2)
-        puff:setColor(0.6, 1, 1)
-        Game.world:spawnObject(puff, "below_ui")
-        puff:fadeOutAndRemove(0.6)
-        cutscene:wait(0.4)
+        -- (219.0) Susie hacks through the rope with her axe: the coil splits in two and the
+        -- halves fly off and fade (219.2-220.1); everyone's standing where the bundle was
         bundle:remove()
-        local spots = { { 139, 208 }, { 140, 300 }, { 137, 385 } }
+        local free = { { 188, 278 }, { 230, 282 }, { 270, 278 } }
         for i, c in ipairs(party) do
             if c then
-                c:setPosition(spots[i][1], spots[i][2])
+                c:setPosition(free[i][1], free[i][2])
                 c.visible = true
                 c:setFacing("right")
             end
         end
-        cutscene:wait(1.8)
+        if susie then susie:setAnimation({ "battle/attack", 1 / 15, false }) end
+        Assets.playSound("laz_c")
+        local slash = Object(0, 0)
+        slash.t = 0
+        slash.update = function(o) Object.update(o); o.t = o.t + DT; if o.t > 0.35 then o:remove() end end
+        slash.draw = function(o)
+            local a = 1 - o.t / 0.35
+            love.graphics.setColor(0.45, 1, 0.85, 0.85 * a)
+            love.graphics.setLineWidth(14)
+            love.graphics.arc("line", "open", 232, 232, 46, -2.6, -0.2 + o.t * 2)
+            love.graphics.setLineWidth(1)
+            love.graphics.setColor(1, 1, 1, 1)
+        end
+        Game.world:spawnObject(slash, "below_ui")
+        local halves = {}
+        for i, h in ipairs({ { "party/rope_2", 207, -1 }, { "party/rope_3", 247, 1 } }) do
+            local r = Sprite(h[1], h[2], 262)
+            r:setOrigin(0.5, 1)
+            r:setScale(2)
+            Game.world:spawnObject(r, "below_ui")
+            r:slideTo(h[2] + h[3] * 80, 205, 0.5, "out-quad")
+            Game.world.timer:after(0.45, function()
+                Game.world.timer:tween(0.5, r, { alpha = 0 }, "linear", function() r:remove() end)
+            end)
+            r:setColor(1, 1, 1)
+            Game.world.timer:after(0.45, function() r:setColor(0.75, 0.75, 0.75) end)
+            table.insert(halves, r)
+        end
+        cutscene:wait(1.4)
+
+        -- (220.4) they go and stand over on the left, in a line
+        if susie then susie:resetSprite() end
+        local spots = { { 139, 208 }, { 140, 300 }, { 137, 385 } }
+        for i, c in ipairs(party) do
+            if c then cutscene:walkTo(c, spots[i][1], spots[i][2], 0.6, "right") end
+        end
+        cutscene:wait(0.7)
+        -- (the walk can get caught on the set's walls: make sure everyone ends up in place)
+        for i, c in ipairs(party) do
+            if c then
+                c.physics.move_target = nil
+                c:setPosition(spots[i][1], spots[i][2])
+                c:setFacing("right")
+            end
+        end
+        cutscene:wait(2.4)
 
         cutscene:text("* What am I even doing anymore.")
         cutscene:text("* I don't even know if what I'm\ndoing is right.")
@@ -69,12 +107,15 @@ return {
         cutscene:text("* \"FATHER\" said the same thing,\nand look where it lead me...")
         cutscene:text("* ...")
         cutscene:text("* I think we should give him\nsome space...", "pensive", "ralsei")
-        pete:setAnimation("wait")
         cutscene:text("* Wait...\n* If it isn't too much to ask...")
+        -- (265) a finger up
+        pete:setAnimation("wait")
+        cutscene:wait(0.5)
         cutscene:text("* Just one little favour...\n* And I won't bother y'all\nanymore.")
         cutscene:text("* If y'all happen to stumble\nupon my creator, then please,\nbring me to him...")
-        pete:setAnimation("sorry")
         cutscene:text("* I'd like to see him again...\n* So I can personally tell him.\n* I'm sorry...")
+        pete:setAnimation("sorry")
+        cutscene:wait(0.8)
 
         -- he leaves
         pete:fadeTo(0, 1.0)
@@ -104,9 +145,13 @@ return {
         cutscene:text("* Ride high, vigilante!\n* Ride high.", "sincere_smile", "susie")
 
         -- end card, then the credits
+        -- (323) the logo; (326) "Chapter 3 Secret boss (Fan Take)" under it; (330) the credits
+        cutscene:wait(1.0)
         local card = EndCard()
-        Game.world:spawnObject(card, "ui")
-        cutscene:wait(6.5)
+        Game.world:spawnObject(card, "top")
+        cutscene:wait(3.0)
+        card.subtitle = true
+        cutscene:wait(4.0)
         card.page = 2
         cutscene:wait(3.0)
         cutscene:wait(function() return Input.pressed("confirm") end)

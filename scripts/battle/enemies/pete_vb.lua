@@ -37,7 +37,39 @@ end
 function PeteVB:onTurnStart()
     self.reason_shown = false
     self.distracted = false
+    -- CHECK says a bit more as the fight goes on
+    local enc = Game.battle.encounter
+    local base = "AT 10 DF 10\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
+    if self.mercy >= 60 then
+        self.check = "AT 10 DF 10\n* He's running low on patience.\n* And bullets."
+    elseif enc and enc.cylinder_unlocked then
+        self.check = "AT 10 DF 10\n* A cancelled cartoon cowboy.\n* Empty his cylinder while he's\ndistracted!"
+    else
+        self.check = base
+    end
 end
+
+-- INTERVENTION: everyone sits in a circle (new, the recordings never use it)
+PETE_INTERVENTIONS = {
+    {
+        { "* Everyone sits in a circle." },
+        { "* Mr. Pete... we're all worried\nabout you.", "concern", "ralsei" },
+        { "* Yeah. You look like crap, man.", "smirk", "susie" },
+        { "* Pete pretends he can't hear you." },
+    },
+    {
+        { "* Everyone sits in a circle again." },
+        { "* Okay, who brought the snacks?", "teeth_smile", "susie" },
+        { "* Susie, this is an INTERVENTION!", "surprise_neutral", "ralsei" },
+        { "* Pete's ear twitched." },
+    },
+    {
+        { "* Everyone sits in a circle." },
+        { "* It's okay to be angry,\nMr. Pete.", "smile", "ralsei" },
+        { "* ...But maybe stop SHOOTING at us??", "annoyed", "susie" },
+        { "* Pete spun his gun. He's listening.\n* Kind of." },
+    },
+}
 
 --- Swap Kris's "Reason" for "Distract" (after Susie works out the cylinder plan).
 function PeteVB:unlockDistract()
@@ -53,6 +85,16 @@ function PeteVB:unlockDistract()
         ["party"] = {}, ["tp"] = 0, ["short"] = false,
     }
     table.insert(self.acts, 2, distract)
+end
+
+--- MERCY can't reach 100 before the Grand Finale (it starts when MERCY is about to get there).
+function PeteVB:addMercy(amount)
+    local enc = Game.battle and Game.battle.encounter
+    if amount > 0 and enc and not enc.finale_done and self.mercy + amount > 99 then
+        amount = 99 - self.mercy
+        if amount <= 0 then return end
+    end
+    return super.addMercy(self, amount)
 end
 
 local function finishSilently()
@@ -73,7 +115,20 @@ function PeteVB:onAct(battler, name)
         return "* You tried to reason with the upset\ncowboy.\n* He seems to not care what you\nhave to say."
 
     elseif name == "Intervention" then
-        return "* Everyone sits in a circle."
+        -- the party sits Pete down for a little talk (a different one each time)
+        self.interventions = (self.interventions or 0) + 1
+        local scenes = PETE_INTERVENTIONS
+        local scene = scenes[((self.interventions - 1) % #scenes) + 1]
+        Game.battle:startActCutscene(function(cutscene)
+            for _, line in ipairs(scene) do
+                if line[2] then
+                    cutscene:text(line[1], line[2], line[3], { font = { "main", 24 } })
+                else
+                    cutscene:text(line[1])
+                end
+            end
+        end)
+        return
 
     elseif name == "Distract" then
         self.distracted = true

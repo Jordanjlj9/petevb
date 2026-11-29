@@ -8,7 +8,7 @@
 --   then it taps its toe (23.3, 25.77, 29.63) and stomps (lift, then slam at 24.43, 26.43, 27.43,
 --          28.37, 30.30): the box tips 4 degrees around its top-left corner, grey stars and
 --          pellets are kicked up out of the top, and come raining back down white
---   30.77  the leg lifts up and away; 32.77 the box spins away
+--   31.1   the leg lifts up and away; 32.77 the box spins away
 local Stomp, super = Class(Wave)
 
 local T0 = 19.95
@@ -16,6 +16,7 @@ local function at(t) return t - T0 end
 local CX, CY = 321, 191
 local W1, W2, H = 228, 320, 228
 local BOOT_X, BOOT_Y = 300, 220      -- boot top-left while it rests (sole bottom at 296)
+local DANCE_DX, DANCE_DY = 120, 5  -- where Pete dances, from his usual spot
 
 local STOMPS = { 24.43, 26.43, 27.43, 28.37, 30.30 }
 local TAPS = { 23.30, 25.77, 29.63 }
@@ -53,10 +54,7 @@ function Stomp:onArenaEnter()
     local pete = battle.encounter.pete
     self.pete = pete
     self.pete_home = pete and { pete.x, pete.y }
-    if pete then
-        pete:setAnimation("dark")
-        self.timer:after(0.2, function() pete:slideTo(pete.x + 140, pete.y - 20, 0.25, "out-quad") end)
-    end
+    if pete then self:danceScript(pete) end
 
     local boot = self:spawnBullet("pete_stompboot", 560, -200)
     boot.collidable = false
@@ -118,15 +116,52 @@ function Stomp:onArenaEnter()
                 self:kickUp()
             end
         end
-        -- 30.77 the leg lifts up and away
-        untilT(30.77)
+        -- 31.1 the leg lifts up and away (gone by 31.7)
+        untilT(31.1)
         boot.collidable = false
-        boot:slideTo(BOOT_X + 130, -200, 0.8, "in-quad")
+        boot:slideTo(BOOT_X + 130, -200, 0.6, "in-quad")
     end)
     return true
 end
 
 function Stomp:onStart() end
+
+--- Pete's tap dance (recording, 15 fps): he stands up and hops over to the right (19.95-20.5),
+--- kicks the box with his leg out to the left (21.03-21.5), toe-taps, lunges with his leg out to
+--- the right on every stomp, crouches back down (31.3) and zips back home (32.3).
+function Stomp:danceScript(pete)
+    local hx, hy = pete.x, pete.y
+    self.timer:script(function(wait)
+        local function untilT(r) while self.clock < at(r) do wait() end end
+        pete:setAnimation("dark_tapup")
+        untilT(20.12)
+        pete:slideTo(hx + DANCE_DX, hy + DANCE_DY, 0.35, "out-quad")
+        untilT(21.03)
+        pete:setAnimation("dark_tapkick")
+        untilT(21.53)
+        pete:setAnimation("dark_tap")
+        for i, t in ipairs(STOMPS) do
+            untilT(t - 0.1)
+            pete:setAnimation("dark_taplunge")
+            local nxt = STOMPS[i + 1]
+            local back = t + 0.6
+            if nxt and nxt - 0.1 < back + 0.2 then back = nxt - 0.5 end
+            untilT(back)
+            if i < #STOMPS then pete:setAnimation("dark_tapback") end
+        end
+        untilT(31.05)
+        pete:setAnimation("dark_tapback")
+        untilT(31.3)
+        pete:setAnimation("dark_tapdown")
+        -- 32.3 he zips back to where he was (a blur of afterimages)
+        untilT(32.3)
+        pete:slideTo(hx, hy, 0.2, "out-quad")
+        for _ = 1, 6 do
+            Game.battle:addChild(AfterImage(pete, 0.5, 0.05))
+            wait(0.05)
+        end
+    end)
+end
 
 --- A stomp kicks grey stars and pellets up out of the top; they come back down white.
 function Stomp:kickUp()

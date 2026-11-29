@@ -7,7 +7,8 @@
 -- Turns 4-8 ("distract turns", table DTURNS below): Kris distracts, Susie and Ralsei each empty the
 --         cylinder (Pete reacts before each), Pete's comeback, then his attack:
 --         VB's "YEEEE-HAW", the marionette horse, "make some noise", the quick-draw.
--- After turn 8 the recordings stop (see TODOs).
+-- From turn 4 on the six attack turns repeat in order until Pete's MERCY is about to reach 100
+-- (90% or more after the party's actions); then he stands up and the Grand Finale starts.
 local PeteVB, super = Class(Encounter)
 
 function PeteVB:init()
@@ -87,9 +88,42 @@ function PeteVB:getEncounterText()
     elseif turn == 3 then
         return "* Pete suplexes a comically large\ncactus out of anger."
     end
-    local d = self:getDTurn()
-    if d then return d.flavor end
+    if self.cylinder_unlocked and self.pete.mercy >= 78 then
+        -- one more good turn and he's out of patience (the turn before the finale in the video)
+        return "* Destiny awaits."
+    end
+    local d, round = self:getDTurn()
+    if d then
+        if round and round > 0 and d.flavor2 then
+            return d.flavor2[((round - 1) % #d.flavor2) + 1]
+        end
+        return d.flavor
+    end
     return "* The air crackles with freedom."
+end
+
+--- What everyone picked this turn (for Pete's reactions).
+function PeteVB:onActionsStart()
+    self.turn_log = {}
+    for _, action in pairs(Game.battle.character_actions or {}) do
+        if type(action) == "table" then
+            local battler = Game.battle.party[action.character_id]
+            table.insert(self.turn_log, {
+                kind = action.action,
+                name = action.name or (action.data and action.data.name),
+                who = battler and battler.chara.id,
+            })
+        end
+    end
+end
+
+--- Did anyone pick `kind` (and `name`, if given) this turn?
+function PeteVB:did(kind, name)
+    for _, a in ipairs(self.turn_log or {}) do
+        if a.kind == kind and (not name or (a.name and a.name:lower():find(name:lower(), 1, true))) then
+            return a
+        end
+    end
 end
 
 function PeteVB:onTurnStart()
@@ -97,6 +131,8 @@ function PeteVB:onTurnStart()
     self.pete:setAnimation("idle")
     self.pete:setColor(1, 1, 1)
     self.empty_this_turn = false
+    self.finale_turn = false
+    self.turn_log = {}
     if Game.battle.turn_count == 4 and not self.cylinder_unlocked then
         self.pending_cutscene = "discovery"
     end
@@ -139,8 +175,6 @@ function PeteVB:update()
         self.held_actions = nil
         battle:processCharacterActions()
     end
-    -- the TP bar reads 0% for the whole fight in every recording (no TP from grazing or ACTs)
-    if Game.tension ~= 0 then Game:setTension(0) end
     -- during attacks the HP row sits 19 px lower than Kristal puts it (measured: top line y 344)
     local ui = battle.battle_ui
     if ui then
@@ -199,14 +233,26 @@ end
 
 local function party(id) return Game.battle:getPartyBattler(id) end
 
+-- Where the speech bubbles sit in the recordings (the tip of the tail; the box is centred on it
+-- vertically): Pete's always open to the left of him at the same spot, the party's to the right
+-- of whoever's talking.
+local BUBBLE_AT = { pete = { 403, 159 }, kris = { 160, 130 }, susie = { 168, 201 }, ralsei = { 158, 290 } }
+
 --- Party member speech bubble (to the right of them, tail pointing back at them)
 local function say(cutscene, id, text)
     local b = party(id)
-    if b then cutscene:battlerText(b, text, { right = true }) end
+    if not b then return end
+    local at = BUBBLE_AT[id]
+    if at then
+        cutscene:battlerText(b, text, { right = true, x = at[1], y = at[2] })
+    else
+        cutscene:battlerText(b, text, { right = true })
+    end
 end
 
 local function pete_say(cutscene, text)
-    cutscene:battlerText(Game.battle.encounter.pete, text)
+    local at = BUBBLE_AT.pete
+    cutscene:battlerText(Game.battle.encounter.pete, text, { x = at[1], y = at[2] })
 end
 
 --- Textbox line with a portrait. The video uses a smaller, proportional font for these.
@@ -227,8 +273,11 @@ end
 function PeteVB:getDialogueCutscene()
     local turn = Game.battle.turn_count
     local pete = self.pete
+    -- the Grand Finale starts once his MERCY is about to reach 100
+    self.finale_turn = self.cylinder_unlocked and not self.finale_done and pete.mercy >= PETE_FINALE_MERCY
     if turn == 1 then
         return function(cutscene)
+            self:reactLine(cutscene)
             say(cutscene, "ralsei", "But why us\nspecifically\nMr. Pete?")
             say(cutscene, "ralsei", "Why do you\nneed to get\nrid of us?")
             pete:setAnimation("talk")
@@ -241,6 +290,7 @@ function PeteVB:getDialogueCutscene()
         end
     elseif turn == 2 then
         return function(cutscene)
+            self:reactLine(cutscene)
             say(cutscene, "susie", "Okay so,\nyou need to\nlike, relax\nokay.")
             say(cutscene, "susie", "You're going\nto pop a\nvein if you\ndo...")
             pete:setAnimation("aim")
@@ -257,6 +307,7 @@ function PeteVB:getDialogueCutscene()
         end
     elseif turn == 3 then
         return function(cutscene)
+            self:reactLine(cutscene)
             say(cutscene, "ralsei", "Please, Pete!")
             say(cutscene, "ralsei", "Things don't\nhave to end\nlike this!")
             pete:setAnimation("reload")
@@ -283,7 +334,14 @@ function PeteVB:getDialogueCutscene()
                 cutscene:wait(10 / 14)
                 return
             end
-            self:peteLine(cutscene, d.comeback)
+            self:reactLine(cutscene)
+            if self.empty_this_turn then
+                -- they emptied his cylinder: his line from the video
+                self:peteLine(cutscene, d.comeback)
+            else
+                -- nobody touched his cylinder this turn
+                self:peteLine(cutscene, self:quietLine(d))
+            end
             pete:setAnimation("idle")
             if d.dark then
                 goDark(pete)
@@ -297,6 +355,35 @@ end
 -- Distract turns (fight video ~5:45 onward). Lines are exactly as in the recordings.
 ---------------------------------------------------------------------------
 
+-- MERCY needed for the Grand Finale (the video reaches the finale at 90%: 15 emptied cylinders x 6%)
+PETE_FINALE_MERCY = 90
+
+-- Pete when nobody touched his cylinder this turn (new lines)
+PETE_QUIET = {
+    "Y'all done\nfoolin'\naround?",
+    "Heh. Thought\nso.",
+    "That all\nya got,\npartners?",
+    "Yer wastin'\nmy daylight.",
+}
+PETE_QUIET_DISTRACTED = {
+    "Real cute,\nkid. Now\nwhere was I?",
+    "Stop wigglin'\nat me like\nthat!",
+    "...I wasn't\nwatchin'.\nHonest.",
+}
+-- Pete's reactions to things the recordings never show (new lines)
+PETE_REACT = {
+    buster = { "Yeehaw! Now\nTHAT'S a\nbuster!", "Purple\nfireworks?\nCute.", "Watch the\nhat! WATCH\nTHE HAT!" },
+    heal = { "Patchin'\nyerselves\nup, huh?", "Heal all\nya want.\nI got\nbullets." },
+    pacify = { "Sleepy?\nMe? I ain't\nsleepy!", "Nice lullaby,\nfluff ball.\nDidn't\nwork." },
+    spell = { "Magic\ntricks don't\nscare me!" },
+    fight = { "Ow! Watch\nit, kid!", "That all\nya got in\nthat arm?", "Hit me again\nan' see what\nhappens." },
+    item = { "Snack time,\nhuh? Don't\nchoke.", "Eat up.\nYou'll need\nit." },
+    spare = { "Spare ME?\nAin't you\ngenerous.", "I ain't\nyellow,\nkid!" },
+    intervention = { "Y'all done\nwith yer\nlittle\nmeetin'?", "Circle time\nis OVER!" },
+    check = { "Quit\nlookin' me\nup and\ndown!" },
+    defend = { "Hidin'\nbehind yer\nhands?" },
+}
+
 local DTURNS = {
     {   -- turn 4
         flavor = "* The cactus suplexes him back.",
@@ -304,6 +391,7 @@ local DTURNS = {
         ralsei = "Quit it.",
         comeback = "Ooooh why\nI oughta.",
         dark = "A friend for a\nfriend, let them\nhave some fun!",
+        flavor2 = { "* VB is humming a cowboy tune.\n* It's mostly the letter E.", "* Pete checks his cylinder. Still there." },
         wave = "pete_yeehaw",
     },
     {   -- turn 5
@@ -312,6 +400,7 @@ local DTURNS = {
         ralsei = "Hands off!",
         comeback = "Of course\nyou know\nthis means\nwar!",
         dark = "Onwards my steed!\nLet's reach new\nhorizons!",
+        flavor2 = { "* A puppet horse whinnies somewhere\noff-screen.", "* Pete is practicing his yodel." },
         wave = "pete_horse",
     },
     {   -- turn 6
@@ -320,6 +409,7 @@ local DTURNS = {
         ralsei = "What a\nwaste of\nenergy.",
         comeback = "And a waste\nof time!",
         dark = "Let's make some\nnoise!",
+        flavor2 = { "* Smells like gunpowder and cactus.", "* The bullets are counting themselves." },
         wave = "pete_noise",
     },
     {   -- turn 7
@@ -328,6 +418,7 @@ local DTURNS = {
         ralsei = "What in\ntarnation.",
         comeback = "That's\nenough out\nof you.",
         dark = "I'm a-givin' ya\none second to\ndraw a gun!",
+        flavor2 = { "* Somewhere, a tumbleweed rolls by.", "* Pete polishes his badge with his\nsleeve." },
         wave = "pete_draw",
     },
     {   -- turn 8
@@ -336,6 +427,7 @@ local DTURNS = {
         ralsei = "*Unintelli-\ngible\ngrumbling*",
         comeback = "*GRUMBLE\nGRUMBLE*",
         dark = "Tighten your\nboots, things'll\nget ugly.",
+        flavor2 = { "* Pete's boots squeak.", "* VB is taking a nap in his chest." },
         wave = "pete_bootstomp",
     },
     {   -- turn 9 (part 4, 34-76): he just stares and says nothing
@@ -344,6 +436,7 @@ local DTURNS = {
         ralsei = "...",
         comeback = "...",
         dark = "Ready. Aim. FIRE!",
+        flavor2 = { "* Pete is running out of patience.", "* The black and white hurts your eyes." },
         wave = "pete_fire",
     },
     {   -- turn 10 (part 4, 77-110): he stands up tall and goes for the grand finale
@@ -357,10 +450,51 @@ local DTURNS = {
     },
 }
 
---- The distract-turn data for the current turn (turns 4-8), or nil.
+--- The distract-turn data for this turn, or nil before the cylinder plan. The six attack turns
+--- (YEE-HAW ... FIRE) come round in order; the last entry, the Grand Finale, is used once MERCY is
+--- about to reach 100. Also returns how many times the six have already come round.
 function PeteVB:getDTurn()
     if not self.cylinder_unlocked and Game.battle.turn_count < 4 then return nil end
-    return DTURNS[math.min(Game.battle.turn_count - 3, #DTURNS)]
+    if self.finale_turn then return DTURNS[#DTURNS], 0 end
+    local n = math.max(0, Game.battle.turn_count - 4)
+    local cycle = #DTURNS - 1
+    return DTURNS[(n % cycle) + 1], math.floor(n / cycle)
+end
+
+--- Pete's line when nobody emptied his cylinder this turn.
+function PeteVB:quietLine(d)
+    local lines = PETE_QUIET
+    if self:did("ACT", "Distract") then lines = PETE_QUIET_DISTRACTED end
+    self.quiet_i = (self.quiet_i or 0) + 1
+    return lines[((self.quiet_i - 1) % #lines) + 1]
+end
+
+--- Pete reacts to a spell, an item, a FIGHT, SPARE or DEFEND this turn (none of these are in the
+--- recordings, so these lines are new). At most one reaction a turn.
+function PeteVB:reactLine(cutscene)
+    local pete = self.pete
+    local function pick(key)
+        local lines = PETE_REACT[key]
+        self.react_i = self.react_i or {}
+        self.react_i[key] = (self.react_i[key] or 0) + 1
+        return lines[((self.react_i[key] - 1) % #lines) + 1]
+    end
+    local key
+    if self:did("SPELL", "buster") then key = "buster"
+    elseif self:did("SPELL", "pacify") then key = "pacify"
+    elseif self:did("SPELL", "heal") then key = "heal"
+    elseif self:did("SPELL") then key = "spell"
+    elseif self:did("ATTACK") or self:did("AUTOATTACK") then key = "fight"
+    elseif self:did("ITEM") then key = "item"
+    elseif self:did("SPARE") then key = "spare"
+    elseif self:did("ACT", "Intervention") then key = "intervention"
+    elseif self:did("ACT", "Check") then key = "check"
+    elseif self:did("DEFEND") and #self.turn_log > 0 and not self:did("ACT") then key = "defend"
+    end
+    if not key then return end
+    pete:setAnimation("talk")
+    pete_say(cutscene, pick(key))
+    pete:setAnimation("idle")
 end
 
 --- A Pete line; right after a cylinder was emptied he reloads ("6/6" + CLICK!) while saying it.
@@ -470,7 +604,8 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
         cutscene:text("* Pete had his guard up...\n* Maybe someone should distract\nhim first.")
         return
     end
-    local d = self:getDTurn() or DTURNS[1]
+    -- the turn before the finale (MERCY 78+) he only says "..." like the video
+    local d = (self.pete.mercy >= 78 and DTURNS[#DTURNS]) or self:getDTurn() or DTURNS[1]
     local reloading = self.reload_next
     self:peteLine(cutscene, d[who] or "Quit it.")
     if reloading then
@@ -518,52 +653,88 @@ end
 function PeteVB:afterFinale(cutscene)
     local pete = self.pete
     local battle = Game.battle
-    cutscene:wait(1.0)
-    pete:setAnimation("talk")
+    pete:setAnimation("idle")
+    -- (175.0-176.4) back from the white
+    cutscene:wait(1.4)
     pete_say(cutscene, "ENOUGH!!")
-    -- (177.7) he lassos the three of them into one bundle
+    -- (177.7) he throws his lasso: the coil drops down over the three of them (178.5-179.0)...
     pete:setAnimation("lasso")
     Assets.playSound("whip_throw_only")
-    cutscene:wait(10 / 14)
-    local susie = party("susie")
-    local bx, by = 0, 0
-    if susie then bx, by = 225, susie.y end
-    local bundle = Sprite("party/bundle_1", bx, by)
+    cutscene:wait(0.8)
+    local coil = Sprite("party/coil", 110, -10)
+    coil:setOrigin(0.5, 1)
+    coil:setScale(2)
+    coil.layer = BATTLE_LAYERS["battlers"] + 1
+    battle:addChild(coil)
+    coil:slideTo(126, 258, 0.45, "in-quad")
+    cutscene:wait(0.5)
+    coil:remove()
+    for _, b in ipairs(battle.party) do b.visible = false end
+    local bundle = Sprite("party/bundle", 128, 260)
     bundle:setOrigin(0.5, 1)
     bundle:setScale(2)
     bundle.layer = BATTLE_LAYERS["battlers"] + 1
+    bundle:play(1 / 6, true)
     battle:addChild(bundle)
-    bundle:play(1 / 10, false)
-    for _, b in ipairs(battle.party) do b.visible = false end
-    Assets.playSound("whip_crack_only")
     self.bundle = bundle
-    cutscene:wait(0.8)
-    pete:setAnimation("talk")
-    cutscene:wait(1.0)
+    Assets.playSound("whip_crack_only")
+    -- ...and he yanks the bundle over to him (179.1-179.8, traced from the recording)
+    local path = { { 0, 128, 260 }, { 0.2, 138, 184 }, { 0.3, 150, 164 }, { 0.4, 170, 136 },
+        { 0.5, 188, 156 }, { 0.6, 204, 216 }, { 0.7, 214, 246 }, { 0.8, 222, 276 }, { 1.0, 233, 278 } }
+    local t = 0
+    battle.timer:during(1.0, function()
+        t = t + DT
+        for i = 1, #path - 1 do
+            local p0, p1 = path[i], path[i + 1]
+            if t <= p1[1] then
+                local k = (t - p0[1]) / (p1[1] - p0[1])
+                bundle:setPosition(p0[2] + (p1[2] - p0[2]) * k, p0[3] + (p1[3] - p0[3]) * k)
+                return
+            end
+        end
+        bundle:setPosition(233, 278)
+    end, function() bundle:setPosition(233, 278) end)
+    cutscene:wait(1.1)
+    -- (180.2) gun on them
     pete:setAnimation("aim")
     pete_say(cutscene, "That attack\nwas nothing!\nI have one\nmore in me!")
     pete_say(cutscene, "Say your\nprayers,\nLightners!")
     pete_say(cutscene, "FOR DESTINY\nAWAITS!!!")
-    -- (188.8) the screen goes dark, he aims at them... and a little BANG! flag pops out
-    goDark(pete)
-    pete:setAnimation("dark_aim")
-    cutscene:wait(3.25)
-    -- (191.8) he fires straight up and holds the gun up
-    pete:setAnimation("dark_shootup")
+    -- (188.5) the screen goes dark and he takes aim...
+    self.dark_line = true
+    battle:darken()
+    pete:setAnimation("dark_end_aim")
+    cutscene:wait(3.4)
+    -- (191.9) BANG! - and the kick throws his gun hand up in the air
+    pete:setAnimation("dark_end_shoot")
     Assets.playSound("noise")
-    cutscene:wait(3.0)
-    cutscene:battlerText(susie or battle.party[1], "Are we...\nDead yet?", { right = true })
-    -- (199) BANG! ...it's a flag gun
-    Game.battle:addChild(PopText("BANG!", pete.x - 60, pete.y - 200, { 1, 1, 1 }, 14, 2.4))
-    cutscene:wait(2.5)
-    pete:setAnimation("dark_bang")
-    cutscene:wait(2.5)
-    cutscene:battlerText(susie or battle.party[1], "Got anything\nelse up your\nsleeve?", { right = true })
+    battle:shakeCamera(2)
+    cutscene:wait(3.1)
+    -- (195.0) from inside the bundle
+    local function bundleSay(text)
+        cutscene:battlerText(party("susie") or battle.party[1], text, { x = 164, y = 201 })
+    end
+    bundleSay("Are we...\nDead yet?")
+    cutscene:wait(0.4)
+    -- (199.0) ...a little BANG! flag pops out of the barrel. It's a toy gun.
+    pete:setAnimation("dark_end_flag")
+    Assets.playSound("item")
+    cutscene:wait(2.2)
+    -- (201.2) he lowers it, shaken
+    pete:setAnimation("dark_end_lower")
+    cutscene:wait(2.8)
+    bundleSay("Got anything\nelse up your\nsleeve?")
+    cutscene:wait(0.3)
+    pete:setAnimation("dark_end_sigh")
+    cutscene:wait(0.8)
     pete_say(cutscene, "...")
     pete_say(cutscene, "I don't.\nI'm fresh\nout of\nideas...")
-    -- (214) he drops it and falls flat
-    pete:setAnimation("dark_drop")
+    -- (213.7) he lets the flag drop... (215.7) and falls flat on the ground
+    pete:setAnimation("dark_end_drop")
     cutscene:wait(2.0)
+    pete:setAnimation("dark_end_fall")
+    Assets.playSound("bump")
+    cutscene:wait(0.5)
     -- straight back to the set (no battle transition, so Kristal won't call onReturnToWorld
     -- itself); the ending starts once the intro cutscene that started the battle resumes
     self:onReturnToWorld({})

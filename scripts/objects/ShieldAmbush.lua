@@ -8,16 +8,16 @@
 --   57.47  Kris raises his shield (defend pose), the SOUL goes pale green -> white -> green with a
 --          dark green heart burst behind it (no sound).
 --   59.70  "Press [Z]" above Kris. The bullet keeps creeping toward him.
---   60.57  the bullet flashes pale and bursts (a ring flashes around the SOUL). Pressing [Z] bursts it
---          sooner; if you don't, it bursts on its own at 60.57 like in the video.
+--   60.57  [Z]: the bullet flashes pale and bursts (a ring flashes around the SOUL). It only bursts
+--          when you press [Z]; until then it keeps creeping toward Kris.
 --   61.83  the SOUL zips to the middle (trail, "impact" 62.04 as it lands), Pete slides away.
 --   62.37  "heavyswing", the shield swings in from the top, the reach arc draws itself in, three
 --          shots come in from the right, up-right and down-right (light blue far away, red when
---          close). The shield turns to each one by itself, like the video, and every block rings
---          the "bell": 63.50, 63.76, 64.01.
+--          close). Turn the shield with the arrow keys; every block rings the "bell" (63.50, 63.76,
+--          64.01 in the recording). A shot you miss hits the SOUL and flies on through.
 --   65.08  cut to black ("noise"), 65.79 the room comes back ("noise").
--- Everything from the zip on happens at fixed times after the cut, whenever you press [Z], so the
--- bells always land at the same moment of the scene's audio as in the recording.
+-- Everything after the burst keeps the recording's spacing from the burst (60.57), so the sounds
+-- land the same distance apart as in the video.
 -- `self.done` is set when it's over; the cutscene waits on it.
 ---@class ShieldAmbush : Object
 local ShieldAmbush, super = Class(Object)
@@ -151,12 +151,13 @@ function ShieldAmbush:startSequence()
         self.timer:tween(0.6, self.burst, { scale_x = 7, scale_y = 7, alpha = 0 }, "out-quad")
         self:tweenColor(self.soul, 0.2, GREEN[1], GREEN[2], GREEN[3])
 
-        -- 59.70: "Press [Z]"; the shell bursts when you press it, or by itself at 60.57
+        -- 59.70: "Press [Z]"; the shell bursts when you press it (60.57 in the recording)
         wait(1.9)
         self.show_prompt = true
         self.state = "prompt"
-        while self.state == "prompt" and self.t < 5.2 do wait() end
+        while self.state == "prompt" do wait() end
         self.state = "popped"
+        local shift = self.t - 5.2
         self.show_prompt = false
         self.creep = false
 
@@ -174,7 +175,7 @@ function ShieldAmbush:startSequence()
         self.big:setAnimation({ "bullets/green_bullet", 1 / 20, false, frames = { 3, 4, 5, 6, 7 },
             callback = function(spr) spr:remove() end })
         self.big_vx = 13
-        while self.t < 6.463 do wait() end
+        while self.t < 6.463 + shift do wait() end
 
         -- 61.83: the SOUL zips to the middle with a trail, Pete slides off to the right
         self.state = "moving"
@@ -191,6 +192,7 @@ function ShieldAmbush:startSequence()
         -- 62.57: the shield swings in from the top, the reach arc draws itself in
         self.angle = -math.pi / 2
         self.target_angle = 0
+        self.player_turned = false
         self.show_shield = true
         self.state = "shield"
         self.timer:after(0.06, function()
@@ -203,7 +205,7 @@ function ShieldAmbush:startSequence()
         self.timer:after(0.84, function() self:fire(math.pi / 4, 16) end)
         wait(1.0)
         while #self.bullets > 0 do wait() end
-        while self.t < 9.71 do wait() end
+        while self.t < 9.71 + shift do wait() end
 
         -- cut to black (65.08), then back to the room (65.79), each with a "noise"
         Assets.playSound("noise")
@@ -266,13 +268,13 @@ function ShieldAmbush:update()
     self.soul:setPosition(self.soul_x, self.soul_y)
 
     if self.state == "shield" then
-        -- the shield turns to the closest incoming shot by itself (it's a cutscene in the video)
-        local best, bd
-        for _, b in ipairs(self.bullets) do
-            local d = MathUtils.dist(b.x, b.y, self.soul_x, self.soul_y)
-            if not bd or d < bd then best, bd = b, d end
-        end
-        if best then self.target_angle = best.from end
+        -- the arrow keys turn the shield (diagonals too)
+        local dx, dy = 0, 0
+        if Input.down("left") then dx = dx - 1 end
+        if Input.down("right") then dx = dx + 1 end
+        if Input.down("up") then dy = dy - 1 end
+        if Input.down("down") then dy = dy + 1 end
+        if dx ~= 0 or dy ~= 0 then self.target_angle = math.atan2(dy, dx) end
     end
     if self.show_shield then
         local diff = MathUtils.angleDiff(self.target_angle, self.angle)
@@ -291,14 +293,17 @@ function ShieldAmbush:update()
             b:setSprite("bullets/pete_bullet")
         end
         local facing = math.abs(MathUtils.angleDiff(b.from, self.angle)) < math.rad(30)
-        if d <= HIT_DIST and facing then
+        if not b.hit and d <= HIT_DIST and d > 40 and facing then
             Assets.playSound("bell")
             self.flash = 2
             b:remove()
             table.remove(self.bullets, i)
-        elseif d < 12 then
+        elseif not b.hit and d < 12 then
+            -- missed: it hits the SOUL and keeps going
+            b.hit = true
             Assets.playSound("hurt")
             self.soul:shake(4)
+        elseif b.hit and (b.x < -40 or b.x > SCREEN_WIDTH + 40 or b.y < -40 or b.y > SCREEN_HEIGHT + 40) then
             b:remove()
             table.remove(self.bullets, i)
         end

@@ -34,12 +34,25 @@ from the recordings) against three screen recordings of the video.
   **Distract**. Empty Cylinder only works on a turn Kris distracted Pete.
 - Turns 4–8 (distract turns): "A friend for a friend" (VB head), "Onwards my steed!" (puppet horse),
   "Let's make some noise!" (cartridges), "I'm a-givin' ya one second to draw a gun!" (quick draw)
-- Turn 8 **"Tighten your boots"** (the giant boot stomps), turn 9 **"Ready. Aim. FIRE!"**
-- Turn 10 **THE GRAND FINALE**: the lasso throw, the karaoke stage with cowboy Susie and Ralsei, then
-  Pete's giant head — catch the GREEN cartridge on your hat SOUL (left/right) to bounce it into his
-  face three times (SLAM! POW! KA-BLAM!), then VB rises
-- After the finale: "ENOUGH!!", the lasso bundle, the flag gun, and the ending back on the set
-  (CartoonVoicebox + ShadowCrystal, Susie's goodbye, end card). Ending song: "That's All Folks" by Cyndi
+- Turn 8 **"Tighten your boots"** (the giant boot stomps while Pete tap dances on the right:
+  stands up, kicks the box, lunges with his leg out on every stomp, zips back), turn 9
+  **"Ready. Aim. FIRE!"**
+- **THE GRAND FINALE** starts on the first enemy turn once his MERCY reaches 90% (MERCY can't go
+  past 99% before it): he lassos Kris's SOUL (throw, twister spin, lasso held up), flings it up off
+  the screen, ink splats, the karaoke stage with cowboy Susie and Ralsei, then Pete's giant head:
+  FRIEND INSIDE ME pours out of his mouth and rains down, five sticks of dynamite fly out of his head
+  and tumble down onto your row (green ones just bounce off you), green goo splats onto his face and
+  drips off — **catch the goo** on the hat SOUL (left/right) to fling it back into his face.
+  Three hits (SLAM! / POW! / KA-BLAM!, the revolvers fire and spit out shells), his head goes dark,
+  a giant bandaged bullet comes down tip first and splats into white.
+- After the finale: "ENOUGH!!", the lasso drops over the party and he yanks them over, "That attack
+  was nothing! I have one more in me!", he fires... a little BANG! flag. "I don't. I'm fresh out of
+  ideas...", he drops it and falls flat. Back on the set Susie cuts the party free, Pete's speech,
+  CartoonVoicebox + ShadowCrystal, Susie's goodbye on a black screen, end card and credits.
+  Ending song: "That's All Folks" by Cyndi
+- Pete reacts to what you did each turn (spells, FIGHT, items, SPARE, DEFEND, Check, Intervention);
+  his "you emptied my cylinder" lines only play on turns you actually emptied it.
+- Speech bubbles drawn like the fan game's (white box, black outline, same size every time).
 - **Green bullets**: blocked with the shield they slow down and push through - press **[Z]** while
   one is held at the shield to make it burst; let a green bullet hit the SOUL itself and it bounces
   straight back (the big shell, the horse's orbs, the green cartridges, the green HAW!, the
@@ -59,7 +72,7 @@ Fun Gang sheet), cut by script. Party sprites are Kristal's own.
 ## Not in yet
 
 - Voice lines and most of the original sound effects (stand-ins from Kristal are used)
-- The "deltarune" logo on the end card is plain text
+- The "deltarune" logo on the end card is plain text (the real logo isn't in the sheets)
 
 ## Testing
 

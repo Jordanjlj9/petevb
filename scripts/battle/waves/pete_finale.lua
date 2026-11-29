@@ -4,11 +4,12 @@
 --  2. 113.6-143.4  The stage: spotlights, cowboy Susie and Ralsei, karaoke lyrics. Green hat SOUL
 --                  with the shield in the middle box; shots from every side (light blue -> red),
 --                  gold cartridges circling in, YEE-HAW, a big green shell or two.
---  3. 143.4-170    "IM STEALING YOUR... SOUL": the box folds away, Pete's giant head. The hat SOUL
---                  slides along the bottom. Letters spiral out of the head, cartridges shoot up and
---                  rain back down. Catch the GREEN cartridge on the SOUL: it bounces back into his
---                  face. Three hits (SLAM! POW! KA-BLAM!) and the head goes dark.
---  4. 170-175      VB rises from below, white flash, back to the battle.
+--  3. 143.4-166.5  "IM STEALING YOUR... SOUL": the box folds away, Pete's giant head. The hat SOUL
+--                  slides along the bottom. FRIEND INSIDE ME pours out of his mouth, dynamite
+--                  tumbles down from his head, green goo splats on his face and drips off: catch
+--                  it on the SOUL to fling it back at him. Three hits (SLAM! POW! KA-BLAM!).
+--  4. 166.5-175    His head goes dark, a giant bandaged bullet comes down tip first, splats into
+--                  white, back to the battle.
 -- Times are recording times (seconds into part 4); at(t) turns them into wave time.
 local Finale, super = Class(Wave)
 
@@ -36,12 +37,30 @@ local GOLD = {
 -- big green shells
 local GREEN = { { 131.5, T }, { 139.9, R } }
 
+-- the SOUL on the end of his lasso (109.77-110.97), tracked in the recording (screen position)
+local HEART_PATH = {
+    { 109.83, 111, 160 }, { 109.90, 132, 168 }, { 109.97, 151, 177 }, { 110.03, 203, 199 },
+    { 110.10, 276, 231 }, { 110.17, 320, 250 }, { 110.23, 391, 289 }, { 110.30, 410, 302 },
+    { 110.37, 440, 311 }, { 110.43, 462, 301 }, { 110.50, 469, 288 }, { 110.57, 478, 248 },
+    { 110.63, 479, 220 }, { 110.70, 475, 149 }, { 110.77, 462, 58 }, { 110.83, 458, 35 },
+    { 110.90, 449, 1 }, { 110.97, 447, -30 },
+}
+-- ...and falling back down into the middle after he's flung it away
+local HEART_FALL = {
+    { 111.30, 405, -12 }, { 111.33, 404, 1 }, { 111.43, 398, 10 }, { 111.50, 389, 35 },
+    { 111.60, 378, 67 }, { 111.70, 359, 124 }, { 111.80, 347, 159 }, { 111.90, 337, 187 },
+    { 112.00, 327, 218 }, { 112.10, 322, 231 }, { 112.17, 320, 237 }, { 112.25, 320, 238 },
+}
+-- where the rope leaves his hand in each pose (pixels of the 90x97 lasso frames)
+local HANDS = { throw = { 4, 71 }, spin = { 80, 45 }, hold = { 58, 3 } }
+
 function Finale:init()
     super.init(self)
     self.time = -1
     self:setArenaSize(140, 140)
     self:setArenaPosition(CX, CY)
     self.hits = 0
+    self.gen = 0
     self.no_darken = true
 end
 
@@ -87,14 +106,39 @@ function Finale:begin()
     self.timer:script(function(wait) self:runScript(wait) end)
 end
 
---- The green lasso drawn between Pete's hand and the SOUL during the throw.
+--- Where the rope leaves Pete's hand right now (battle coordinates).
+function Finale:handPos()
+    local pete = self.pete
+    local h = HANDS[self.hand or "throw"]
+    if pete.sprite then
+        return pete.sprite:getRelativePos(h[1], h[2], Game.battle)
+    end
+    return pete.x - 50, pete.y - 70
+end
+
+--- The green lasso: from his hand to the flying loop / the SOUL / the loop left dangling.
 function Finale:drawRope()
-    if not self.rope then return end
-    local hx, hy = self.pete.x - 50, self.pete.y - 70
+    if not self.rope or not self.pete then return end
+    local hx, hy = self:handPos()
+    local tx, ty
+    if self.loop_xy then
+        tx, ty = self.loop_xy[1], self.loop_xy[2]
+    elseif self.loop_up then
+        tx, ty = hx + 2, hy - 28
+    elseif self.heart and self.heart.visible then
+        tx, ty = self.heart.x, self.heart.y
+    end
+    if not tx then return end
     love.graphics.setLineStyle("rough")
     love.graphics.setLineWidth(1)
     Draw.setColor(0.2, 0.75, 0.2, 1)
-    love.graphics.line(hx, hy, self.heart.x, self.heart.y)
+    love.graphics.line(hx, hy, tx, ty)
+    if self.loop_xy or self.loop_up then
+        love.graphics.setLineWidth(2)
+        Draw.setColor(0.75, 0.75, 0.75, 1)
+        love.graphics.circle("line", tx, ty - 4, 5)
+    end
+    love.graphics.setLineWidth(1)
     Draw.setColor(1, 1, 1, 1)
 end
 
@@ -115,35 +159,50 @@ function Finale:runScript(wait)
     battle:addChild(rope)
 
     ------------------------------------------------------------------ 1. the throw
+    -- (109.4) he throws the lasso: the loop flies across to Kris
+    pete:setAnimation("flasso_throw")
+    self.hand = "throw"
     Assets.playSound("whip_throw_only")
+    heart.visible = false
+    self.loop_xy = nil
     self.rope = true
-    waitUntil(109.8)
-    self.timer:tween(0.15, self.cover, { alpha = 0.85 })
-    waitUntil(110.15)
-    -- (110.2) the party is gone and the SOUL is yanked over to him
-    for _, b in ipairs(battle.party) do b.alpha = 0 end
-    heart:slideTo(pete.x - 60, pete.y - 40, 0.2, "in-quad")
-    waitUntil(110.15)
-    -- whirled around him and up over his head
-    local ang = math.pi
-    local spin_t = 0
-    while self.clock < at(110.4) do
-        spin_t = spin_t + DT
-        ang = ang + 14 * DT
-        heart:setPosition(pete.x - 10 + math.cos(ang) * 60, pete.y - 60 + math.sin(ang) * 30)
+    local kx, ky = heart.x, heart.y
+    local hx0, hy0 = self:handPos()
+    local lt0 = self.clock
+    while self.clock < at(109.70) do
+        local k = math.min(1, (self.clock - lt0) / (at(109.67) - lt0))
+        k = 1 - (1 - k) ^ 1.5
+        self.loop_xy = { hx0 + (kx - hx0) * k, hy0 + (ky - hy0) * k - math.sin(k * math.pi) * 18 }
         wait()
     end
-    heart:slideTo(pete.x - 10, pete.y - 150, 0.3, "out-quad")
-    -- (110.85-111.45) the view follows the SOUL up: Pete, the background and the HP row slide
-    -- down out of the picture
-    waitUntil(110.85)
+    -- (109.70) caught! the screen flashes grey and goes dark; Kris's SOUL is on the end of it
+    self.loop_xy = nil
+    heart.visible = true
+    self.timer:tween(0.17, self.cover, { alpha = 0.85 })
+    waitUntil(109.85)
+    for _, b in ipairs(battle.party) do b.alpha = 0 end
+    -- ...(110.4) and holds the lasso up over his head; the SOUL swings up past him and out the top
+    local path = { { 109.77, kx, ky } }
+    for _, pnt in ipairs(HEART_PATH) do table.insert(path, pnt) end
+    self.heart_path = path
+    -- (109.9-110.33) he spins round like a twister, yanking the SOUL across and under him...
+    waitUntil(109.9)
+    pete:setAnimation("dark_flasso_spin")
+    self.hand = "spin"
+    waitUntil(110.38)
+    pete:setAnimation("dark_flasso_hold")
+    self.hand = "hold"
+    waitUntil(110.93)
+    -- (110.93-111.55) the view follows it up: Pete, the background and the HP row slide down out
+    -- of the picture (the loop is left dangling over his hand)
+    self.loop_up = true
     local pan = { y = 0 }
     local movers = { pete, battle.background, battle.battle_ui }
     local base = {}
     for i, o in ipairs(movers) do if o then base[i] = o.y end end
-    self.timer:tween(0.6, pan, { y = 230 }, "in-quad")
+    self.timer:tween(0.62, pan, { y = 380 }, "linear")
     self.panning = true
-    self.timer:during(0.6, function()
+    self.timer:during(0.62, function()
         if not self.panning then return end
         for i, o in ipairs(movers) do if o and base[i] then o.y = base[i] + pan.y end end
     end)
@@ -152,20 +211,21 @@ function Finale:runScript(wait)
         for i, o in ipairs(movers) do if o and base[i] then o.y = base[i] end end
         self.pan_restore = nil
     end
-    waitUntil(111.1)
-    -- flung up off the screen; everything drops away
-    self.rope = nil
     Assets.playSound("whip_crack_only")
-    heart:slideTo(heart.x, -40, 0.3, "in-quad")
-    self.cover.layer = BATTLE_LAYERS["above_ui"] - 1
-    self.timer:tween(0.3, self.cover, { alpha = 1 })
+    -- the background goes black behind him (he stays visible as he slides away)
+    self.timer:tween(0.35, self.cover, { alpha = 1 })
     battle.tension_bar.visible = false
-    waitUntil(111.5)
+    waitUntil(111.0)
+    self.heart_path = nil
+    heart:setPosition(heart.x, -40)
+    -- (111.33-112.17) the SOUL comes falling back down into the middle
+    waitUntil(111.3)
+    self.heart_path = HEART_FALL
+    waitUntil(111.55)
+    self.rope = nil
     pete.visible = false
-    heart:setPosition(CX, -20)
-    heart:slideTo(CX, 114, 0.13, "linear")
+    self.cover.layer = BATTLE_LAYERS["above_ui"] - 1
     waitUntil(111.75)
-    heart:slideTo(CX, 240, 0.75, "out-quad")
     -- (111.77-112.17) the screen fades up from grey to white, then (112.10-113.03) black ink
     -- spreads down from the top until it's all black again: the ink frames are traced from the
     -- recording (finale/ink_1..24, 640x480)
@@ -267,93 +327,214 @@ function Finale:runScript(wait)
     self.timer:tween(0.9, battle.soul, { lock_y = 408 }, "out-quad")
 
     waitUntil(148.25)
-    head.guns = 4
+    self.timer:tween(0.15, head, { aim = 1 }, "out-quad")
     self:showDraw()
-    waitUntil(148.7)
-    -- cycles of letters and cartridge rain until he's been hit three times
+    waitUntil(148.75)
+    -- The fight with the head, as in the recording (148.75-166.25), repeating until he's been hit
+    -- three times:
+    --   letters pour out of his mouth (FRIEND INSIDE ME) and rain down round the SOUL;
+    --   five sticks of dynamite fly out of his head and tumble down onto the SOUL's row (the green
+    --   ones just bounce off you); green goo splats onto his face, slides off and drips down:
+    --   catch it on the SOUL and it's flung back into his face. SLAM! / POW! / KA-BLAM!
+    --   After each hit he spits shells up out of his head and it all starts again.
     local cycle = 0
+    local letters_at = self.clock
+    head:play("letters")
+    self:letterFountain()
     while self.hits < 3 do
         cycle = cycle + 1
-        head:play("letters")
-        self:spellOut()
-        wait(1.0)
-        self:spellOut(1.0)
-        wait(1.1)
+        -- the dynamite (150.5 / 157.2 / 163.0)
+        while self.clock < letters_at + (cycle == 1 and 1.75 or 1.9) do wait() end
         head:play("shots")
-        local before = self.hits
-        self:cartridges(true)
-        wait(1.0)
-        self:cartridges(cycle >= 3)
-        wait(1.1)
+        self:throwDynamite(cycle)
+        -- (151.0) while they tumble, more letters spill out of his mouth sideways
+        wait(0.5)
         head:play("letters")
-        self:spellOut()
-        local t = 0
-        while t < 1.1 and self.hits == before do t = t + DT; wait() end
+        self:letterSpread()
+        wait(Registry.getBullet("pete_dynamite").LAND_TIME - 0.5 + 0.18)
+        -- the goo on his face (152.25 / 158.9 / 164.75)
+        local before = self.hits
+        self.slime_result = nil
+        self:spawnSlime(cycle)
+        -- the letters start again while it slides off his face (152.85)
+        wait(0.6)
+        if self.slime_result == nil then
+            head:play("letters")
+            letters_at = self.clock
+            self:letterFountain()
+        end
+        while self.slime_result == nil do wait() end
         if self.hits > before then
-            wait(0.5)
-            head:play("turn")
-            if self.hits < 3 then self:showDraw() end
-            wait(0.3)
+            -- (153.67-154.3) SLAM!: everything on screen fades, his head reels and dims
+            wait(0.6)
+            if self.hits >= 3 then break end
+            head:play("shots")
+            self:shellFountain()
+            wait(0.45)
+            head:play("letters")
+            letters_at = self.clock
+            self:letterFountain()
         end
     end
 
-    ------------------------------------------------------------------ 4. VB, white flash, back
-    wait(0.5)
+    ------------------------------------------------------------------ 4. the bullet, white flash, back
+    -- (166.5-169.5) his head goes dark and still; the revolvers fade away
     head:play("dark")
-    self.timer:tween(2.5, head, { darken = 0.6 })
-    wait(3.3)
-    head.vb_y = SCREEN_HEIGHT + 170
+    self.timer:tween(0.8, head, { darken = 0.45 })
+    wait(0.4)
+    self.timer:tween(0.3, head, { gun_alpha = 0 })
+    wait(2.5)
+    -- (169.75-172.6) a giant bandaged bullet comes down from the top, tip first, over his head
+    head.bullet_y = -20
     Assets.playSound("sparkle_glock")
-    self.timer:tween(2.4, head, { vb_y = 250 }, "out-quad")
-    wait(2.9)
-    head.white = 1
+    self.timer:tween(2.85, head, { bullet_y = 382 }, "linear")
+    wait(2.95)
+    -- (172.75) it splats into a white blob that fills the screen
+    head.bullet_splat = 0
     Assets.playSound("bell")
-    wait(1.6)
+    self.timer:tween(0.25, head, { bullet_splat = 1 }, "in-quad")
+    wait(0.25)
+    head.white = 1
+    -- all white now (the SOUL too) until the battle comes back (173.0-175.0)
+    if battle.soul then battle.soul.visible = false end
+    wait(2.0)
     self:setFinished()
+end
+
+--- FRIEND INSIDE ME: the letters pop out of his mouth one after another (0.1 s apart), fly up
+--- over his head and fall down either side (r4 148.75-150.6).
+local LETTERS = {
+    -- letter, sideways speed, upward speed (px/s)
+    { "F", 80, -460 }, { "R", 130, -540 }, { "I1", -130, -560 }, { "E1", -150, -520 },
+    { "N1", 60, -580 }, { "D1", -100, -500 }, { "I2", 110, -520 }, { "N2", 70, -560 },
+    { "S", -90, -540 }, { "I3", 120, -500 }, { "D2", -70, -560 }, { "E2", -160, -520 },
+    { "M", 90, -540 }, { "E3", -120, -560 },
+}
+function Finale:letterFountain()
+    local gen = self.gen
+    for i, l in ipairs(LETTERS) do
+        self.timer:after((i - 1) * 0.1, function()
+            if self.gen ~= gen or self.hits >= 3 or not self.head then return end
+            local b = self:spawnBullet("pete_spell", 325, 205, "finale/letters/" .. l[1], l[2], l[3], 900)
+            b.destroy_on_hit = false
+        end)
+    end
+end
+
+--- The letters again, but spilling out sideways from his mouth a few at a time and sinking
+--- (r4 151.0-152.3: F R I, then E N D, then I N S I D E, then M E).
+local SPREAD = {
+    -- delay, { letter, sideways speed }..., upward speed, gravity
+    { 0.0, { { "F", -300 }, { "R", 250 }, { "I1", -85 } }, -250, 1150 },
+    { 0.5, { { "E1", 250 }, { "N1", 110 }, { "D1", -230 } }, -170, 1100 },
+    { 0.85, { { "I2", -270 }, { "N2", 150 }, { "S", 40 }, { "I3", -110 }, { "D2", 90 }, { "E2", 230 } }, -120, 700 },
+    { 1.25, { { "M", -180 }, { "E3", 180 } }, -200, 1000 },
+}
+function Finale:letterSpread()
+    local gen = self.gen
+    for _, g in ipairs(SPREAD) do
+        for j, l in ipairs(g[2]) do
+            self.timer:after(g[1] + (j - 1) * 0.03, function()
+                if self.gen ~= gen or self.hits >= 3 or not self.head then return end
+                local b = self:spawnBullet("pete_spell", 300 + MathUtils.random(-6, 6), 215, "finale/letters/" .. l[1], l[2], g[3], g[4])
+                b.destroy_on_hit = false
+            end)
+        end
+    end
+end
+
+--- After a hit, little shells shoot up out of the top of his head and rain down (154.25-156).
+function Finale:shellFountain()
+    local gen = self.gen
+    for i = 1, 16 do
+        self.timer:after((i - 1) * 0.11, function()
+            if self.gen ~= gen or self.hits >= 3 or not self.head then return end
+            local side = (i % 2 == 0) and 1 or -1
+            local vx = side * MathUtils.random(30, 190)
+            local b = self:spawnBullet("pete_spell", 320 + MathUtils.random(-8, 8), 70, "bullets/small_shot", vx, MathUtils.random(-430, -300), 900, MathUtils.random(-7, 7))
+            b:setScale(1.5)
+            b.damage = 14
+            b.destroy_on_hit = false
+        end)
+    end
+    Assets.playSound("bigcut", 0.5)
+end
+
+-- which of the five sticks are green, per round (r4: the 3rd; then the 1st and 4th; then 2nd and 5th)
+local GREEN_STICKS = { { [3] = true }, { [1] = true, [4] = true }, { [2] = true, [5] = true } }
+function Finale:throwDynamite(cycle)
+    local greens = GREEN_STICKS[((cycle - 1) % #GREEN_STICKS) + 1]
+    for slot = 1, 5 do
+        local b = self:spawnBullet("pete_dynamite", slot, greens[slot] or false)
+        b.destroy_on_hit = false
+    end
+    Assets.playSound("bigcut", 0.6)
+end
+
+-- the goo slides off his face: straight down the middle, then off to the right, then the left
+local SLIME_SIDES = { { 306, 0 }, { 412, 230 }, { 228, -230 } }
+function Finale:spawnSlime(cycle)
+    local side = SLIME_SIDES[cycle] or SLIME_SIDES[MathUtils.randomInt(1, #SLIME_SIDES + 1)]
+    self:spawnBullet("pete_slime", 300, 232, side[1], side[2], self)
+    Assets.playSound("bump", 0.7)
+end
+
+--- The goo was caught and flung back into his face (hit = true), or it fell away.
+function Finale:slimeDone(hit)
+    if hit then self:headHit() end
+    self.slime_result = hit
 end
 
 function Finale:update()
     self.clock = (self.clock or 0) + DT
+    -- no box in the recording here: hide Kristal's spinning box-appears effect
+    if self.clock < 0.8 then
+        for _, c in ipairs(Game.battle.children) do
+            if isClass(c) and c:includes(ArenaSprite) then c.visible = false end
+        end
+    end
+    -- the SOUL on the end of the lasso
+    local path = self.heart_path
+    if path and self.heart then
+        local rec = T0 + self.clock
+        local x, y = path[#path][2], path[#path][3]
+        if rec <= path[1][1] then
+            x, y = path[1][2], path[1][3]
+        else
+            for i = 1, #path - 1 do
+                local a, b = path[i], path[i + 1]
+                if rec <= b[1] then
+                    local k = (rec - a[1]) / (b[1] - a[1])
+                    x, y = a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
+                    break
+                end
+            end
+        end
+        self.heart:setPosition(x, y)
+    end
     super.update(self)
 end
 
 --- "DRAW!" pops up in yellow above the SOUL.
 function Finale:showDraw()
     local soul = Game.battle.soul
-    Game.battle:addChild(PopText("DRAW!", soul.x - 22, 360, { 1, 0.9, 0.2 }, 14, 0.5))
+    Game.battle:addChild(PopText("DRAW!", soul.x - 27, 444, { 1, 0.95, 0.2 }, 18, 0.5))
 end
 
---- FRIEND INSIDE ME, spiralling out of the head.
-function Finale:spellOut(offset)
-    local word = { "F", "R", "I1", "E1", "N1", "D1", "I2", "N2", "S", "I3", "D2", "E2", "M", "E3" }
-    local hx, hy = self.head:getCenter()
-    for i, l in ipairs(word) do
-        local a = (i - 1) / #word * math.pi * 2 + (offset or 0)
-        self:spawnBullet("pete_spell", hx, hy - 40, l, a, (offset and -3 or 3))
-    end
-end
-
---- Five cartridges shoot up out of the head and rain back down around the SOUL; one may be green.
-function Finale:cartridges(with_green)
-    local hx, hy = self.head:getCenter()
-    local sx = Game.battle.soul.x
-    local slots = { -170, -85, 0, 85, 170 }
-    local green_slot = with_green and MathUtils.randomInt(1, 6) or -1
-    for i, off in ipairs(slots) do
-        local dir = -math.pi / 2 + (i - 3) * 0.35
-        local drop = MathUtils.clamp(sx + off, 70, 570)
-        local b = self:spawnBullet("pete_rain", hx, hy - 60, dir, drop, i == green_slot)
-        b.wave = self
-    end
-    Assets.playSound("bigcut", 0.6)
-end
-
---- A green cartridge bounced back into his face.
-function Finale:headHit(bullet)
+--- The goo hit him in the face: SLAM! / POW! / KA-BLAM!. Whatever's flying fades away.
+function Finale:headHit()
     self.hits = self.hits + 1
+    self.gen = (self.gen or 0) + 1
     self.head:hit(self.hits)
     Assets.playSound("damage")
+    Assets.playSound("bigcut", 0.8)
     Game.battle:shakeCamera(4)
+    for _, b in ipairs(self.bullets) do
+        if b.parent and not b:isRemoved() and not b.is_slime then
+            b.collidable = false
+            b:fadeOutAndRemove(0.3)
+        end
+    end
     local enemy = Game.battle.encounter.pete
     if enemy then enemy:addMercy(5) end
 end
@@ -368,8 +549,9 @@ function Finale:onEnd()
     for _, b in ipairs(battle.party) do b.alpha = 1 end
     if battle.tension_bar then battle.tension_bar.visible = true end
     if self.arena then
-        self.arena.visible = true
-        self.arena.scale_x, self.arena.scale_y = 1, 1
+        -- no box in the recording here either: no spinning box-goes-away effect
+        self.arena.visible = false
+        self.arena.onRemove = function() end
     end
     if self.pete then
         self.pete.visible = true

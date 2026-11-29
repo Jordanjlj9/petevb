@@ -7,6 +7,55 @@ function Mod:init()
         orig(bullet, ...)
         bullet.destroy_on_hit = false
     end)
+    Mod:hookSpeechBubbles()
+end
+
+-- Speech bubbles the way the fan game draws them: a white box with a black outline (so it shows
+-- on the white battle background) and a little tail, always the same size (134x88) whatever is
+-- said. Pete's tail points right at him; the party's point left at whoever's talking.
+local BUB_W, BUB_H, BUB_TAIL = 134, 88, 22
+function Mod:hookSpeechBubbles()
+    local function placeText(bubble)
+        bubble.text.x = (bubble.right and BUB_TAIL or 0) + 7
+        bubble.text.y = 7
+        bubble.text.line_offset = -2
+    end
+    -- drawn over the TP bar (the bundle's lines in the last scene overlap it, like the video)
+    Utils.hook(SpeechBubble, "init", function(orig, bubble, ...)
+        orig(bubble, ...)
+        if Game.battle and BATTLE_LAYERS then bubble.layer = BATTLE_LAYERS["above_ui"] end
+    end)
+    Utils.hook(SpeechBubble, "setStyle", function(orig, bubble, style)
+        orig(bubble, style)
+        placeText(bubble)
+    end)
+    Utils.hook(SpeechBubble, "setRight", function(orig, bubble, right)
+        orig(bubble, right)
+        placeText(bubble)
+    end)
+    Utils.hook(SpeechBubble, "updateSize", function(orig, bubble)
+        bubble.width, bubble.height = BUB_W + BUB_TAIL, BUB_H
+    end)
+    Utils.hook(SpeechBubble, "draw", function(orig, bubble)
+        local r = bubble.right
+        local bx = r and BUB_TAIL or 0
+        local edge = r and (bx + 1) or (BUB_W - 1)       -- where the tail leaves the box
+        local inside = r and (bx + 5) or (BUB_W - 5)
+        local tip = r and 0 or (BUB_W + BUB_TAIL)
+        love.graphics.setLineStyle("rough")
+        love.graphics.setLineWidth(2)
+        Draw.setColor(1, 1, 1, 1)
+        love.graphics.rectangle("fill", bx, 0, BUB_W, BUB_H, 7, 7)
+        Draw.setColor(0, 0, 0, 1)
+        love.graphics.rectangle("line", bx + 1, 1, BUB_W - 2, BUB_H - 2, 7, 7)
+        Draw.setColor(1, 1, 1, 1)
+        love.graphics.polygon("fill", { inside, 41, tip, 53, tip, 55, inside, 60 })
+        Draw.setColor(0, 0, 0, 1)
+        love.graphics.line(edge, 41, tip, 52, tip, 56, edge, 60)
+        love.graphics.setLineWidth(1)
+        Draw.setColor(1, 1, 1, 1)
+        Object.draw(bubble)
+    end)
 end
 
 --- Shared by the shield attacks: a shot that starts light blue at the screen edge in direction
