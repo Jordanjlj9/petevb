@@ -23,7 +23,7 @@ function Mod:hookSpeechBubbles()
     -- drawn over the TP bar (the bundle's lines in the last scene overlap it, like the video)
     Utils.hook(SpeechBubble, "init", function(orig, bubble, ...)
         orig(bubble, ...)
-        if Game.battle and BATTLE_LAYERS then bubble.layer = BATTLE_LAYERS["above_ui"] end
+        if Game.battle and BATTLE_LAYERS then bubble.layer = BATTLE_LAYERS["above_tension_bar"] end
     end)
     Utils.hook(SpeechBubble, "setStyle", function(orig, bubble, style)
         orig(bubble, style)
