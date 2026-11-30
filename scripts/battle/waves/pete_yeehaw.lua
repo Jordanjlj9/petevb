@@ -100,19 +100,41 @@ function YeeHaw:onArenaEnter()
         head:slideTo(self.anchor_x, self.anchor_y, 0.25, "in-quad")
         for f = 23, 27 do head:setFrame(f); wait(0.05) end
         head.visible = false
-        wait(0.1)
-        -- (34.3) Pete turns back round
-        pete:setAnimation("dark_vbin")
-        wait(0.9)
+        -- (34.27) the head snaps back in and yanks him over to the right edge of the screen (a
+        -- white streak where the string whips back); he staggers there, then stomps back and
+        -- crouches on his spot again (35.07)
+        wait(0.03)
+        local hx = pete.x
+        self.pete_home_x = hx
+        pete:setAnimation("dark_recoil")
+        pete.x = hx + 155
+        self:whipStreak(hx + 100, pete.y - 196)
+        wait(0.44)
+        pete:setAnimation("dark_recoilwalk")
+        pete:slideTo(hx + 50, pete.y, 0.3)
+        wait(0.33)
+        pete:setPosition(hx, pete.y)
+        pete:setAnimation("dark")
+        wait(0.06)
         self:setFinished()
     end)
 
+    -- When the attack comes round again: the head swoops high where it swooped low, the E's come
+    -- thicker (in pairs, every other time), there are more Y's and an extra HAW! in the middle.
+    self.round = PeteRound()
+    self.flip = self.round % 2 == 1
+    local ys, haws = YS, HAWS
+    if self.round > 0 then
+        ys = TableUtils.copy(YS)
+        for _, t in ipairs({ 21.9, 25.4, 29.7, 31.0 }) do table.insert(ys, t) end
+        haws = { 20.6, 23.7, 26.5, 33.0 }
+    end
     -- Y's
-    for _, t in ipairs(YS) do
+    for _, t in ipairs(ys) do
         self.timer:after(at(t), function() self:shout("letter_y", 6.5) end)
     end
     -- HAW's
-    for _, t in ipairs(HAWS) do
+    for _, t in ipairs(haws) do
         self.timer:after(at(t), function() self:haw() end)
     end
     return true
@@ -126,15 +148,20 @@ end
 
 function YeeHaw:rawPathAt(t)
     local rec = t + T0
-    if rec <= PATH[1][1] then return PATH[1][2], PATH[1][3] end
+    -- (repeat visits: upside down, between the first and the last few points)
+    local function py(j)
+        if self.flip and j > 1 and j < #PATH - 2 then return 293 - PATH[j][3] end
+        return PATH[j][3]
+    end
+    if rec <= PATH[1][1] then return PATH[1][2], py(1) end
     for i = 1, #PATH - 1 do
         local a, b = PATH[i], PATH[i + 1]
         if rec <= b[1] then
             local k = (rec - a[1]) / (b[1] - a[1])
-            return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
+            return a[2] + (b[2] - a[2]) * k, py(i) + (py(i + 1) - py(i)) * k
         end
     end
-    return PATH[#PATH][2], PATH[#PATH][3]
+    return PATH[#PATH][2], py(#PATH)
 end
 
 function YeeHaw:shout(tex, speed)
@@ -215,17 +242,37 @@ function YeeHaw:update()
         self.e_t = (self.e_t or 0) + DT
         if self.e_t >= (self.e_gap or 0.33) and not (self.mouth and self.mouth > 0) then
             self.e_t = 0
-            self.e_gap = MathUtils.random(0.26, 0.42)
-            self:shout("letter_e", 6.5)
-        end
-        -- Pete tugs on the tether when the head is high up
-        local pete = self.pete
-        if h.y < 60 then
-            if pete.sprite.anim ~= "dark_vbpull" then pete:setAnimation("dark_vbpull") end
-        elseif pete.sprite.anim == "dark_vbpull" then
-            pete:setAnimation("dark_vbhold")
+            if (self.round or 0) > 0 then
+                self.e_gap = MathUtils.random(0.2, 0.32)
+                local e = self:shout("letter_e", 7)
+                -- every other visit they come in pairs, one above the other
+                if self.round % 2 == 0 and e then
+                    local e2 = self:shout("letter_e", 7)
+                    if e2 then e2.y = e.y + (e.y > 170 and -46 or 46) end
+                end
+            else
+                self.e_gap = MathUtils.random(0.26, 0.42)
+                self:shout("letter_e", 6.5)
+            end
         end
     end
+end
+
+--- The string whipping back into his chest: a white streak, slanting down to the right, that
+--- fades in ~0.3 s (34.27-34.55).
+function YeeHaw:whipStreak(x, y)
+    local streak = Object(x, y)
+    streak.layer = BATTLE_LAYERS["above_bullets"]
+    streak.draw = function(o)
+        love.graphics.setLineStyle("rough")
+        love.graphics.setLineWidth(5)
+        Draw.setColor(1, 1, 1, o.alpha)
+        love.graphics.line(0, 0, 32, 54)
+        love.graphics.setLineWidth(1)
+        Draw.setColor(1, 1, 1, 1)
+    end
+    Game.battle:addChild(streak)
+    self.timer:tween(0.3, streak, { alpha = 0 }, "in-quad", function() streak:remove() end)
 end
 
 function YeeHaw:draw()
@@ -251,7 +298,10 @@ function YeeHaw:onEnd()
         Game.battle:addChild(ArenaSpin(cx, cy, 160, true))
     end
     local pete = Game.battle.encounter.pete
-    if pete then pete:setAnimation("idle") end
+    if pete then
+        if self.pete_home_x then pete.x = self.pete_home_x end
+        pete:setAnimation("idle")
+    end
 end
 
 return YeeHaw

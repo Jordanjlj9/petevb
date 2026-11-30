@@ -254,10 +254,13 @@ end
 
 function PeteVB:getNextWaves()
     local turn = Game.battle.turn_count
+    self.wave_round = 0
     if turn == 1 then return { "pete_lockandloaded" } end
     if turn == 2 then return { "pete_boot" } end
     if turn == 3 then return { "pete_holes" } end
-    local d = self:getDTurn()
+    local d, round = self:getDTurn()
+    -- the attacks switch their patterns up each time they come round (see PeteRound)
+    self.wave_round = round or 0
     if d and d.wave then return { d.wave } end
     -- Only reachable if the distract turns are skipped somehow: go straight to the finale
     return { "pete_finale" }
@@ -545,12 +548,23 @@ local DTURNS = {
 --- The distract-turn data for this turn, or nil before the cylinder plan. The six attack turns
 --- (YEE-HAW ... FIRE) come round in order; the last entry, the Grand Finale, is used once MERCY is
 --- about to reach 100. Also returns how many times the six have already come round.
+-- The order the six attack turns come round in: the recording's order the first time, then
+-- shuffled differently every time round so the fight doesn't just repeat itself.
+local DTURN_ORDERS = {
+    { 1, 2, 3, 4, 5, 6 },
+    { 3, 6, 1, 5, 2, 4 },
+    { 5, 1, 4, 2, 6, 3 },
+    { 2, 4, 6, 1, 3, 5 },
+}
+
 function PeteVB:getDTurn()
     if not self.cylinder_unlocked and Game.battle.turn_count < 4 then return nil end
     if self.finale_turn then return DTURNS[#DTURNS], 0 end
     local n = math.max(0, Game.battle.turn_count - 4)
     local cycle = #DTURNS - 1
-    return DTURNS[(n % cycle) + 1], math.floor(n / cycle)
+    local round = math.floor(n / cycle)
+    local order = DTURN_ORDERS[(round % #DTURN_ORDERS) + 1]
+    return DTURNS[order[(n % cycle) + 1]], round
 end
 
 --- Pete's line when nobody emptied his cylinder this turn.

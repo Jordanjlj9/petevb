@@ -84,12 +84,12 @@ function Fire:onArenaEnter()
     end)
 
     local first_right = true
-    for _, ev in ipairs(SCRIPT) do
+    for _, ev in ipairs(self:script()) do
         local at = ev[1] + SCRIPT_T0 - T0
         if ev[2] == "green" then at = 74.45 - T0 end
         self.timer:after(at, function()
             if ev[2] == "shot" then
-                PeteFireAt(self, CX, CY, ev[3], 16)
+                PeteFireAt(self, CX, CY, ev[3], ev[4] or 16)
                 if ev[3] == R and first_right then
                     first_right = false
                     self.timer:after(0.1, function() self:signBreak() end)
@@ -99,13 +99,40 @@ function Fire:onArenaEnter()
             elseif ev[2] == "orbit" then
                 self:spawnBullet("pete_orbit", CX, CY, ev[3], ev[4], ev[5], 150, 140)
             elseif ev[2] == "green" then
-                local g = self:spawnBullet("pete_bigshot", 680, CY)
+                local from = ev[3] or R
+                local g = self:spawnBullet("pete_bigshot", CX + math.cos(from) * 360, CY + math.sin(from) * 300)
                 g.physics.speed = 22
-                g.physics.direction = math.pi
+                g.physics.direction = from + math.pi
+                g.rotation = from
             end
         end)
     end
     return true
+end
+
+--- The shots for this visit. The first time it's the recording's; when the attack comes round
+--- again the volley turns a quarter (then a half, then three quarters) round the box, gets a
+--- little faster, picks up crossfire from the opposite side, and the big green shell comes in from
+--- a different side.
+function Fire:script()
+    local round = PeteRound()
+    if round == 0 then return SCRIPT end
+    local turn = ({ math.pi / 2, math.pi, -math.pi / 2 })[((round - 1) % 3) + 1]
+    local speed = math.min(20, 16 + round)
+    local out = {}
+    for i, ev in ipairs(SCRIPT) do
+        if ev[2] == "shot" then
+            table.insert(out, { ev[1], "shot", ev[3] + turn, speed })
+            -- every other shot gets an answer from straight across, a beat later
+            if i % 2 == 0 then table.insert(out, { ev[1] + 0.22, "shot", ev[3] + turn + math.pi, speed }) end
+        elseif ev[2] == "green" then
+            table.insert(out, { ev[1], "green", R + turn })
+        else
+            table.insert(out, ev)
+        end
+    end
+    table.sort(out, function(a, b) return a[1] < b[1] end)
+    return out
 end
 
 --- The six shells from his gun fly up and out of the top of the screen.

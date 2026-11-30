@@ -15,12 +15,34 @@ local COWBOY_X = 349 -- top-left of every cut-out (2x)
 local ROUNDS = {
     -- tops of the cut-outs (lowest one is drawn in front); seconds after the round starts that
     -- DRAW! drops; shots after DRAW!: {delay, cowboy, kind}
-    { tops = { 112 }, draw = 3.3, shots = { { 0.37, 1, "green" } } },
+    { tops = { 112 }, draw = 3.3, shots = { { 0.34, 1, "green" } } },
     { tops = { 47, 101, 155 }, draw = 3.43,
       shots = { { 0.33, 1, "white" }, { 0.43, 2, "white" }, { 0.53, 3, "white" }, { 0.63, 2, "green" } } },
     { tops = { -76, -22, 32, 86, 140, 194 }, draw = 3.4,
       shots = { { 0.2, 1, "white" }, { 0.3, 2, "white" }, { 0.4, 3, "white" }, { 0.5, 4, "white" },
                 { 0.6, 5, "white" }, { 0.7, 6, "white" }, { 0.8, 5, "green" } } },
+}
+
+-- When the attack comes round again: different towers, a different order of shots, a different
+-- cowboy holding the green shell, and DRAW! drops a little sooner (seconds earlier per round).
+local VARIANTS = {
+    {
+        { tops = { 101, 155 }, early = 0.35, shots = { { 0.25, 1, "white" }, { 0.45, 2, "green" } } },
+        { tops = { -7, 47, 101, 155 }, early = 0.2,
+          shots = { { 0.2, 4, "white" }, { 0.3, 3, "white" }, { 0.4, 2, "white" }, { 0.5, 1, "white" }, { 0.65, 1, "green" } } },
+        { tops = { -22, 32, 86, 140, 194 }, early = 0.45,
+          shots = { { 0.2, 1, "white" }, { 0.3, 3, "white" }, { 0.4, 5, "white" }, { 0.5, 2, "white" },
+                    { 0.6, 4, "white" }, { 0.75, 3, "green" } } },
+    },
+    {
+        -- the lone cowboy fakes you out with a white shot first
+        { tops = { 112 }, early = 0.5, shots = { { 0.22, 1, "white" }, { 0.6, 1, "green" } } },
+        { tops = { 47, 101, 155 }, early = 0.1,
+          shots = { { 0.2, 2, "white" }, { 0.3, 2, "white" }, { 0.4, 1, "white" }, { 0.5, 3, "white" }, { 0.62, 3, "green" } } },
+        { tops = { -76, -22, 32, 86, 140, 194 }, early = 0.3,
+          shots = { { 0.15, 6, "white" }, { 0.25, 5, "white" }, { 0.35, 4, "white" }, { 0.45, 3, "white" },
+                    { 0.55, 2, "white" }, { 0.65, 1, "white" }, { 0.8, 1, "green" } } },
+    },
 }
 
 function Draw_:init()
@@ -67,6 +89,7 @@ function Draw_:onArenaEnter()
     -- the music cuts out with the screen (174.55); each round opens on a showdown sting
     battle.encounter:stopMusic()
     self.cowboys = {}
+    self.bits = {}
     self.sign = nil
     self.clock = 0
     -- the party is already gone when the screen comes back from black
@@ -75,10 +98,13 @@ function Draw_:onArenaEnter()
         if c.party_fade then c.party_fade = 0 end
     end
 
+    local rounds = ROUNDS
+    local visit = PeteRound()
+    if visit > 0 then rounds = VARIANTS[((visit - 1) % #VARIANTS) + 1] end
     self.timer:script(function(wait)
         local function untilT(r) while self.clock < r - T0 do wait() end end
-        for r, round in ipairs(ROUNDS) do
-            local times = ROUND_AT[r]
+        for r, round in ipairs(rounds) do
+            local times = { ROUND_AT[r][1], ROUND_AT[r][2] - (round.early or 0), ROUND_AT[r][3] }
             -- the showdown sting (cut from the recording: 174.8, 181.0, 187.45)
             untilT(times[1] - 0.27)
             Assets.playSound("petevb_showdown")
@@ -88,9 +114,19 @@ function Draw_:onArenaEnter()
             self.pete:setAnimation("dark_ready")
             untilT(times[2])
             self:dropSign()
-            for _, c in ipairs(self.cowboys) do c.state = "aim" end
-            -- (DRAW! + 0.3) he draws and aims, as fast as the cut-outs
-            self.timer:after(0.3, function() self.pete:setAnimation("dark_aim") end)
+            -- (DRAW! + 0.13) Pete drops into his crouch, gun out, and aims (dark_draw 4-6, r3 178.53-178.63);
+            -- the cut-outs hold still until DRAW! + 0.2, then raise their guns together
+            self.timer:after(0.13, function() self.pete:setAnimation("dark_draw") end)
+            local first = math.huge
+            for _, sh in ipairs(round.shots) do first = math.min(first, sh[1]) end
+            self.timer:after(math.min(0.22, first - 0.1), function()
+                for _, c in ipairs(self.cowboys) do
+                    if c.state == "idle" then
+                        c.state = "aim"
+                        c:setAnimation({ "bullets/clone", 1 / 15, false, frames = { 10, 11 } })
+                    end
+                end
+            end)
             -- the volley; the green shell gets another try if it was dodged (while there's time)
             self.knocked = false
             local t = 0
@@ -118,23 +154,30 @@ function Draw_:onArenaEnter()
                 self:clearRound()
             end
         end
-        -- STRIKE (193.9); he fires one last shot (194.8), puts the gun up, the battle theme
-        -- comes back (194.9, from 68.8 s) and the sign goes back up
-        untilT(193.9)
-        if self.sign then self.sign:setSprite("battle/sign_strike") self.sign:play(0.1, true) end
+        -- STRIKE (r3 193.78-196.1, 30 fps): the sign flips over to "STRIKE" while he holds his
+        -- aim; at 194.83 he fires one shot up at it and swings the gun up (dark_shoot 4-9), the
+        -- battle theme comes back (194.9, from 68.8 s); the shot hits the sign at 195.0 ("break2"),
+        -- it flips back to DRAW! and is blown off the top while the chain links rain down; at 195.4
+        -- he's crouched on his usual spot again
+        untilT(193.75)
+        if self.sign then self.sign:setSprite("battle/sign_flip") end
         Assets.playSound("impact")
-        self.pete:setAnimation("dark_aim")
+        untilT(193.85)
+        if self.sign then self.sign:setSprite("battle/sign_strike") self.sign:play(0.1, true) end
         untilT(194.8)
-        self:muzzleFlash()
+        self.pete:setAnimation("dark_shootup")
         Assets.playSound("bigcut", 0.8)
+        self:shootSign()
         untilT(194.9)
         Game.battle.encounter:resumeBattleMusic(68.8)
-        -- back on his usual spot with the gun up
+        -- (195.13-195.35) he slides back over to his spot with the gun still up...
+        untilT(195.13)
+        if self.pete_home then self.pete:slideTo(self.pete_home[1], self.pete_home[2], 0.25) end
+        -- ...and crouches (195.4)
+        untilT(195.4)
         if self.pete_home then self.pete:setPosition(self.pete_home[1], self.pete_home[2]) end
-        self.pete:setAnimation("dark_gunup")
-        untilT(195.2)
-        if self.sign then self.sign:slideTo(self.sign.x, -110, 0.15, "in-quad") end
-        untilT(196.3)
+        self.pete:setAnimation("dark")
+        untilT(196.1)
         self:setFinished()
     end)
     return true
@@ -146,7 +189,7 @@ function Draw_:lineUp(tops)
     for i, y in ipairs(tops) do
         local c = Sprite("bullets/clone_1", COWBOY_X, y)
         c:setScale(2)
-        c:setAnimation({ "bullets/clone", 1 / 10, true, frames = { 1, 2, 3, 4, 5, 6, 7, 8, 9 } })
+        -- they stand still (frame 1) until they draw
         c.layer = BATTLE_LAYERS["below_bullets"] + i * 0.01
         c.state = "idle"
         Game.battle:addChild(c)
@@ -179,13 +222,14 @@ function Draw_:fire(c, kind)
     local soul = Game.battle.soul
     local dir = MathUtils.angle(mx, my, soul.x, soul.y)
     if kind == "green" then
-        c:setAnimation({ "bullets/clone", 1 / 20, false, frames = { 17, 18, 19, 20, 21 } })
+        -- fire, then the gun kicks up and back (r3 178.8-179.2: ~0.1 s a frame)
+        c:setAnimation({ "bullets/clone", 1 / 10, false, frames = { 17, 18, 19, 20, 21 } })
         local shell = self:spawnBullet("pete_drawshell", mx - 30, my, dir, 12)
         shell.wave = self
         self.shell = shell
         Assets.playSound("bigcut")
     else
-        c:setAnimation({ "bullets/clone", 1 / 20, false, frames = { 12, 13, 14, 15, 16 } })
+        c:setAnimation({ "bullets/clone", 1 / 12, false, frames = { 12, 13, 14, 15, 16 } })
         local b = self:spawnBullet("pete_shot", mx - 10, my, dir, 10, "white")
         b.destroy_on_hit = false
         Assets.playSound("bigcut", 0.5)
@@ -209,6 +253,16 @@ end
 function Draw_:update()
     super.update(self)
     self.clock = (self.clock or 0) + DT
+    for _, c in ipairs(self.cowboys or {}) do
+        if c.falling and c.physics.speed_y > 0 then c.physics.gravity = 2.8 end
+    end
+    -- his last shot reaches the STRIKE sign
+    local shot = self.sign_shot
+    if shot and not shot:isRemoved() and self.sign and shot.y <= self.sign.y + 92 then
+        shot:remove()
+        self.sign_shot = nil
+        self:breakSign()
+    end
     -- the bounced shell reaches the cut-outs: they all go flying
     local s = self.shell
     if s and not s:isRemoved() and s.reflected and not self.knocked and s.x >= 400 then
@@ -219,32 +273,76 @@ function Draw_:update()
         for i, c in ipairs(self.cowboys) do
             c.state = "knocked"
             c:setAnimation({ "bullets/clone", 0.08, true, frames = { 22, 23 } })
+            -- they all flip up and come back down off the bottom right, tumbling (r3 179.5-180.4,
+            -- 185.9-186.6, 192.6-193.4): up ~70 px, a short hang, then a fast drop
+            -- (r3 30 fps: the lone one's top goes 135 -> 28 in 0.4 s, then falls 145 px in 0.35 s)
+            -- (the towers scatter faster: up over the top right and off the right edge, all gone
+            -- within ~0.6 s, r3 185.9-186.5 and 192.6-193.3)
             if #self.cowboys == 1 then
-                -- the lone cut-out flips up over Pete and comes down off the bottom right
-                -- (recording 179.6-180.5)
-                c.physics.speed_x = 5
-                c.physics.speed_y = -16
-                c.physics.gravity = 1.4
+                c.physics.speed_x = 6.5
+                c.physics.speed_y = -18
             else
-                -- the towers fly up and off the top of the screen (186.0-186.6, 192.6-193.2)
-                c.physics.speed_x = 3 + i * 0.4
-                c.physics.speed_y = -14 - (#self.cowboys - i) * 0.8
-                c.physics.gravity = 0.15
+                c.physics.speed_x = 10 + (#self.cowboys - i) * 1.2
+                c.physics.speed_y = -13 - (#self.cowboys - i) * 0.9
             end
-            c.graphics.spin = 0.15
+            c.physics.gravity = 1.5
+            c.falling = true
+            c.graphics.spin = 0.04
         end
     end
 end
 
---- His last shot (194.8): a white streak out of the barrel.
-function Draw_:muzzleFlash()
+--- His last shot (194.83): a white bullet out of the barrel, up-left into the sign
+--- (r3 194.87 at 414,158; 194.93 at 361,114; on the sign's bottom-right corner at 195.0).
+function Draw_:shootSign()
     local pete = self.pete
-    local x, y = pete.x - 6, pete.y - 76
-    local streak = Rectangle(x - 40, y, 40, 3)
-    streak:setColor(1, 1, 1)
-    streak.layer = BATTLE_LAYERS["above_bullets"]
-    Game.battle:addChild(streak)
-    self.timer:tween(0.15, streak, { x = x - 120, alpha = 0 }, "linear", function() streak:remove() end)
+    -- the muzzle in dark_draw_6 / dark_shoot_4 is at pixel (14, 46)
+    local mx, my = pete.sprite:localToScreenPos(14, 46)
+    local tx, ty = 340, 92
+    if self.sign then tx, ty = self.sign.x + 70, self.sign.y + 92 end
+    local dir = MathUtils.angle(mx, my, tx, ty)
+    local b = Sprite("bullets/small_shot_side", mx, my)
+    b:setOrigin(0.5, 0.5)
+    b:setScale(2)
+    b.rotation = dir + math.pi
+    b.physics.direction = dir
+    b.physics.speed = MathUtils.dist(mx, my, tx, ty) / 5
+    b.layer = BATTLE_LAYERS["above_bullets"]
+    Game.battle:addChild(b)
+    self.sign_shot = b
+end
+
+--- The shot hits the sign: it spins back round to DRAW!, is knocked off the top of the screen
+--- (gone by 195.15) and bits of chain fall down past the box (195.07-195.35).
+function Draw_:breakSign()
+    local sign = self.sign
+    if not sign then return end
+    Assets.playSound("break2")
+    sign:setSprite("battle/sign_flip")
+    self.timer:after(0.04, function() if self.sign then self.sign:setSprite("battle/sign_draw") self.sign:play(0.1, true) end end)
+    sign:setOrigin(0.5, 1)
+    sign.x, sign.y = sign.x + sign.width, sign.y + sign.height * 2
+    sign.physics.speed_y = -26
+    sign.physics.speed_x = -2
+    sign.graphics.spin = -0.04
+    -- the bits of sign (sheet: the four little pieces next to STRIKE) rain down past the box
+    local cx, cy = sign.x, sign.y - 40
+    for i = 1, 6 do
+        local bit = Sprite("battle/sign_bit_" .. ((i - 1) % 4 + 1), cx - 40 + love.math.random(0, 80), cy - 60 + love.math.random(0, 80))
+        bit:setOrigin(0.5, 0.5)
+        bit:setScale(2)
+        bit.rotation = love.math.random() * math.pi * 2
+        bit.graphics.spin = (love.math.random() - 0.5) * 0.4
+        bit.physics.speed_x = love.math.random(-15, 15) / 10
+        bit.physics.speed_y = love.math.random(2, 6)
+        bit.physics.gravity = 1.3
+        bit.layer = BATTLE_LAYERS["above_bullets"]
+        Game.battle:addChild(bit)
+        table.insert(self.bits, bit)
+    end
+    self.timer:after(0.15, function()
+        if self.sign then self.sign:remove() self.sign = nil end
+    end)
 end
 
 function Draw_:setHatIcon(on)
@@ -265,6 +363,8 @@ function Draw_:onEnd()
     if self.black then self.black:remove() end
     for _, c in ipairs(self.cowboys or {}) do c:remove() end
     if self.sign then self.sign:remove() end
+    if self.sign_shot then self.sign_shot:remove() end
+    for _, b in ipairs(self.bits or {}) do b:remove() end
     local soul = Game.battle.soul
     if soul and soul.sprite then
         soul.sprite:setSprite("player/heart_dodge")

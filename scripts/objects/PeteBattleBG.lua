@@ -20,11 +20,14 @@ function PeteBattleBG:init()
     self.fading_out = false
     self.set = Assets.getTexture("backgrounds/pete_set")
     self.desert = Assets.getTexture("backgrounds/desert_set")
-    -- the cloudy sky behind the desert set (measured from the recordings): it holds still when the
-    -- desert first shows up and starts drifting left at 11.8 s, ~102 px/s at 1x, in choppy 6-px
-    -- steps (the animation's own frame rate, about 17 a second). It stops while the cylinder
-    -- spins and for good once the Grand Finale is over. The little flag on the rocks waves (frames
-    -- 5-11 at 12 fps).
+    -- the cloudy sky behind the desert set (measured from all four recordings at 30 fps): it holds
+    -- still when the desert first shows up and starts drifting left at 11.8 s, ~102 px/s at 1x, in
+    -- choppy 6-px steps (the animation's own frame rate, about 17.8 a second), one full loop every
+    -- ~4.83 s with a short hitch where it wraps round. It only runs while it's your turn: it stops
+    -- dead the moment the background goes dark for one of Pete's attack lines and stays put
+    -- through the whole attack (r2 27.17-37.43, 66.6-79.17, 94.2-107.27...), then carries on from
+    -- the same spot as the box spins away. It also stops while the cylinder is up, and for good
+    -- once the Grand Finale is over. The little flag on the rocks waves (frames 5-11 at 12 fps).
     self.sky = Assets.getTexture("backgrounds/sky")
     self.sky_x = 434
     self.sky_paused = false
@@ -42,6 +45,14 @@ end
 function PeteBattleBG:onAdd(parent)
     super.onAdd(self, parent)
     parent:addChild(self.reel)
+end
+
+--- Pete's attack turns (from his dark line to the end of the attack) hold the sky still.
+function PeteBattleBG:skyHeld()
+    local battle = Game.battle
+    if not battle then return false end
+    if battle.encounter and battle.encounter.dark_line then return true end
+    return battle.state == "DEFENDINGBEGIN" or battle.state == "DEFENDING"
 end
 
 function PeteBattleBG:isFading() return self.fading_out end
@@ -62,7 +73,7 @@ function PeteBattleBG:update()
     super.update(self)
     local before = self.t
     self.t = self.t + DT
-    if self.t >= SKY_START and not self.sky_paused and not self.sky_stopped then
+    if self.t >= SKY_START and not self.sky_paused and not self.sky_stopped and not self:skyHeld() then
         self.sky_x = (self.sky_x + 102.5 * DT) % self.sky:getWidth()
     end
     -- The "Bullseye!" target is always hit at the same moment (7.9 s), like the recording,

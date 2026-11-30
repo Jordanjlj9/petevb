@@ -39,7 +39,7 @@ from the recordings) against three screen recordings of the video.
   **"Ready. Aim. FIRE!"**
 - **THE GRAND FINALE** starts on the first enemy turn once his MERCY reaches 90% (MERCY can't go
   past 99% before it): he lassos Kris's SOUL (throw, twister spin, lasso held up), flings it up off
-  the screen, ink splats, the karaoke stage with cowboy Susie and Ralsei, then Pete's giant head:
+  the screen, ink splats, the spotlit stage with cowboy Susie and Ralsei, then Pete's giant head:
   FRIEND INSIDE ME pours out of his mouth and rains down, five sticks of dynamite fly out of his head
   and tumble down onto your row (green ones just bounce off you), green goo splats onto his face and
   drips off — **catch the goo** on the hat SOUL (left/right) to fling it back into his face.
@@ -84,9 +84,15 @@ Run Kristal with LÖVE 11.5 and pick **Pete n VB**, or: `love . --mod petevb --a
   (`won` on the cylinder's +%, `battleenter` when the dynamite flies) are taken from a public
   dump of DELTARUNE's sound files, matched against the recordings by cross-correlation.
 - The fight's own music and stings aren't published anywhere I could find, so they're cut cleanly
-  out of the recordings: the battle theme, the Grand Finale song, the showdown sting in the quick
-  draw, the chord under Pete's last line before the finale, the steam, the lasso, the drum roll
-  and shot of his last stand, the BANG! flag, and the ending song.
+  out of the recordings: the battle theme, the showdown sting in the quick draw, the chord under
+  Pete's last line before the finale, the steam, the lasso, the drum roll and shot of his last
+  stand, the BANG! flag, and the ending song.
+- The Grand Finale's stage plays the instrumental battle theme from the top (that's what's under
+  the recording there). The recording's vocal version and its sung captions are a cover of a
+  copyrighted song, so they aren't reproduced: the captions are Pete's own announcer lines
+  instead, and the head fight's reveal uses DELTARUNE's own sounds.
 - The battle theme cuts out where the recordings do: on the quick draw's black screen (it comes
-  back on his last shot), on Pete's rage stomp before the finale (the finale song takes over, then
-  the theme comes back for the head fight) and when he shouts ENOUGH!!
+  back on his last shot), on Pete's rage stomp before the finale (it restarts with the stage, cuts
+  out as the head looms in and comes back for the head fight) and when he shouts ENOUGH!!
+- The sky only drifts on your turn: it stops dead when the background darkens for Pete's attack
+  line and through the whole attack (and while the cylinder is up), like the recordings.

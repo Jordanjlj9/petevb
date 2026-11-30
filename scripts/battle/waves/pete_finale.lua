@@ -1,10 +1,10 @@
 -- Turn 10: THE GRAND FINALE (part 4, 109.45-175.0). One long attack in four parts:
 --  1. 109.5-113.6  Pete lassos Kris's SOUL, whirls it round and flings it up off the screen; it
 --                  falls back down through a grey flash, a white screen and black ink splats.
---  2. 113.6-143.4  The stage: spotlights, cowboy Susie and Ralsei, karaoke lyrics. Green hat SOUL
+--  2. 113.6-143.4  The stage: spotlights, cowboy Susie and Ralsei, Pete's announcer lines. Green hat SOUL
 --                  with the shield in the middle box; shots from every side (light blue -> red),
 --                  gold cartridges circling in, YEE-HAW, a big green shell or two.
---  3. 143.4-166.5  "IM STEALING YOUR... SOUL": the box folds away, Pete's giant head. The hat SOUL
+--  3. 143.4-166.5  "...SOUL": the box folds away, Pete's giant head. The hat SOUL
 --                  slides along the bottom. FRIEND INSIDE ME pours out of his mouth, dynamite
 --                  tumbles down from his head, green goo splats on his face and drips off: catch
 --                  it on the SOUL to fling it back at him. Three hits (SLAM! POW! KA-BLAM!).
@@ -258,11 +258,11 @@ function Finale:runScript(wait)
     flash:remove()
 
     ------------------------------------------------------------------ 2. the stage
-    -- (113.5) the finale's song starts with the stage (cut from the recording)
-    waitUntil(113.5)
+    -- (114.04) the battle theme starts again from the top with the stage (r4: the recording's
+    -- music here lines up with pete_battle.ogg from 0 s)
     local enc = battle.encounter
-    enc:playSong("pete_finale_song")
     waitUntil(113.6)
+    self.timer:after(math.max(0, at(114.04) - self.clock), function() enc:resumeBattleMusic(0) end)
     local stage = FinaleStage(113.6)
     battle:addChild(stage)
     self.stage = stage
@@ -314,6 +314,11 @@ function Finale:runScript(wait)
 
     ------------------------------------------------------------------ 3. the head
     waitUntil(143.25)
+    -- (143.4) the music cuts out as the box is swallowed up and the head looms in
+    self.timer:after(math.max(0, at(143.4) - self.clock), function()
+        enc:stopMusic()
+        Assets.playSound("ominous")
+    end)
     -- the box folds away into the head
     self.timer:tween(0.25, self.arena, { scale_x = 0, scale_y = 0 }, "in-quad")
     self.timer:tween(0.3, stage, { alpha = 0 })
@@ -330,7 +335,7 @@ function Finale:runScript(wait)
     battle.soul.lock_y = 303
     self.timer:tween(0.9, battle.soul, { lock_y = 408 }, "out-quad")
 
-    -- (148.2) the song's over: the battle theme comes back
+    -- (148.2) the battle theme comes back in, from where it left off before the finale
     waitUntil(148.2)
     enc:resumeBattleMusic()
     waitUntil(148.25)
@@ -526,6 +531,7 @@ end
 --- "DRAW!" pops up in yellow above the SOUL.
 function Finale:showDraw()
     local soul = Game.battle.soul
+    Assets.playSound("sparkle_glock")
     Game.battle:addChild(PopText("DRAW!", soul.x - 27, 444, { 1, 0.95, 0.2 }, 18, 0.5))
 end
 

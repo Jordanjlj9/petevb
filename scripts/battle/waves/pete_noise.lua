@@ -64,7 +64,7 @@ function Noise:onArenaEnter()
             self.timer:after(0.15, function() pete.visible = false end)
         end
     end)
-    for _, sw in ipairs(SWOOPS) do
+    for _, sw in ipairs(self:swoops()) do
         local first = sw[2]
         self.timer:after(at(first[1]), function()
             local b = self:spawnBullet("pete_cartridge", first[2], first[3], 0, 0, sw[1])
@@ -75,6 +75,28 @@ function Noise:onArenaEnter()
         end)
     end
     return true
+end
+
+--- The swoops for this visit: the recording's the first time; when the attack comes round again
+--- they're flipped left-right, then top-bottom (with the green and white ones swapped round),
+--- then both.
+function Noise:swoops()
+    local round = PeteRound()
+    if round == 0 then return SWOOPS end
+    local kind = ((round - 1) % 3) + 1
+    local fx, fy = kind ~= 2, kind ~= 1
+    local out = {}
+    for _, sw in ipairs(SWOOPS) do
+        local green = sw[1]
+        if kind == 2 then green = not green end
+        local c = { green }
+        for i = 2, #sw do
+            local p = sw[i]
+            c[i] = { p[1], fx and (2 * CX - p[2]) or p[2], fy and (2 * CY - p[3]) or p[3] }
+        end
+        table.insert(out, c)
+    end
+    return out
 end
 
 --- (136.9) the last cartridge goes off in the bottom-left corner: a big puff of smoke

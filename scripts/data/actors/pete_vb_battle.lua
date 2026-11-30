@@ -56,7 +56,7 @@ function actor:init()
         ["dark_crouch"] = { "dark_crouchgun", 1, false, frames = { 1 } },
         -- part 4, 199-216: the little BANG! flag, then he drops it and falls over
         ["dark_bang"]  = { "dark_bang", 1, false, frames = { 1 } },
-        ["dark_shootup"] = { "dark_shoot", 1 / 12, false, frames = { 4, 5, 6, 7, 8, 9 } },
+        ["dark_shootup"] = { "dark_shoot", 1 / 15, false, frames = { 4, 5, 6, 7, 8, 9 } },
         ["dark_drop"]  = { "dark_fall", 1 / 10, false, frames = { 1, 2, 3 } },
         ["dark_fall"]  = { "dark_fall", 1 / 10, false },
         -- his last stand (part 4, 191.5-216, sheet cells 348-393 = dark_end_1..46, frame-matched):
@@ -70,8 +70,8 @@ function actor:init()
         ["dark_end_drop"]  = { "dark_end", 1 / 10, false, frames = { 36, 37, 38, 39, 40, 41, 42 } },
         ["dark_end_fall"]  = { "dark_end", 1 / 10, false, frames = { 43, 44, 45, 46 } },
         -- quick draw (part 3, 175-195): ready stance, then the draw into the aim
-        ["dark_ready"] = { "dark_draw", 1, false, frames = { 4 } },
-        ["dark_draw"]  = { "dark_draw", 1 / 18, false, frames = { 2, 3, 4, 5, 6 } },
+        ["dark_ready"] = { "dark_draw", 1, false, frames = { 1 } },
+        ["dark_draw"]  = { "dark_draw", 1 / 20, false, frames = { 4, 5, 6 } },
         -- "A friend for a friend" (part 3, 15.6-35.1): hugs VB, throws the head out on its tether,
         -- turns round and stands holding it (sheet cells 264-286); turns back at the end
         ["dark_vbout"]  = { "dark_vb", 1 / 14, false, frames = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 } },
@@ -88,6 +88,10 @@ function actor:init()
         ["dark_tapdown"]  = { "dark_tap", 1 / 10, false, frames = { 3, 2, 1 } },
         ["dark_vbpull"] = { "dark_vb", 1, false, frames = { 21 } },
         ["dark_vbin"]   = { "dark_vb", 1 / 10, false, frames = { 15, 14, 13 }, next = "dark" },
+        -- the end of YEE-HAW! (part 3, 34.27-35.07, sheet cells 182-184 and 202): when the head
+        -- snaps back in he's yanked over to the right, staggers, then stomps back to his spot
+        ["dark_recoil"]     = { "dark_recoil", 1, false, frames = { 2 } },
+        ["dark_recoilwalk"] = { "dark_recoil", 1 / 15, true, frames = { 3, 4, 1 } },
         ["dark_gunup"] = { "dark_shoot", 1 / 12, false, frames = { 7, 8, 9 } },
         -- "Lock and loaded" (part 2, 29.2-29.6): aims, BLAM!!! (muzzle flash), recoil
         ["dark_aimshot"] = { "dark_shoot", 1, false, frames = { 2 } },
@@ -118,6 +122,7 @@ function actor:init()
         ["dark_draw"]  = { -45, -16 },
         ["dark_vb"]    = { -23, -5 },
         ["dark_tap"]   = { -9, -11 },
+        ["dark_recoil"] = { -19, -7 },
     }
 end
 

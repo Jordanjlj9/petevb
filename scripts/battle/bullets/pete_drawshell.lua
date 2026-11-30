@@ -6,7 +6,7 @@ local DrawShell, super = Class(Bullet)
 
 function DrawShell:init(x, y, dir, speed)
     super.init(self, x, y, "bullets/green_bullet_1")
-    self:setScale(2)
+    self:setScale(1.3)
     self:setOrigin(37 / 98, 26 / 51)
     self.collider = Hitbox(self, 9, 7, 57, 38)
     self.physics.direction = dir
@@ -27,6 +27,9 @@ function DrawShell:update()
         local d = MathUtils.clamp((self.start_x - self.x) / 140, 0, 1)
         self.bright = 0.35 + 0.65 * d
         self:setColor(self.bright, self.bright, self.bright)
+        -- and it grows as it comes (r3 178.9-179.15: ~86 px long -> ~130)
+        local g = MathUtils.clamp((self.start_x - self.x) / 120, 0, 1)
+        self:setScale(1.3 + 0.7 * g)
         if self.x < -120 then self:remove() return end
     end
     super.update(self)
@@ -41,13 +44,15 @@ function DrawShell:onCollide(soul)
     -- a short stop on the SOUL, then straight back to the right
     self.physics.speed = 0
     self.rotation = 0
+    self:setScale(2)
     self.scale_x = -2
     if soul.flashGreen then soul:flashGreen() end
     if self.wave and self.wave.onShellBounce then self.wave:onShellBounce(self) end
-    Game.battle.timer:after(0.1, function()
+    -- (it's back on its way within a couple of frames, and fast: r3 179.15-179.45, ~600 px/s)
+    Game.battle.timer:after(0.04, function()
         if not self:isRemoved() then
             self.physics.direction = 0
-            self.physics.speed = 9
+            self.physics.speed = 20
         end
     end)
 end

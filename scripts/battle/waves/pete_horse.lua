@@ -93,7 +93,7 @@ function Horse:onArenaEnter()
         battle:addChild(horse)
         self.horse = horse
     end)
-    for _, s in ipairs(SPITS) do
+    for _, s in ipairs(self:spits()) do
         self.timer:after(at(s[1]), function() self:spit(s[2]) end)
     end
     -- 17.6 Pete and the party come back
@@ -110,6 +110,24 @@ end
 
 function Horse:onStart() end
 
+-- When the attack comes round again the horse spits differently: wide fans of five and green orbs
+-- at other moments, then quick strings of pellets, and it bobs high where it bobbed low.
+local SPIT_VARIANTS = {
+    { { 73.3, "fan" }, { 74.6, "orb" }, { 75.6, "pellet" }, { 76.5, "fan" }, { 77.55, "pellet" },
+      { 78.4, "fan" }, { 79.35, "orb" }, { 80.2, "pellet" }, { 81.0, "fan" }, { 81.6, "pellet" },
+      { 82.45, "orb" }, { 83.4, "fan" }, { 84.4, "pellet" }, { 85.2, "fan" } },
+    { { 73.3, "stream" }, { 74.95, "orb" }, { 75.9, "stream" }, { 76.85, "pellet" }, { 77.7, "stream" },
+      { 78.6, "orb" }, { 79.6, "stream" }, { 80.6, "fan" }, { 81.6, "stream" }, { 82.6, "orb" },
+      { 83.4, "stream" }, { 84.3, "fan" }, { 85.1, "stream" } },
+}
+
+function Horse:spits()
+    local round = PeteRound()
+    self.flip = round % 2 == 1
+    if round == 0 then return SPITS end
+    return SPIT_VARIANTS[((round - 1) % #SPIT_VARIANTS) + 1]
+end
+
 function Horse:pathAt(rec)
     if rec <= PATH[1][1] then return PATH[1][2], PATH[1][3] end
     for i = 1, #PATH - 1 do
@@ -117,7 +135,11 @@ function Horse:pathAt(rec)
         if rec <= b[1] then
             local k = (rec - a[1]) / (b[1] - a[1])
             k = k * k * (3 - 2 * k) -- ease between the measured points
-            return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
+            -- (repeat visits: high where it was low and low where it was high, but it still leaps
+            -- in from and off the top right the same way)
+            local function py(j) return (self.flip and j > 1 and j < #PATH) and (340 - PATH[j][3]) or PATH[j][3] end
+            local ya, yb = py(i), py(i + 1)
+            return a[2] + (b[2] - a[2]) * k, ya + (yb - ya) * k
         end
     end
     return PATH[#PATH][2], PATH[#PATH][3]
@@ -138,6 +160,20 @@ function Horse:spit(kind)
         if kind == "orb" then
             local orb = self:spawnBullet("pete_spit", mx, my, dir, 7, "orb")
             orb.horse = horse
+        elseif kind == "fan" then
+            for i = -2, 2 do
+                local p = self:spawnBullet("pete_spit", mx + i * 5, my + math.abs(i) * 6, dir + i * 0.16, 7.5 + math.abs(i) * 0.5, "pellet")
+                p.alpha = 0.55
+                p:fadeTo(1, 0.4)
+            end
+        elseif kind == "stream" then
+            for i = 0, 4 do
+                self.timer:after(i * 0.07, function()
+                    local p = self:spawnBullet("pete_spit", mx, my, dir + (i - 2) * 0.03, 9, "pellet")
+                    p.alpha = 0.55
+                    p:fadeTo(1, 0.3)
+                end)
+            end
         else
             for i = -1, 1 do
                 local p = self:spawnBullet("pete_spit", mx + i * 6, my + math.abs(i) * 8, dir + i * 0.1, 8 + math.abs(i) * 0.6, "pellet")

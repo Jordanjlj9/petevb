@@ -158,7 +158,7 @@ function FinaleHead:draw()
         Draw.draw(Assets.getTexture("finale/blob_" .. f), 300, 230, 0, 2, 2, 18, 15)
     end
 
-    -- "SOUL" in green under the head as the lyric ends
+    -- "SOUL" in green under the head as his last line ends
     if self.soul_text > 0 then
         love.graphics.setFont(Assets.getFont("main_mono", 32))
         Draw.setColor(0.3, 0.6, 0.2, math.min(1, self.soul_text / 0.4))

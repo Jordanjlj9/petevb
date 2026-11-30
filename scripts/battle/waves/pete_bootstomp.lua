@@ -164,7 +164,43 @@ function Stomp:danceScript(pete)
 end
 
 --- A stomp kicks grey stars and pellets up out of the top; they come back down white.
+--- When the attack comes round again they come back down differently: as a curtain with one gap
+--- in it (somewhere else every stomp), or slanting in from both sides.
 function Stomp:kickUp()
+    self.stomp_i = (self.stomp_i or 0) + 1
+    local round = PeteRound()
+    if round > 0 then
+        for k = 1, 4 do
+            local star = (k % 2 == 1)
+            local g = self:spawnBullet("pete_pellet", BOOT_X + MathUtils.random(-10, 40), 260, MathUtils.random(-3, 1), MathUtils.random(-15, -11), 0, star and "star" or nil)
+            g.grey = true
+            g.collidable = false
+            g.remove_offscreen = true
+        end
+        local left, right = CX - 150, CX + 130
+        if round % 2 == 1 then
+            -- the curtain: a pellet every 40 px, minus two next to each other
+            local slots = math.floor((right - left) / 40)
+            local gap = ((self.stomp_i * 3 + round) % (slots - 1)) + 1
+            self.timer:after(0.7, function()
+                for i = 0, slots do
+                    if i ~= gap and i ~= gap + 1 then
+                        self:spawnBullet("pete_pellet", left + i * 40, -10, 0, 5, 0, i % 2 == 0 and "star" or nil)
+                    end
+                end
+            end)
+        else
+            -- slanting in from both top corners, one after another
+            for k = 0, 5 do
+                self.timer:after(0.55 + k * 0.09, function()
+                    local from_left = k % 2 == 0
+                    local x = from_left and (left + k * 18) or (right - k * 18)
+                    self:spawnBullet("pete_pellet", x, -10, from_left and 1.6 or -1.6, 5.5, 0, k % 3 == 0 and "star" or nil)
+                end)
+            end
+        end
+        return
+    end
     local n = 4
     for k = 1, n do
         local star = (k % 2 == 1)

@@ -58,6 +58,13 @@ function Mod:hookSpeechBubbles()
     end)
 end
 
+--- How many times the distract-turn attacks have already come round (0 the first time, like the
+--- recordings). The attacks use it to switch up their patterns when they repeat.
+function PeteRound()
+    local enc = Game.battle and Game.battle.encounter
+    return (enc and enc.wave_round) or 0
+end
+
 --- Shared by the shield attacks: a shot that starts light blue at the screen edge in direction
 --- `from` (radians, as seen from the SOUL) and flies at the point (cx, cy), turning red up close.
 function PeteFireAt(wave, cx, cy, from, speed)

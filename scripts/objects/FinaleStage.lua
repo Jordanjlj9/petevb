@@ -1,37 +1,39 @@
 -- The "GRAND FINALE" stage (part 4, 113.6-143.4): black stage, two brown spotlights with cowboy
 -- Susie (left) and cowboy Ralsei (right), skeleton hands holding revolvers at both edges, and the
--- karaoke lyrics along the bottom (grey, lighting up yellow word by word).
+-- Pete's announcer lines along the bottom (grey, lighting up yellow word by word).
 -- Every time here is a recording time (seconds into part 4); `t0` is the recording time that
 -- matches the moment this object is created.
 ---@class FinaleStage : Object
 local FinaleStage, super = Class(Object)
 
--- line start, line fully lit, text  (measured from the recording, 4 fps)
+-- line start, line fully lit, text. The timings are the recording's (4 fps); the words are Pete's
+-- own announcer patter, written for this game (the recording's captions are the lyrics of the fan
+-- song, which aren't reproduced here).
 local LYRICS = {
-    { 114.0, 114.5, "Welcome, welcome!" },
-    { 115.0, 115.0, "Everybody!" },
-    { 116.0, 117.25, "To the GRRRRAAAAAAND FINALE!" },
-    { 118.0, 119.5, "We're about to set on our foot here!" },
-    { 120.25, 123.0, "Our little partner has the stage!" },
-    { 124.0, 124.25, "Come now everybody!" },
-    { 124.5, 125.0, "It is time to go!" },
-    { 125.5, 126.0, "Let us grab somebody!" },
-    { 126.25, 126.75, "From long time ago!" },
-    { 127.0, 127.75, "Let us hear them yell!" },
-    { 128.0, 128.5, "Let them hear us roar!" },
-    { 129.0, 129.25, "Maybe you can tell!" },
-    { 129.5, 130.25, "We're about to soar!" },
-    { 130.5, 131.75, "Swing your Lightner round and round!" },
-    { 132.25, 133.5, "Make sure that they're not coming down!" },
-    { 133.75, 134.25, "You may see them high!" },
-    { 134.5, 135.0, "You may see them low!" },
-    { 135.25, 136.0, "But-uh this lil' partner!" },
-    { 136.25, 136.75, "Is about to BLOW!", 137.0 },
-    { 137.5, 138.5, "Goes the cowboy right up the hill!" },
-    { 138.75, 140.25, "Goes swinging and spinning like a god damn windmill!!!" },
-    { 140.5, 141.75, "Now come along, it's time to pay the toll!" },
-    { 142.0, 142.5, "And as-uh for me!" },
-    { 142.75, 143.25, "IM STEALING YOUR!", 143.5 },
+    { 114.0, 114.5, "Howdy, howdy!" },
+    { 115.0, 115.0, "Step right up!" },
+    { 116.0, 117.25, "It's the BIIIIIIIIG SHOWDOWN!" },
+    { 118.0, 119.5, "Hold onto yer hats, folks!" },
+    { 120.25, 123.0, "My little pardner's in the spotlight!" },
+    { 124.0, 124.25, "Round 'em up!" },
+    { 124.5, 125.0, "Don't be shy now!" },
+    { 125.5, 126.0, "Pick a volunteer!" },
+    { 126.25, 126.75, "Any one'll do!" },
+    { 127.0, 127.75, "Give us a holler!" },
+    { 128.0, 128.5, "Stomp them boots!" },
+    { 129.0, 129.25, "Can ya feel it?" },
+    { 129.5, 130.25, "Here we go-o!" },
+    { 130.5, 131.75, "Twirl that Lightner like a lasso!" },
+    { 132.25, 133.5, "Keep 'em up off the dang ground!" },
+    { 133.75, 134.25, "Up high!" },
+    { 134.5, 135.0, "Down low!" },
+    { 135.25, 136.0, "Now watch real close!" },
+    { 136.25, 136.75, "YEE-HAW!", 137.0 },
+    { 137.5, 138.5, "Ridin' high on the range!" },
+    { 138.75, 140.25, "Spinnin' round like a tumbleweed in a twister!!!" },
+    { 140.5, 141.75, "Now settle up, it's time to pay yer dues!" },
+    { 142.0, 142.5, "And as fer me...!" },
+    { 142.75, 143.25, "I'LL BE TAKIN' YER", 143.5 },
 }
 
 -- what Susie and Ralsei do (both in sync): {time, frames, seconds per frame, loop}
@@ -105,7 +107,7 @@ function FinaleStage:draw()
         Draw.draw(self.hand, -46 - off, 205, 0, 1, 1)
         Draw.draw(self.hand, SCREEN_WIDTH + 46 + off, 205, 0, -1, 1)
     end
-    -- karaoke lyric
+    -- the announcer line, lighting up word by word
     local line
     for _, l in ipairs(LYRICS) do
         if self.t >= l[1] then line = l end

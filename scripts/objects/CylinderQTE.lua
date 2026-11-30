@@ -85,9 +85,9 @@ end
 function CylinderQTE:update()
     super.update(self)
     self.t = self.t + DT
-    -- the sky holds still while the cylinder spins (r2 124.6-127.5)
+    -- the sky holds still the whole time the cylinder is up (r2 124.67-129.43, r3 51.63-56.37)
     local bg = Game.battle and Game.battle.background
-    if bg and bg.sky_paused ~= nil then bg.sky_paused = self.t < 3.0 and not self.finished end
+    if bg and bg.sky_paused ~= nil then bg.sky_paused = true end
 
     if self.state == "intro" or self.state == "rings" then
         self.grey = math.min(1, self.t / 0.25)
