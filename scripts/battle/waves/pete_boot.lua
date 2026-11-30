@@ -9,7 +9,7 @@
 --         off the top of the screen; at 5.5 its other end (another head) leaves the boot and
 --         rises to hang over the box (6.2)
 --   7.17  it turns sideways and spits pellets down, then is pulled back up (7.5-8.1); the boot sinks
---   8.1-8.7  pellets rain down from above while the boot sinks away; 8.97 Pete crouches and shuffles back
+--   8.1-8.5  pellets rain down from above while the boot sinks away; 8.97 Pete crouches and shuffles back
 --   9.57  the party comes back; 9.87 the box spins away
 local BootWave, super = Class(Wave)
 
@@ -169,9 +169,9 @@ function BootWave:onArenaEnter()
         self.timer:tween(0.6, boot, { y = SCREEN_HEIGHT + 160 }, "in-quad", function() boot.visible = false end)
         upTo(8.1)
         worm:remove()
-        -- 8.1-8.7 pellets rain down from above, spreading out as they fall (gone by ~9.5)
-        for i = 1, 14 do
-            upTo(8.1 + (i - 1) * 0.045)
+        -- 8.1-8.5 a short shower of pellets from above, spreading out as they fall (mostly gone by 9.3)
+        for i = 1, 8 do
+            upTo(8.1 + (i - 1) * 0.06)
             self:spawnBullet("pete_pellet", 325 + MathUtils.random(-22, 22), -8, MathUtils.random(-38, 38) / 10, 10, 0).size = 0.65
         end
         -- 9.57 the party comes back

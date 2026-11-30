@@ -155,6 +155,12 @@ local function finishSilently()
     if action then Game.battle:finishAction(action) end
 end
 
+--- He can't be beaten down: the fight only ends with the Grand Finale, so however hard you hit him
+--- he hangs on with 1 HP (otherwise fighting him would end the battle and skip the ending).
+function PeteVB:checkHealth(on_defeat, amount, battler)
+    if self.health <= 0 then self.health = 1 end
+end
+
 function PeteVB:onAct(battler, name)
     local who = battler.chara.id
 

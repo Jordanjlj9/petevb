@@ -243,7 +243,7 @@ function YeeHaw:update()
         if self.e_t >= (self.e_gap or 0.33) and not (self.mouth and self.mouth > 0) then
             self.e_t = 0
             if (self.round or 0) > 0 then
-                self.e_gap = MathUtils.random(0.2, 0.32)
+                self.e_gap = MathUtils.random(0.12, 0.2)
                 local e = self:shout("letter_e", 7)
                 -- every other visit they come in pairs, one above the other
                 if self.round % 2 == 0 and e then
@@ -251,7 +251,8 @@ function YeeHaw:update()
                     if e2 then e2.y = e.y + (e.y > 170 and -46 or 46) end
                 end
             else
-                self.e_gap = MathUtils.random(0.26, 0.42)
+                -- (a steady stream: ~5 a second, r3 23-31)
+                self.e_gap = MathUtils.random(0.15, 0.26)
                 self:shout("letter_e", 6.5)
             end
         end
@@ -278,14 +279,18 @@ end
 function YeeHaw:draw()
     -- green tether from Pete's chest to VB's head
     if self.head and self.head.visible then
-        love.graphics.setLineStyle("rough")
-        love.graphics.setLineWidth(2)
-        Draw.setColor(0.1, 0.85, 0.2, 1)
-        for i = -1, 1 do
-            love.graphics.line(self.anchor_x, self.anchor_y + i * 3, self.head.x + 18, self.head.y + 4 + i * 4)
+        -- (a solid green band, ~9 px wide at the head tapering to ~4 at his chest, r3 24.0)
+        local ax, ay = self.anchor_x, self.anchor_y
+        local bx, by = self.head.x + 18, self.head.y + 4
+        local dx, dy = bx - ax, by - ay
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len > 1 then
+            local nx, ny = -dy / len, dx / len
+            Draw.setColor(0.0, 0.78, 0.0, 1)
+            love.graphics.polygon("fill", ax + nx * 2, ay + ny * 2, bx + nx * 4.5, by + ny * 4.5,
+                bx - nx * 4.5, by - ny * 4.5, ax - nx * 2, ay - ny * 2)
+            Draw.setColor(1, 1, 1, 1)
         end
-        love.graphics.setLineWidth(1)
-        Draw.setColor(1, 1, 1, 1)
     end
     super.draw(self)
 end
