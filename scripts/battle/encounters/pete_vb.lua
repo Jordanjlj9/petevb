@@ -874,6 +874,12 @@ function PeteVB:stageEnding()
     -- black frame between the battle and the set)
     world.visible = true
     world.active = true
+    -- the white screen and silhouettes the intro used to start the battle are still up until the
+    -- intro cutscene gets going again next frame: clear them now
+    for _, o in ipairs(world.pete_intro_overlays or {}) do
+        if not o:isRemoved() then o:remove() end
+    end
+    world.pete_intro_overlays = nil
     local cam = world.camera
     cam.keep_in_bounds = true
     cam:setPosition(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)

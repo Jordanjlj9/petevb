@@ -394,9 +394,11 @@ return {
 
         -- the battle fades in from white and its theme starts right then (167.13)
         Mod.pete_white_in = true
+        -- (kept where the end of the battle can clear them on its last frame: see stageEnding)
+        Game.world.pete_intro_overlays = { white, white_above, sil[1], sil[2], sil[3], caps[1], caps[2], caps[3] }
         cutscene:startEncounter("pete_vb", false)
 
-        for _, o in ipairs({ white, white_above, sil[1], sil[2], sil[3], caps[1], caps[2], caps[3] }) do o:remove() end
+        for _, o in ipairs({ white, white_above, sil[1], sil[2], sil[3], caps[1], caps[2], caps[3] }) do if not o:isRemoved() then o:remove() end end
         -- the fight is won: straight into the ending, still inside this cutscene
         if Game:getFlag("petevb_fight_done") and not Game:getFlag("petevb_ending_started") then
             Game:setFlag("petevb_ending_started", true)
