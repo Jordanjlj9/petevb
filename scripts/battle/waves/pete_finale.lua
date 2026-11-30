@@ -258,6 +258,10 @@ function Finale:runScript(wait)
     flash:remove()
 
     ------------------------------------------------------------------ 2. the stage
+    -- (113.5) the finale's song starts with the stage (cut from the recording)
+    waitUntil(113.5)
+    local enc = battle.encounter
+    enc:playSong("pete_finale_song")
     waitUntil(113.6)
     local stage = FinaleStage(113.6)
     battle:addChild(stage)
@@ -326,6 +330,9 @@ function Finale:runScript(wait)
     battle.soul.lock_y = 303
     self.timer:tween(0.9, battle.soul, { lock_y = 408 }, "out-quad")
 
+    -- (148.2) the song's over: the battle theme comes back
+    waitUntil(148.2)
+    enc:resumeBattleMusic()
     waitUntil(148.25)
     self.timer:tween(0.15, head, { aim = 1 }, "out-quad")
     self:showDraw()
@@ -386,12 +393,12 @@ function Finale:runScript(wait)
     wait(2.5)
     -- (169.75-172.6) a giant bandaged bullet comes down from the top, tip first, over his head
     head.bullet_y = -20
-    Assets.playSound("sparkle_glock")
+    Assets.playSound("petevb_fallwhistle")
     self.timer:tween(2.85, head, { bullet_y = 382 }, "linear")
     wait(2.95)
     -- (172.75) it splats into a white blob that fills the screen
     head.bullet_splat = 0
-    Assets.playSound("bell")
+    Assets.playSound("explosion")
     self.timer:tween(0.25, head, { bullet_splat = 1 }, "in-quad")
     wait(0.25)
     head.white = 1
@@ -468,7 +475,8 @@ function Finale:throwDynamite(cycle)
         local b = self:spawnBullet("pete_dynamite", slot, greens[slot] or false)
         b.destroy_on_hit = false
     end
-    Assets.playSound("bigcut", 0.6)
+    -- (r4 150.56 / 157.19 / 162.99: DELTARUNE's battle-enter swoosh)
+    Assets.playSound("battleenter")
 end
 
 -- the goo slides off his face: straight down the middle, then off to the right, then the left

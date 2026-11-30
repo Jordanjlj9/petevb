@@ -292,8 +292,10 @@ function ShieldAmbush:update()
             b.red = true
             b:setSprite("bullets/pete_bullet")
         end
-        local facing = math.abs(MathUtils.angleDiff(b.from, self.angle)) < math.rad(30)
-        if not b.hit and d <= HIT_DIST and d > 40 and facing then
+        -- anywhere the drawn shield covers (about 46-50 degrees either side)
+        local fd = MathUtils.angleDiff(b.from, self.angle)
+        local facing = fd > -math.rad(50) and fd < math.rad(54)
+        if not b.hit and d <= HIT_DIST and d > 14 and facing then
             Assets.playSound("bell")
             self.flash = 2
             b:remove()

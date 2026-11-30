@@ -16,6 +16,8 @@ return {
         local susie = cutscene:getCharacter("susie")
         local ralsei = cutscene:getCharacter("ralsei")
         local party = { kris, susie, ralsei }
+        -- Susie and Ralsei stand where we put them (not trailing behind Kris)
+        cutscene:detachFollowers()
         local pete = cutscene:getCharacter("pete")
         if not pete then
             local px, py = cutscene:getMarker("pete")
@@ -45,34 +47,39 @@ return {
                 c:setFacing("right")
             end
         end
-        if susie then susie:setAnimation({ "battle/attack", 1 / 15, false }) end
-        Assets.playSound("laz_c")
-        local slash = Object(0, 0)
-        slash.t = 0
-        slash.update = function(o) Object.update(o); o.t = o.t + DT; if o.t > 0.35 then o:remove() end end
-        slash.draw = function(o)
-            local a = 1 - o.t / 0.35
-            love.graphics.setColor(0.45, 1, 0.85, 0.85 * a)
-            love.graphics.setLineWidth(14)
-            love.graphics.arc("line", "open", 232, 232, 46, -2.6, -0.2 + o.t * 2)
-            love.graphics.setLineWidth(1)
-            love.graphics.setColor(1, 1, 1, 1)
+        -- the rope's still round them until it's cut
+        local coil = Sprite("party/coil", 225, 280)
+        coil:setOrigin(0.5, 1)
+        coil:setScale(2)
+        Game.world:spawnObject(coil, "below_ui")
+        -- Susie's Rude Buster: the swing, then the beam bursts the rope apart
+        if susie then susie:setAnimation("battle/rude_buster") end
+        cutscene:wait(15 / 30)
+        Assets.playSound("rudebuster_swing")
+        local sx, sy = 196, 200
+        if susie then sx, sy = susie.x + 14, susie.y - 30 end
+        local cut = false
+        local function burstRope()
+            if cut then return end
+            cut = true
+            coil:remove()
+            Assets.playSound("scytheburst")
+            for _, h in ipairs({ { "party/rope_2", 207, -1 }, { "party/rope_3", 247, 1 } }) do
+                local r = Sprite(h[1], h[2], 262)
+                r:setOrigin(0.5, 1)
+                r:setScale(2)
+                Game.world:spawnObject(r, "below_ui")
+                r:slideTo(h[2] + h[3] * 80, 205, 0.5, "out-quad")
+                Game.world.timer:after(0.45, function()
+                    r:setColor(0.75, 0.75, 0.75)
+                    Game.world.timer:tween(0.5, r, { alpha = 0 }, "linear", function() r:remove() end)
+                end)
+            end
         end
-        Game.world:spawnObject(slash, "below_ui")
-        local halves = {}
-        for i, h in ipairs({ { "party/rope_2", 207, -1 }, { "party/rope_3", 247, 1 } }) do
-            local r = Sprite(h[1], h[2], 262)
-            r:setOrigin(0.5, 1)
-            r:setScale(2)
-            Game.world:spawnObject(r, "below_ui")
-            r:slideTo(h[2] + h[3] * 80, 205, 0.5, "out-quad")
-            Game.world.timer:after(0.45, function()
-                Game.world.timer:tween(0.5, r, { alpha = 0 }, "linear", function() r:remove() end)
-            end)
-            r:setColor(1, 1, 1)
-            Game.world.timer:after(0.45, function() r:setColor(0.75, 0.75, 0.75) end)
-            table.insert(halves, r)
-        end
+        local beam = RudeBusterBeam(false, sx, sy, 225, 248, function() burstRope() end)
+        Game.world:spawnObject(beam, "below_ui")
+        -- (in case the beam's hit never fires, e.g. a very slow frame)
+        Game.world.timer:after(0.6, burstRope)
         cutscene:wait(1.4)
 
         -- (220.4) they go and stand over on the left, in a line

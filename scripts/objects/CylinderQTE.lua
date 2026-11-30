@@ -62,6 +62,8 @@ end
 
 function CylinderQTE:onRemove(parent)
     if self.dim then self.dim:remove() end
+    local bg = Game.battle and Game.battle.background
+    if bg and bg.sky_paused ~= nil then bg.sky_paused = false end
     super.onRemove(self, parent)
 end
 
@@ -83,6 +85,9 @@ end
 function CylinderQTE:update()
     super.update(self)
     self.t = self.t + DT
+    -- the sky holds still while the cylinder spins (r2 124.6-127.5)
+    local bg = Game.battle and Game.battle.background
+    if bg and bg.sky_paused ~= nil then bg.sky_paused = self.t < 3.0 and not self.finished end
 
     if self.state == "intro" or self.state == "rings" then
         self.grey = math.min(1, self.t / 0.25)
@@ -118,7 +123,17 @@ function CylinderQTE:update()
             self.state = "count"
             self.count_t = 0
             if self.enemy and self.popped > 0 then
-                self.enemy:addMercy(self.popped)
+                -- the recordings play DELTARUNE's "won" jingle here, not the MERCY sound
+                local play = Assets.playSound
+                local stub = { setPitch = function() end, setVolume = function() end, stop = function() end }
+                Assets.playSound = function(name, ...)
+                    if name == "mercyadd" then return stub end
+                    return play(name, ...)
+                end
+                local ok, err = pcall(self.enemy.addMercy, self.enemy, self.popped)
+                Assets.playSound = play
+                if not ok then error(err) end
+                Assets.playSound("won")
                 self:addChild(PopText("+" .. self.popped .. "%", self.enemy.x + 20, self.enemy.y - 30,
                     { 1, 1, 0 }, 20, 1.6))
             end

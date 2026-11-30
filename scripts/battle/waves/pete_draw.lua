@@ -44,6 +44,8 @@ end
 -- between rounds 180.8-181.2 and 187.2-187.7; STRIKE 193.9, gun up 195.0, over at 196.3.
 local T0 = 174.55
 local ROUND_AT = { { 175.1, 178.4, 180.8 }, { 181.2, 184.5, 187.2 }, { 187.7, 191.0, nil } }
+-- Pete stands further right for this attack (his gun hand reaches x 447 when he aims)
+local PETE_DX = 122
 
 function Draw_:onStart() end
 
@@ -59,7 +61,11 @@ function Draw_:onArenaEnter()
     self:setHatIcon(true)
 
     self.pete = battle.encounter.pete
+    self.pete_home = { self.pete.x, self.pete.y }
+    self.pete.x = self.pete.x + PETE_DX
     self.pete:setAnimation("dark_ready")
+    -- the music cuts out with the screen (174.55); each round opens on a showdown sting
+    battle.encounter:stopMusic()
     self.cowboys = {}
     self.sign = nil
     self.clock = 0
@@ -73,14 +79,18 @@ function Draw_:onArenaEnter()
         local function untilT(r) while self.clock < r - T0 do wait() end end
         for r, round in ipairs(ROUNDS) do
             local times = ROUND_AT[r]
+            -- the showdown sting (cut from the recording: 174.8, 181.0, 187.45)
+            untilT(times[1] - 0.27)
+            Assets.playSound("petevb_showdown")
             untilT(times[1])
             self:setBlack(false)
             self:lineUp(round.tops)
             self.pete:setAnimation("dark_ready")
             untilT(times[2])
             self:dropSign()
-            self.pete:setAnimation("dark_draw")
             for _, c in ipairs(self.cowboys) do c.state = "aim" end
+            -- (DRAW! + 0.3) he draws and aims, as fast as the cut-outs
+            self.timer:after(0.3, function() self.pete:setAnimation("dark_aim") end)
             -- the volley; the green shell gets another try if it was dodged (while there's time)
             self.knocked = false
             local t = 0
@@ -108,14 +118,21 @@ function Draw_:onArenaEnter()
                 self:clearRound()
             end
         end
-        -- STRIKE, he raises his gun, done
+        -- STRIKE (193.9); he fires one last shot (194.8), puts the gun up, the battle theme
+        -- comes back (194.9, from 68.8 s) and the sign goes back up
         untilT(193.9)
         if self.sign then self.sign:setSprite("battle/sign_strike") self.sign:play(0.1, true) end
         Assets.playSound("impact")
-        untilT(195.0)
+        self.pete:setAnimation("dark_aim")
+        untilT(194.8)
+        self:muzzleFlash()
+        Assets.playSound("bigcut", 0.8)
+        untilT(194.9)
+        Game.battle.encounter:resumeBattleMusic(68.8)
+        -- back on his usual spot with the gun up
+        if self.pete_home then self.pete:setPosition(self.pete_home[1], self.pete_home[2]) end
         self.pete:setAnimation("dark_gunup")
         untilT(195.2)
-        -- the sign goes back up
         if self.sign then self.sign:slideTo(self.sign.x, -110, 0.15, "in-quad") end
         untilT(196.3)
         self:setFinished()
@@ -202,14 +219,32 @@ function Draw_:update()
         for i, c in ipairs(self.cowboys) do
             c.state = "knocked"
             c:setAnimation({ "bullets/clone", 0.08, true, frames = { 22, 23 } })
-            -- they fly up and off the top of the screen (recording 180.0-180.6, 186.0-186.6)
-            c.physics.speed_x = 3 + i * 0.4
-            c.physics.speed_y = -14 - (#self.cowboys - i) * 0.8
-            c.physics.gravity = 0.15
+            if #self.cowboys == 1 then
+                -- the lone cut-out flips up over Pete and comes down off the bottom right
+                -- (recording 179.6-180.5)
+                c.physics.speed_x = 5
+                c.physics.speed_y = -16
+                c.physics.gravity = 1.4
+            else
+                -- the towers fly up and off the top of the screen (186.0-186.6, 192.6-193.2)
+                c.physics.speed_x = 3 + i * 0.4
+                c.physics.speed_y = -14 - (#self.cowboys - i) * 0.8
+                c.physics.gravity = 0.15
+            end
             c.graphics.spin = 0.15
         end
-        self.pete:setAnimation("dark_draw")
     end
+end
+
+--- His last shot (194.8): a white streak out of the barrel.
+function Draw_:muzzleFlash()
+    local pete = self.pete
+    local x, y = pete.x - 6, pete.y - 76
+    local streak = Rectangle(x - 40, y, 40, 3)
+    streak:setColor(1, 1, 1)
+    streak.layer = BATTLE_LAYERS["above_bullets"]
+    Game.battle:addChild(streak)
+    self.timer:tween(0.15, streak, { x = x - 120, alpha = 0 }, "linear", function() streak:remove() end)
 end
 
 function Draw_:setHatIcon(on)
@@ -240,7 +275,10 @@ function Draw_:onEnd()
         local cx, cy = arena:getCenter()
         Game.battle:addChild(ArenaSpin(cx, cy, BOX_SIZE, true))
     end
-    if self.pete then self.pete:setAnimation("idle") end
+    if self.pete then
+        if self.pete_home then self.pete:setPosition(self.pete_home[1], self.pete_home[2]) end
+        self.pete:setAnimation("idle")
+    end
 end
 
 return Draw_

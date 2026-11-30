@@ -78,3 +78,15 @@ Fun Gang sheet), cut by script. Party sprites are Kristal's own.
 
 Run Kristal with LÖVE 11.5 and pick **Pete n VB**, or: `love . --mod petevb --auto-mod-start`.
 `"dev": true` is on, so the debug console and keys work (e.g. CTRL+F ends the current attack).
+
+### Sounds and music
+- DELTARUNE's own sound effects come with Kristal; a few more that the fan animation uses
+  (`won` on the cylinder's +%, `battleenter` when the dynamite flies) are taken from a public
+  dump of DELTARUNE's sound files, matched against the recordings by cross-correlation.
+- The fight's own music and stings aren't published anywhere I could find, so they're cut cleanly
+  out of the recordings: the battle theme, the Grand Finale song, the showdown sting in the quick
+  draw, the chord under Pete's last line before the finale, the steam, the lasso, the drum roll
+  and shot of his last stand, the BANG! flag, and the ending song.
+- The battle theme cuts out where the recordings do: on the quick draw's black screen (it comes
+  back on his last shot), on Pete's rage stomp before the finale (the finale song takes over, then
+  the theme comes back for the head fight) and when he shouts ENOUGH!!

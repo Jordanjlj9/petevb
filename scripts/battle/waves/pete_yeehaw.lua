@@ -76,15 +76,34 @@ function YeeHaw:onArenaEnter()
         head:slideTo(PATH[1][2] + PATH_DX, PATH[1][3] + PATH_DY, 0.5, "out-quad")
         untilT(17.4)
         self.following = true
-        untilT(33.9)
-        -- (33.9) pulled back in, shrinking away
+        -- the last HAW (33.0): it bounces off the SOUL (33.7), smacks VB in the face (33.9) and only
+        -- then is the head pulled back in. If it's dodged instead, the head goes back at 33.9.
+        untilT(33.0)
+        self.last_haw = true
+        while not self.final_hit and self.clock < at(35.0) do
+            if self.clock >= at(33.9) and not self:hawInFlight() then break end
+            wait()
+        end
+        if self.final_hit then
+            -- dazed for a moment, big and pale
+            self.following = false
+            head:setScale(2.7)
+            head:setFrame(23)
+            wait(0.1)
+            head:setFrame(24)
+            wait(0.08)
+        end
+        -- pulled back in, shrinking away (34.0-34.2)
         self.following = false
-        head:slideTo(self.anchor_x, self.anchor_y, 0.3, "in-quad")
-        for f = 23, 27 do head:setFrame(f); wait(0.06) end
+        self.hurt = nil
+        head:setScale(2)
+        head:slideTo(self.anchor_x, self.anchor_y, 0.25, "in-quad")
+        for f = 23, 27 do head:setFrame(f); wait(0.05) end
         head.visible = false
-        untilT(34.3)
+        wait(0.1)
+        -- (34.3) Pete turns back round
         pete:setAnimation("dark_vbin")
-        untilT(35.2)
+        wait(0.9)
         self:setFinished()
     end)
 
@@ -139,8 +158,22 @@ function YeeHaw:haw()
     Assets.playSound("bigcut", 0.6)
 end
 
+--- A green HAW still on its way (to the SOUL or bouncing back to VB).
+function YeeHaw:hawInFlight()
+    for _, b in ipairs(self.bullets) do
+        if b.green and not b:isRemoved() and b.x > -60 then return true end
+    end
+    return false
+end
+
 --- A bounced HAW reached VB: knocked back big and dazed for a second.
 function YeeHaw:headHit()
+    if self.last_haw then
+        Assets.playSound("damage")
+        Game.battle:shakeCamera(4)
+        self.final_hit = true
+        return
+    end
     if self.hurt then return end
     local h = self.head
     Assets.playSound("damage")

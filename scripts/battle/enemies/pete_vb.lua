@@ -71,6 +71,59 @@ PETE_INTERVENTIONS = {
     },
 }
 
+PETE_REASON = {
+    all = {
+        "* You tried to reason with the upset\ncowboy.\n* He seems to not care what you\nhave to say.",
+        "* Everyone talked at once.\n* Pete talked louder.",
+        "* You all tried to reason with Pete.\n* He pulled his hat down over his ears.",
+        "* The three of you made a very good\npoint.\n* Pete pretended to yawn.",
+    },
+    kris = {
+        "* You tried to reason with Pete.\n* He covered his ears and hummed.",
+        "* You told Pete there's still time\nto put the gun down.\n* He spun it instead.",
+        "* You reasoned with Pete.\n* VB nodded. Pete didn't.",
+    },
+    susie = {
+        "* Susie told Pete to knock it off.\n* Pete told her to knock it off.",
+        "* Susie tried reasoning.\n* It came out as yelling.",
+        "* Susie said something nice.\n* She looks like it hurt.",
+    },
+    ralsei = {
+        "* Ralsei tried to reason with Pete.\n* Pete tipped his hat... at the\nfloor.",
+        "* Ralsei offered Pete a cup of tea.\n* Pete shot the teacup.",
+        "* Ralsei gently asked Pete to talk\nabout his feelings.\n* Pete holstered nothing.",
+    },
+    two = {
+        "* {a} and {b} tried to reason with\nPete.\n* He's not having it.",
+        "* {a} and {b} talked Pete's ear off.\n* He only has the one hat to hide\nunder.",
+    },
+}
+
+--- Who chose Reason this turn (ACT or S/R-Action), and the line for it.
+function PeteVB:reasonText()
+    local who = {}
+    for _, action in pairs(Game.battle.character_actions or {}) do
+        if type(action) == "table" then
+            local nm = action.name or (action.data and action.data.name)
+            if nm == "Reason" then
+                local b = Game.battle.party[action.character_id]
+                if b then who[b.chara.id] = b.chara:getName() end
+            end
+        end
+    end
+    local ids = {}
+    for _, id in ipairs({ "kris", "susie", "ralsei" }) do if who[id] then table.insert(ids, id) end end
+    local key = (#ids >= 3 and "all") or (#ids == 2 and "two") or ids[1] or "kris"
+    self.reason_count = self.reason_count or {}
+    self.reason_count[key] = (self.reason_count[key] or 0) + 1
+    local lines = PETE_REASON[key]
+    local line = lines[((self.reason_count[key] - 1) % #lines) + 1]
+    if key == "two" then
+        line = line:gsub("{a}", who[ids[1]]):gsub("{b}", who[ids[2]])
+    end
+    return line
+end
+
 --- Swap Kris's "Reason" for "Distract" (after Susie works out the cylinder plan).
 function PeteVB:unlockDistract()
     for i, act in ipairs(self.acts) do
@@ -106,13 +159,14 @@ function PeteVB:onAct(battler, name)
     local who = battler.chara.id
 
     if name == "Reason" then
-        -- Everyone reasoning shows one shared line, like the video
+        -- One line for everyone who reasons this turn: the video's line when all three do it the
+        -- first time; otherwise depending on who tried (new lines, a different one each time)
         if self.reason_shown then
             finishSilently()
             return
         end
         self.reason_shown = true
-        return "* You tried to reason with the upset\ncowboy.\n* He seems to not care what you\nhave to say."
+        return self:reasonText()
 
     elseif name == "Intervention" then
         -- the party sits Pete down for a little talk (a different one each time)

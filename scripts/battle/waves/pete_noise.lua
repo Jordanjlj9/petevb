@@ -53,6 +53,7 @@ function Noise:onArenaEnter()
     spin.duration = 0.6
     battle:addChild(spin)
     self.timer:after(0.4, function() showParty(false) end)
+    self.timer:after(at(136.9), function() self:smokeBurst() end)
     local pete = battle.encounter.pete
     self.pete = pete
     self.pete_home = pete and { pete.x, pete.y }
@@ -74,6 +75,43 @@ function Noise:onArenaEnter()
         end)
     end
     return true
+end
+
+--- (136.9) the last cartridge goes off in the bottom-left corner: a big puff of smoke
+--- ("badexplosion", matched in the recording) that drifts and fades by 137.8.
+function Noise:smokeBurst()
+    Assets.playSound("badexplosion")
+    local puff = Object(0, 0)
+    puff.layer = BATTLE_LAYERS["above_ui"]
+    puff.t = 0
+    local blobs = {}
+    for i = 1, 14 do
+        table.insert(blobs, { x = MathUtils.random(-20, 190), y = MathUtils.random(330, 500), r = MathUtils.random(26, 58) })
+    end
+    puff.update = function(o)
+        Object.update(o)
+        o.t = o.t + DT
+        if o.t > 1.0 then o:remove() end
+    end
+    puff.draw = function(o)
+        local k = math.min(1, o.t / 0.12)
+        local a = o.t < 0.35 and 1 or math.max(0, 1 - (o.t - 0.35) / 0.6)
+        love.graphics.setLineWidth(3)
+        for _, b in ipairs(blobs) do
+            local r = b.r * (0.6 + 0.4 * k + o.t * 0.25)
+            Draw.setColor(0, 0, 0, a)
+            love.graphics.circle("fill", b.x, b.y - o.t * 20, r + 3)
+        end
+        for _, b in ipairs(blobs) do
+            local r = b.r * (0.6 + 0.4 * k + o.t * 0.25)
+            local g = o.t < 0.3 and 1 or 0.75
+            Draw.setColor(g, g, g, a)
+            love.graphics.circle("fill", b.x, b.y - o.t * 20, r)
+        end
+        love.graphics.setLineWidth(1)
+        Draw.setColor(1, 1, 1, 1)
+    end
+    Game.battle:addChild(puff)
 end
 
 function Noise:onStart()

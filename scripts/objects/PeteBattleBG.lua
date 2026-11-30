@@ -9,6 +9,8 @@ local PeteBattleBG, super = Class(Object)
 local T_WHITE = 1.5
 local T_REEL = 7.9
 local T_DESERT = 8.5
+local SKY_START = 11.8
+local SKY_STEP = 6
 
 function PeteBattleBG:init()
     super.init(self, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -18,10 +20,15 @@ function PeteBattleBG:init()
     self.fading_out = false
     self.set = Assets.getTexture("backgrounds/pete_set")
     self.desert = Assets.getTexture("backgrounds/desert_set")
-    -- the cloudy sky behind the desert set scrolls left (~107 px/s at 1x), and the little flag on
-    -- the rocks waves (frames 5-11 at 12 fps), both measured from the recordings
+    -- the cloudy sky behind the desert set (measured from the recordings): it holds still when the
+    -- desert first shows up and starts drifting left at 11.8 s, ~102 px/s at 1x, in choppy 6-px
+    -- steps (the animation's own frame rate, about 17 a second). It stops while the cylinder
+    -- spins and for good once the Grand Finale is over. The little flag on the rocks waves (frames
+    -- 5-11 at 12 fps).
     self.sky = Assets.getTexture("backgrounds/sky")
     self.sky_x = 434
+    self.sky_paused = false
+    self.sky_stopped = false
     self.flag = {}
     for i = 1, 11 do self.flag[i] = Assets.getTexture("backgrounds/flag_" .. i) end
     self.silhouette = 0
@@ -55,7 +62,9 @@ function PeteBattleBG:update()
     super.update(self)
     local before = self.t
     self.t = self.t + DT
-    self.sky_x = (self.sky_x + 107 * DT) % self.sky:getWidth()
+    if self.t >= SKY_START and not self.sky_paused and not self.sky_stopped then
+        self.sky_x = (self.sky_x + 102.5 * DT) % self.sky:getWidth()
+    end
     -- The "Bullseye!" target is always hit at the same moment (7.9 s), like the recording,
     -- no matter how fast the first turn's actions are picked.
 
@@ -83,7 +92,7 @@ function PeteBattleBG:draw()
     else
         Draw.setColor(1, 1, 1, 1)
         local w = self.sky:getWidth()
-        local x = -math.floor(self.sky_x) * 2
+        local x = -math.floor(self.sky_x / SKY_STEP) * SKY_STEP * 2
         while x < SCREEN_WIDTH do
             Draw.draw(self.sky, x, -40, 0, 2, 2)
             x = x + w * 2

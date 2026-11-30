@@ -41,6 +41,12 @@ function actor:init()
         ["standup"]    = { "standup", 1 / 14, false },
         -- the lasso throw (part 4, 108.8-109.5 and 177.7)
         ["lasso"]      = { "lasso", 1 / 14, false },
+        -- the lead-in to the Grand Finale (part 4, 103.4-109.35, sheet cells 287-331, frame-matched at
+        -- 15 fps): he stands up and stomps around in a rage, turns his back and fumes (steam out of
+        -- his head), crouches back down and holds still while he talks; then winds up the lasso
+        ["rage"]       = { "rage", 1 / 12.5, false },
+        ["rage_hold"]  = { "rage", 1, false, frames = { 35 } },
+        ["windup"]     = { "windup", 1 / 15, false },
         -- the Grand Finale's lasso (part 4, 109.4-111.5, sheet cells 332-347): the throw, then (dark)
         -- he spins into a tornado yanking the SOUL round, and holds the lasso up over his head
         ["flasso_throw"]  = { "flasso", 1 / 15, false, frames = { 1, 2, 3, 4, 5, 6 } },
@@ -64,7 +70,7 @@ function actor:init()
         ["dark_end_drop"]  = { "dark_end", 1 / 10, false, frames = { 36, 37, 38, 39, 40, 41, 42 } },
         ["dark_end_fall"]  = { "dark_end", 1 / 10, false, frames = { 43, 44, 45, 46 } },
         -- quick draw (part 3, 175-195): ready stance, then the draw into the aim
-        ["dark_ready"] = { "dark_draw", 1, false, frames = { 1 } },
+        ["dark_ready"] = { "dark_draw", 1, false, frames = { 4 } },
         ["dark_draw"]  = { "dark_draw", 1 / 18, false, frames = { 2, 3, 4, 5, 6 } },
         -- "A friend for a friend" (part 3, 15.6-35.1): hugs VB, throws the head out on its tether,
         -- turns round and stands holding it (sheet cells 264-286); turns back at the end
@@ -100,6 +106,8 @@ function actor:init()
         ["spared"]     = { 2, -4 },
         ["standup"]    = { -21, -26 },
         ["lasso"]      = { -23, -5 },
+        ["rage"]       = { -11, -25 },
+        ["windup"]     = { -26, -27 },
         ["flasso"]     = { -26, -27 },
         ["dark_flasso"] = { -26, -27 },
         ["dark_aimd"]  = { -29, -5 },

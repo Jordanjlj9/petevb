@@ -56,6 +56,8 @@ function Holes:onArenaEnter()
     self.timer:after(1.8, function()
         -- Pete leaps off to the right
         if pete then
+            -- (97.86) DELTARUNE's jump sound as he leaps away (matched in the recording)
+            Assets.playSound("jump")
             pete:slideTo(pete.x + 260, pete.y - 30, 0.25, "in-quad")
             self.timer:after(0.25, function() pete.visible = false end)
         end

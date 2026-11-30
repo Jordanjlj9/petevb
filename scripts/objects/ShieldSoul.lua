@@ -43,11 +43,30 @@ function ShieldSoul:update()
         self.flash_timer = self.flash_timer - DTMULT
     end
     if self.pulse and self.pulse > 0 then self.pulse = math.max(0, self.pulse - DT) end
-    -- [Z] while a green bullet is pushing through the shield: it shatters (like the ambush)
-    local b = self.green_push
-    if b and not b:isRemoved() and b.pushing and Input.pressed("confirm") then
-        self:greenShatter(b)
+    -- [Z] when a green bullet is about to reach the SOUL (pushing through the shield, or flying
+    -- in close): it shatters, like the shell in the intro
+    if Input.pressed("confirm") then
+        local b = self.green_push
+        if not (b and not b:isRemoved() and b.pushing) then
+            b = self:closestGreen()
+        end
+        if b then self:greenShatter(b) end
     end
+end
+
+--- The nearest green bullet heading for the SOUL that's close enough to burst with [Z].
+function ShieldSoul:closestGreen()
+    local best, bd = nil, math.huge
+    for _, b in ipairs(Game.stage:getObjects(Bullet)) do
+        local green = b.is_green or b.green or b.kind == "orb"
+        if green and not b.reflected and not b:isRemoved() and b.collidable ~= false then
+            -- distance from the SOUL to the bullet's near edge
+            local reach = math.max(b.width or 0, b.height or 0) * math.abs(b.scale_x or 1) / 2
+            local d = MathUtils.dist(self.x, self.y, b.x, b.y) - reach
+            if d < self.radius + 30 and d < bd then best, bd = b, d end
+        end
+    end
+    return best
 end
 
 --- [Z] on a green bullet held at the shield: it flashes pale and bursts into bits, harmlessly.
@@ -68,10 +87,12 @@ function ShieldSoul:greenShatter(b)
     end
 end
 
---- Whether a bullet at (x, y) is stopped by the shield.
+--- Whether a bullet at (x, y) is stopped by the shield: anywhere the drawn shield covers (its ends
+--- are about 46 and 50 degrees either side of where it points), plus a little for the bullet's size.
 function ShieldSoul:blocks(x, y)
     local a = MathUtils.angle(self.x, self.y, x, y)
-    return math.abs(MathUtils.angleDiff(a, self.angle)) < math.rad(30)
+    local diff = MathUtils.angleDiff(a, self.angle)
+    return diff > -math.rad(50) and diff < math.rad(54)
 end
 
 function ShieldSoul:onBlock()

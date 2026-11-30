@@ -10,6 +10,7 @@ function BigShot:init(x, y)
     self.physics.direction = math.pi
     self.physics.speed = 0
     self.damage = 22
+    self.is_green = true
     self.target = "ALL"
     self.collider = Hitbox(self, 7, 5, 61, 43)
     self.remove_offscreen = false
