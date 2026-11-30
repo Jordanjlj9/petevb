@@ -70,14 +70,21 @@ function Holes:onArenaEnter()
             end)
         end
     end)
-    for _, r in ipairs(RIDERS) do
+    for i, r in ipairs(RIDERS) do
         self.timer:after(r[1], function()
-            local rider = self:spawnBullet("pete_rider", 660, r[2], -8.6)
+            -- most of them are cowboys in hats on their horses; every fourth one is the lasso rider
+            local rider = self:spawnBullet("pete_rider", 660, r[2], -8.6, false, i % 4 ~= 0)
             rider.bob = true
             rider.base_y = r[2]
             rider.bob_t = MathUtils.random() * 0.8
         end)
     end
+    -- (10.28) the riders still on screen all vanish at once as the attack wraps up (part 2, 106.5)
+    self.timer:after(10.28, function()
+        for _, b in ipairs(self.bullets) do
+            if not b:isRemoved() then b:remove() end
+        end
+    end)
     for _, t in ipairs(CROSS) do
         self.timer:after(t, function() self:crosshair() end)
     end

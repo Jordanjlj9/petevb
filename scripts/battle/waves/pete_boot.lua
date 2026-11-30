@@ -9,9 +9,12 @@
 --         off the top of the screen; at 5.5 its other end (another head) leaves the boot and
 --         rises to hang over the box (6.2)
 --   7.17  it turns sideways and spits pellets down, then is pulled back up (7.5-8.1); the boot sinks
---   8.1-9.1  pellets rain down from above; 8.5 the boot drops back through the box upside down
+--   8.1-8.7  pellets rain down from above while the boot sinks away; 8.97 Pete crouches and shuffles back
 --   9.57  the party comes back; 9.87 the box spins away
 local BootWave, super = Class(Wave)
+
+-- how far right of his spot Pete stands while he swings the boot (part 2, 69.3-77.9)
+local SWING_DX = 90
 
 local CX = 321.5
 local BOX_A = { y = 190.5, outer = 229 }   -- box while the boot comes down
@@ -64,12 +67,27 @@ function BootWave:onArenaEnter()
     battle:addChild(boot)
     self.boot = boot
 
+    -- everything below is pinned to the time since the bubble closed, so a long bounce or a slow
+    -- frame can't push the rest of the attack late
+    self.boot_clock = 0
     self.timer:script(function(wait)
+        local function upTo(t) while self.boot_clock < t do wait() end end
         wait(0.07)
         self.timer:tween(0.27, sign, { y = 30 }, "out-quad")
         wait(0.27)
-        -- 0.34 Pete swings
+        -- 0.34 Pete swings: he steps over to the right of the box and swings the boot round on its
+        -- chain the whole time (8.97 he crouches again and shuffles back to his spot, 9.1-9.65)
         Game.battle:addChild(PopText("Swing!!", 418, 142, { 0.7, 0.7, 0.7 }, 18, 0.6, -0.15))
+        local pete = Game.battle.encounter.pete
+        if pete then
+            self.pete_home = { pete.x, pete.y }
+            pete:setAnimation("dark_swing")
+            pete.x = pete.x + SWING_DX
+            self.timer:after(8.97 - 0.34, function()
+                pete:setAnimation("dark")
+                self.timer:after(0.13, function() pete:slideTo(self.pete_home[1], self.pete_home[2], 0.55) end)
+            end)
+        end
         wait(0.53)
         -- 0.87 the party fades out
         showParty(false)
@@ -106,33 +124,33 @@ function BootWave:onArenaEnter()
             a.size, b.size = 0.65, 0.65
             wait(i == 3 and 0.13 or 0.1)
         end
-        while self.bouncing do wait() end
-        wait(0.55)
+        while self.bouncing and self.boot_clock < 3.1 do wait() end
+        upTo(3.2)
         -- 3.2 eyes peek out of the boot
         boot:setSprite("bullets/boot_big_3")
-        wait(0.18)
+        upTo(3.38)
         -- 3.38 the worm shoots up out of it
         boot:setSprite("bullets/boot_big_4")
         Assets.playSound("bigcut")
         local worm = self:spawnBullet("pete_bootworm", CX + 4, BOOT_REST - 61 + 4, BOOT_REST - 61 + 30)
         self.worm = worm
         self.worm_rising = true
-        wait(2.12)
+        upTo(5.5)
         -- 5.5 its other end comes out of the boot and rises to hang over the box
         self.worm_rising = false
         worm.lower_head = true
         worm.bottom = BOOT_REST - 61
         self.timer:tween(0.7, worm, { bottom = 185 }, "out-quad")
-        wait(0.7)
+        upTo(6.2)
         -- 6.2-7.17 it hangs there, swaying
         self.timer:tween(0.5, worm, { sway = -25 }, "in-out-sine")
-        wait(0.5)
+        upTo(6.7)
         self.timer:tween(0.47, worm, { sway = 12 }, "in-out-sine")
-        wait(0.47)
+        upTo(7.17)
         -- 7.17 it turns sideways, lifts a little and spits
         worm:setSide(true)
         self.timer:tween(0.25, worm, { bottom = 171 }, "out-quad")
-        wait(0.17)
+        upTo(7.34)
         local spits = {
             { 0.00, -4, 0, 10 }, { 0.16, 4, -0.3, 11 }, { 0.16, -6, -1.2, 10 }, { 0.30, 2, 1.3, 11 },
             { 0.33, -2, 0, 12 }, { 0.43, 6, 0.6, 10 }, { 0.50, -8, -0.8, 11 }, { 0.56, 0, 0.2, 12 },
@@ -144,28 +162,20 @@ function BootWave:onArenaEnter()
                 self:spawnBullet("pete_pellet", wx + s[2], worm.bottom + 4, s[3], s[4], 0).size = 0.65
             end)
         end
-        wait(0.2)
-        -- 7.5 pulled back up and away; the boot sinks out of sight
-        self.timer:tween(0.55, worm, { bottom = -30 }, "in-quad")
-        self.timer:after(0.15, function()
-            self.timer:tween(0.15, boot, { y = BOOT_REST + 70 }, "in-quad")
-        end)
-        wait(0.6)
+        upTo(7.5)
+        -- 7.5 pulled back up and away (off the top by ~7.95); the boot starts sinking a little before
+        -- and is through the bottom of the screen by 8.25 (part 2, 76.3-77.2)
+        self.timer:tween(0.4, worm, { bottom = -30 }, "in-quad")
+        self.timer:tween(0.6, boot, { y = SCREEN_HEIGHT + 160 }, "in-quad", function() boot.visible = false end)
+        upTo(8.1)
         worm:remove()
-        -- 8.1-9.1 pellets rain down from above
+        -- 8.1-8.7 pellets rain down from above, spreading out as they fall (gone by ~9.5)
         for i = 1, 14 do
+            upTo(8.1 + (i - 1) * 0.045)
             self:spawnBullet("pete_pellet", 325 + MathUtils.random(-22, 22), -8, MathUtils.random(-38, 38) / 10, 10, 0).size = 0.65
-            if i == 6 then
-                -- 8.5 the boot drops back down from the top, upside down, and falls through the box
-                boot.rotation = math.pi
-                boot.x, boot.y = 324, -60
-                boot.physics.speed_y = 10
-                boot.physics.gravity = 1.2
-            end
-            wait(0.07)
         end
         -- 9.57 the party comes back
-        wait(0.48)
+        upTo(9.57)
         showParty(true)
     end)
     return true
@@ -200,6 +210,7 @@ function BootWave:growBox()
 end
 
 function BootWave:update()
+    self.boot_clock = (self.boot_clock or 0) + DT
     super.update(self)
     local boot = self.boot
     if self.bouncing and boot.physics.speed_y > 0 and boot.y >= BOOT_REST then
@@ -240,7 +251,10 @@ function BootWave:onEnd()
         Game.battle:addChild(ArenaSpin(cx, cy, BOX_B.outer, true))
     end
     local pete = Game.battle.encounter.pete
-    if pete then pete:setAnimation("idle") end
+    if pete then
+        if self.pete_home then pete:setPosition(self.pete_home[1], self.pete_home[2]) end
+        pete:setAnimation("idle")
+    end
 end
 
 return BootWave

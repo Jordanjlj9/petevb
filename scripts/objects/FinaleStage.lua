@@ -6,35 +6,9 @@
 ---@class FinaleStage : Object
 local FinaleStage, super = Class(Object)
 
--- line start, line fully lit, text. The timings are the recording's (4 fps); the words are Pete's
--- own announcer patter, written for this game (the recording's captions are the lyrics of the fan
--- song, which aren't reproduced here).
-local LYRICS = {
-    { 114.0, 114.5, "Howdy, howdy!" },
-    { 115.0, 115.0, "Step right up!" },
-    { 116.0, 117.25, "It's the BIIIIIIIIG SHOWDOWN!" },
-    { 118.0, 119.5, "Hold onto yer hats, folks!" },
-    { 120.25, 123.0, "My little pardner's in the spotlight!" },
-    { 124.0, 124.25, "Round 'em up!" },
-    { 124.5, 125.0, "Don't be shy now!" },
-    { 125.5, 126.0, "Pick a volunteer!" },
-    { 126.25, 126.75, "Any one'll do!" },
-    { 127.0, 127.75, "Give us a holler!" },
-    { 128.0, 128.5, "Stomp them boots!" },
-    { 129.0, 129.25, "Can ya feel it?" },
-    { 129.5, 130.25, "Here we go-o!" },
-    { 130.5, 131.75, "Twirl that Lightner like a lasso!" },
-    { 132.25, 133.5, "Keep 'em up off the dang ground!" },
-    { 133.75, 134.25, "Up high!" },
-    { 134.5, 135.0, "Down low!" },
-    { 135.25, 136.0, "Now watch real close!" },
-    { 136.25, 136.75, "YEE-HAW!", 137.0 },
-    { 137.5, 138.5, "Ridin' high on the range!" },
-    { 138.75, 140.25, "Spinnin' round like a tumbleweed in a twister!!!" },
-    { 140.5, 141.75, "Now settle up, it's time to pay yer dues!" },
-    { 142.0, 142.5, "And as fer me...!" },
-    { 142.75, 143.25, "I'LL BE TAKIN' YER", 143.5 },
-}
+-- The captions along the bottom come from finale_captions.lua in the mod's main folder, so the
+-- words can be changed there without touching any code.
+local LYRICS = modRequire("finale_captions")
 
 -- what Susie and Ralsei do (both in sync): {time, frames, seconds per frame, loop}
 local POSES = {

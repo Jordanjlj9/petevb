@@ -91,6 +91,8 @@ function actor:init()
         -- the end of YEE-HAW! (part 3, 34.27-35.07, sheet cells 182-184 and 202): when the head
         -- snaps back in he's yanked over to the right, staggers, then stomps back to his spot
         ["dark_recoil"]     = { "dark_recoil", 1, false, frames = { 2 } },
+        -- swinging the boot round on its chain (turn 2, part 2 69.27-77.9; sheet cells 236-239)
+        ["dark_swing"]      = { "dark_swing", 1 / 8, true },
         ["dark_recoilwalk"] = { "dark_recoil", 1 / 15, true, frames = { 3, 4, 1 } },
         ["dark_gunup"] = { "dark_shoot", 1 / 12, false, frames = { 7, 8, 9 } },
         -- "Lock and loaded" (part 2, 29.2-29.6): aims, BLAM!!! (muzzle flash), recoil
@@ -123,6 +125,7 @@ function actor:init()
         ["dark_vb"]    = { -23, -5 },
         ["dark_tap"]   = { -9, -11 },
         ["dark_recoil"] = { -19, -7 },
+        ["dark_swing"]  = { -12, -3 },
     }
 end
 

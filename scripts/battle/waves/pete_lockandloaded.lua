@@ -133,25 +133,27 @@ function LockAndLoaded:signIn()
     self.sign = sign
 end
 
---- The first shot bursts out through the sign: it flies off spinning and falls apart.
+--- The first shot bursts out through the sign: it's knocked up and off the top right corner,
+--- spinning (gone in ~0.1 s, r2 31.40-31.50), leaving a few grey bits of it drifting in the air
+--- (31.47-31.67).
 function LockAndLoaded:signBreak()
     local sign = self.sign
     if not sign or sign:isRemoved() then return end
     Assets.playSound("break2")
-    sign.physics.speed_x = -5
-    sign.physics.speed_y = -9
-    sign.physics.gravity = 1
-    sign.graphics.spin = -0.35
-    sign:fadeOutAndRemove(0.3)
-    for _ = 1, 7 do
-        local bit = Rectangle(sign.x + MathUtils.random(20, 110), sign.y + MathUtils.random(30, 80), 4, 4)
-        bit:setColor(1, 1, 1)
+    sign.physics.speed_x = 32
+    sign.physics.speed_y = -40
+    sign.graphics.spin = -0.5
+    self.timer:after(0.25, function() sign:remove() end)
+    for i = 1, 3 do
+        local bit = Sprite("battle/sign_bit_" .. i, sign.x + MathUtils.random(-80, 20), sign.y + MathUtils.random(-40, 10))
+        bit:setScale(2)
+        bit:setColor(0.6, 0.6, 0.6)
         bit.layer = BATTLE_LAYERS["above_arena"]
-        bit.physics.speed_x = MathUtils.random(-4, 4)
-        bit.physics.speed_y = MathUtils.random(-6, 1)
-        bit.physics.gravity = 0.8
+        bit.physics.speed_x = MathUtils.random(-1, 1)
+        bit.physics.speed_y = MathUtils.random(-1.5, 0.5)
+        bit.physics.gravity = 0.05
         Game.battle:addChild(bit)
-        bit:fadeOutAndRemove(0.6)
+        self.timer:after(0.15, function() bit:fadeOutAndRemove(0.15) end)
     end
 end
 

@@ -21,8 +21,15 @@ local DANCE_DX, DANCE_DY = 120, 5  -- where Pete dances, from his usual spot
 local STOMPS = { 24.43, 26.43, 27.43, 28.37, 30.30 }
 local TAPS = { 23.30, 25.77, 29.63 }
 -- the box getting kicked around (21.10-21.70): {time, angle in degrees}
-local WOBBLE = { { 21.10, -22 }, { 21.17, 0 }, { 21.23, -13 }, { 21.30, 19 }, { 21.37, -12 }, { 21.43, 15 },
-    { 21.50, -30 }, { 21.57, -14 }, { 21.63, -6 }, { 21.70, 0 } }
+-- (re-measured at 15 fps: it really gets thrown about, nearly a diamond at times, and squashes
+-- and stretches as it goes)
+local WOBBLE = { { 21.07, 0 }, { 21.13, -45 }, { 21.20, -40 }, { 21.27, 20 }, { 21.33, -45 }, { 21.40, 10 },
+    { 21.47, -38 }, { 21.53, -28 }, { 21.60, -5 }, { 21.67, -3 }, { 21.73, 0 } }
+-- its outer width and height while it's thrown about
+local WOBBLE_W = { { 21.07, 228 }, { 21.20, 250 }, { 21.27, 270 }, { 21.33, 228 }, { 21.40, 200 }, { 21.47, 240 },
+    { 21.53, 300 }, { 21.60, 300 }, { 21.67, 310 }, { 21.73, 320 } }
+local WOBBLE_H = { { 21.07, 228 }, { 21.20, 205 }, { 21.27, 215 }, { 21.33, 228 }, { 21.40, 250 }, { 21.47, 222 },
+    { 21.53, 205 }, { 21.60, 212 }, { 21.67, 222 }, { 21.73, 228 } }
 -- the box knocked down by the landing: {time, y offset}
 local DROP = { { 22.23, 0 }, { 22.30, 8 }, { 22.37, 22 }, { 22.43, 31 }, { 22.50, 34 }, { 22.57, 36 },
     { 22.63, 35 }, { 22.70, 31 }, { 22.77, 22 }, { 22.83, 16 }, { 22.90, 0 } }
@@ -73,13 +80,10 @@ function Stomp:onArenaEnter()
         boot:slideTo(330, -60, 0.2, "in-out-sine")
         untilT(21.43)
         boot:slideTo(420, -260, 0.15, "in-quad")
-        -- the box stretches out while it settles
-        local st = { w = W1 }
-        self.timer:tween(0.27, st, { w = W2 }, "out-quad")
-        self.timer:during(0.3, function() arena:setSize(st.w - 8, H - 8) end)
-        untilT(21.70)
+        untilT(21.73)
         self.wobbling = false
         arena.rotation = 0
+        arena:setSize(W2 - 8, H - 8)
         -- 21.90 the leg comes down
         untilT(21.90)
         boot:setPosition(BOOT_X + 5, -120)
@@ -224,6 +228,7 @@ function Stomp:update()
     local rec = T0 + self.clock
     if self.wobbling then
         arena.rotation = math.rad(sample(WOBBLE, rec))
+        arena:setSize(sample(WOBBLE_W, rec) - 8, sample(WOBBLE_H, rec) - 8)
     elseif self.dropping then
         arena:setPosition(CX, CY + sample(DROP, rec))
     elseif self.tip_at then
