@@ -282,8 +282,8 @@ function Draw_:update()
                 c.physics.speed_x = 6.5
                 c.physics.speed_y = -18
             else
-                c.physics.speed_x = 10 + (#self.cowboys - i) * 1.2
-                c.physics.speed_y = -13 - (#self.cowboys - i) * 0.9
+                c.physics.speed_x = 13 + (#self.cowboys - i) * 1.5
+                c.physics.speed_y = -20 - (#self.cowboys - i) * 1.0
             end
             c.physics.gravity = 1.5
             c.falling = true

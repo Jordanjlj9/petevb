@@ -66,8 +66,8 @@ function DrawShell:burst()
     Game.battle.timer:after(0.07, function()
         if self:isRemoved() then return end
         -- a grey splat flecked with green (recording 179.6, 186.0, 192.8)
-        self:setColor(0.62, 0.62, 0.62)
-        self.sprite:setAnimation({ "bullets/green_bullet", 1 / 20, false, frames = { 3, 4, 5, 6, 7 },
+        self:setColor(0.8, 0.8, 0.8)
+        self.sprite:setAnimation({ "bullets/green_bullet", 1 / 12, false, frames = { 3, 3, 4, 5, 6, 7 },
             callback = function() self:remove() end })
     end)
 end
