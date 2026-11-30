@@ -10,6 +10,7 @@ function PeteShot:init(x, y, dir, speed, color, shieldable)
     elseif color == "yellow" then tex = "bullets/pete_bullet_yellow"
     elseif color == "white" then tex = "bullets/small_shot_side" end
     super.init(self, x, y, tex)
+    self.bullet_shaped = true -- [Z] can burst it right at the SOUL (ShieldSoul)
 
     self:setScale(2)
     self.physics.direction = dir

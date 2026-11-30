@@ -9,7 +9,8 @@
 --   2.2-4.7  thirteen shots from all round (light blue far off, red within 260 px), turn the
 --         shield to block them ("bell")
 --   4.87  the big green shell from the right. It slows against the shield and pushes through to
---         hit the whole party (6.6, "hurt"), unless you press [Z] at the shield to burst it
+--         hit the whole party (6.6, "hurt"), unless you press [Z] once it is through the shield,
+--         right on the SOUL, to burst it
 --   7.67  the party and Pete come back; 7.97 the box spins away
 local LockAndLoaded, super = Class(Wave)
 

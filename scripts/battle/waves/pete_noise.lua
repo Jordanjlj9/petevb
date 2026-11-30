@@ -103,37 +103,19 @@ end
 --- ("badexplosion", matched in the recording) that drifts and fades by 137.8.
 function Noise:smokeBurst()
     Assets.playSound("badexplosion")
-    local puff = Object(0, 0)
+    -- the sheet's own smoke cloud (cells 512-513), filling the bottom-left corner: white puffs for a
+    -- frame (136.9), then the inverted picture in grey that fades out (137.0-137.8)
+    local puff = Sprite("bullets/smoke_1", 0, 250)
+    puff:setScale(2)
     puff.layer = BATTLE_LAYERS["above_ui"]
-    puff.t = 0
-    local blobs = {}
-    for i = 1, 14 do
-        table.insert(blobs, { x = MathUtils.random(-20, 190), y = MathUtils.random(330, 500), r = MathUtils.random(26, 58) })
-    end
-    puff.update = function(o)
-        Object.update(o)
-        o.t = o.t + DT
-        if o.t > 1.0 then o:remove() end
-    end
-    puff.draw = function(o)
-        local k = math.min(1, o.t / 0.12)
-        local a = o.t < 0.35 and 1 or math.max(0, 1 - (o.t - 0.35) / 0.6)
-        love.graphics.setLineWidth(3)
-        for _, b in ipairs(blobs) do
-            local r = b.r * (0.6 + 0.4 * k + o.t * 0.25)
-            Draw.setColor(0, 0, 0, a)
-            love.graphics.circle("fill", b.x, b.y - o.t * 20, r + 3)
-        end
-        for _, b in ipairs(blobs) do
-            local r = b.r * (0.6 + 0.4 * k + o.t * 0.25)
-            local g = o.t < 0.3 and 1 or 0.75
-            Draw.setColor(g, g, g, a)
-            love.graphics.circle("fill", b.x, b.y - o.t * 20, r)
-        end
-        love.graphics.setLineWidth(1)
-        Draw.setColor(1, 1, 1, 1)
-    end
     Game.battle:addChild(puff)
+    -- (on the battle's own timer, so it still fades if the attack ends first)
+    local timer = Game.battle.timer
+    timer:after(0.1, function()
+        puff:setSprite("bullets/smoke_2")
+        puff:setColor(0.75, 0.75, 0.75)
+        timer:tween(0.8, puff, { alpha = 0 }, "in-quad", function() puff:remove() end)
+    end)
 end
 
 function Noise:onStart()

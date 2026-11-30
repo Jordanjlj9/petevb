@@ -43,33 +43,32 @@ function ShieldSoul:update()
         self.flash_timer = self.flash_timer - DTMULT
     end
     if self.pulse and self.pulse > 0 then self.pulse = math.max(0, self.pulse - DT) end
-    -- [Z] when a green bullet is about to reach the SOUL (pushing through the shield, or flying
-    -- in close): it shatters, like the shell in the intro
+    -- [Z] when a bullet-shaped bullet (a shell, a cartridge, the big green shell; not the round
+    -- spit or the orbs) is right on top of the SOUL itself, past the shield: it shatters. Pressing
+    -- it while the bullet is still out at the shield does nothing.
     if Input.pressed("confirm") then
-        local b = self.green_push
-        if not (b and not b:isRemoved() and b.pushing) then
-            b = self:closestGreen()
-        end
+        local b = self:closestShell()
         if b then self:greenShatter(b) end
     end
 end
 
---- The nearest green bullet heading for the SOUL that's close enough to burst with [Z].
-function ShieldSoul:closestGreen()
+--- The nearest bullet-shaped bullet that has got past the shield and is about to hit the SOUL.
+function ShieldSoul:closestShell()
     local best, bd = nil, math.huge
     for _, b in ipairs(Game.stage:getObjects(Bullet)) do
-        local green = b.is_green or b.green or b.kind == "orb"
-        if green and not b.reflected and not b:isRemoved() and b.collidable ~= false then
-            -- distance from the SOUL to the bullet's near edge
-            local reach = math.max(b.width or 0, b.height or 0) * math.abs(b.scale_x or 1) / 2
+        if b.bullet_shaped and not b.reflected and not b:isRemoved() and b.collidable ~= false then
+            -- distance from the SOUL to the bullet's near end (half its hitbox's long side)
+            local c = b.collider
+            local w, h = (c and c.width) or b.width or 0, (c and c.height) or b.height or 0
+            local reach = math.max(w, h) * math.abs(b.scale_x or 1) / 2
             local d = MathUtils.dist(self.x, self.y, b.x, b.y) - reach
-            if d < self.radius + 30 and d < bd then best, bd = b, d end
+            if d < self.radius - 10 and d < bd then best, bd = b, d end
         end
     end
     return best
 end
 
---- [Z] on a green bullet held at the shield: it flashes pale and bursts into bits, harmlessly.
+--- [Z] on a bullet right at the SOUL: it flashes pale and bursts into bits, harmlessly.
 function ShieldSoul:greenShatter(b)
     b.pushing = false
     b.collidable = false

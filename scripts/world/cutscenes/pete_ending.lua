@@ -9,7 +9,7 @@ return {
         cutscene:wait(1 / 30)
         local cam = Game.world.camera
         cam.keep_in_bounds = true
-        cam:setPosition(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+        if not Game.world.pete_bundle then cam:setPosition(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2) end
         cutscene:setTextboxTop(false)
 
         local kris = cutscene:getCharacter("kris")
@@ -24,17 +24,25 @@ return {
             pete = cutscene:spawnNPC("pete", px, py)
         end
 
-        -- (216) Pete flat on the ground where he fell, the party still tied up in one bundle
-        pete:setPosition(420, 282)
-        pete.visible = true
-        pete.alpha = 1
-        pete:setAnimation("prone")
-        for _, c in ipairs(party) do if c then c.visible = false end end
-        local bundle = Sprite("party/bundle_6", 225, 280)
-        bundle:setOrigin(0.5, 1)
-        bundle:setScale(2)
-        Game.world:spawnObject(bundle, "below_ui")
-        cutscene:wait(2.9)
+        -- (215.77) Pete flat on the ground where he fell, the party still tied up in one bundle
+        -- (the battle already set this up on its last frame; this covers any other way in)
+        local bundle = Game.world.pete_bundle
+        if not bundle then
+            pete:setPosition(420, 282)
+            pete.visible = true
+            pete.alpha = 1
+            pete:setAnimation("prone")
+            for _, c in ipairs(party) do if c then c.visible = false end end
+            bundle = Sprite("party/bundle_6", 225, 280)
+            bundle:setOrigin(0.5, 1)
+            bundle:setScale(2)
+            Game.world:spawnObject(bundle, "below_ui")
+            Game.world.pete_ending_at = love.timer.getTime()
+        end
+        Game.world.pete_bundle = nil
+        -- (219.0, 3.23 s after the cut) Susie cuts them free
+        local since = love.timer.getTime() - (Game.world.pete_ending_at or love.timer.getTime())
+        cutscene:wait(math.max(0.1, 3.23 - since))
 
         -- (219.0) Susie hacks through the rope with her axe: the coil splits in two and the
         -- halves fly off and fade (219.2-220.1); everyone's standing where the bundle was

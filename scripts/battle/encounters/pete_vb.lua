@@ -851,16 +851,51 @@ function PeteVB:afterFinale(cutscene)
     cutscene:wait(0.8)
     pete_say(cutscene, "...")
     pete_say(cutscene, "I don't.\nI'm fresh\nout of\nideas...")
-    -- (213.7) he lets the flag drop... (215.7) and falls flat on the ground
+    -- (213.7) he lets the flag drop... and at 215.77 the picture cuts straight from the battle to
+    -- the set with him already lying flat where he fell: no fall in the battle, no pause, no fade.
     pete:setAnimation("dark_end_drop")
-    cutscene:wait(2.0)
-    pete:setAnimation("dark_end_fall")
+    cutscene:wait(2.07)
     Assets.playSound("impact")
-    cutscene:wait(0.5)
-    -- straight back to the set (no battle transition, so Kristal won't call onReturnToWorld
-    -- itself); the ending starts once the intro cutscene that started the battle resumes
+    -- (no battle transition, so Kristal won't call onReturnToWorld itself; the ending cutscene
+    -- starts once the intro cutscene that started the battle resumes, but the set is already
+    -- arranged for it on this very frame)
     self:onReturnToWorld({})
     battle:returnToWorld()
+    self:stageEnding()
+end
+
+--- Arranges the set the way the ending opens (part 4, 215.77): the camera on the set, Pete flat
+--- on the ground, the party tied up in one bundle. Done the instant the battle closes so the
+--- first frame back in the world is already the ending.
+function PeteVB:stageEnding()
+    local world = Game.world
+    if not world or world.pete_bundle then return end
+    -- (Kristal only un-hides the world at the start of the next frame, which would leave one
+    -- black frame between the battle and the set)
+    world.visible = true
+    world.active = true
+    local cam = world.camera
+    cam.keep_in_bounds = true
+    cam:setPosition(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+    for _, id in ipairs({ "kris", "susie", "ralsei" }) do
+        local c = world:getCharacter(id)
+        if c then c.visible = false end
+    end
+    local pete = world:getCharacter("pete")
+    if not pete then
+        local px, py = world.map:getMarker("pete")
+        pete = world:spawnNPC("pete", px or 420, py or 282)
+    end
+    pete:setPosition(420, 282)
+    pete.visible = true
+    pete.alpha = 1
+    pete:setAnimation("prone")
+    local bundle = Sprite("party/bundle_6", 225, 280)
+    bundle:setOrigin(0.5, 1)
+    bundle:setScale(2)
+    world:spawnObject(bundle, "below_ui")
+    world.pete_bundle = bundle
+    world.pete_ending_at = love.timer.getTime()
 end
 
 return PeteVB

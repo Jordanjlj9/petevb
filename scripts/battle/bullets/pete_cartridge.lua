@@ -5,6 +5,7 @@ local Cartridge, super = Class(Bullet)
 function Cartridge:init(x, y, dir, speed, green)
     -- the sheet's star cartridges (white or green, two flickering frames); they point up-right
     super.init(self, x, y, green and "bullets/noise_cart_green" or "bullets/noise_cart_white")
+    self.bullet_shaped = true -- [Z] can burst it right at the SOUL (ShieldSoul)
     self:setScale(2)
     self.sprite:play(0.08, true)
     self.rotation = dir + math.pi / 4

@@ -53,8 +53,10 @@ from the recordings) against three screen recordings of the video.
 - Pete reacts to what you did each turn (spells, FIGHT, items, SPARE, DEFEND, Check, Intervention);
   his "you emptied my cylinder" lines only play on turns you actually emptied it.
 - Speech bubbles drawn like the fan game's (white box, black outline, same size every time).
-- **Green bullets**: blocked with the shield they slow down and push through - press **[Z]** while
-  one is held at the shield to make it burst; let a green bullet hit the SOUL itself and it bounces
+- **[Z] bursts a bullet** - only the bullet-shaped ones (shells, cartridges, the big green shell;
+  not the round spit or orbs), and only once it's right on top of the SOUL, past the shield.
+- **Green bullets**: blocked with the shield they slow down and push through to the SOUL (that's
+  the moment to press [Z]); let a green bullet hit the SOUL itself and it bounces
   straight back (the big shell, the horse's orbs, the green cartridges, the green HAW!, the
   quick-draw shell and the finale's green cartridge, which flies back into Pete's face).
 - Attacks don't vanish when they hit you (the boot, the horse, the shots...).

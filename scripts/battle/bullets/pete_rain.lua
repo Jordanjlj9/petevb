@@ -5,6 +5,7 @@ local Rain, super = Class(Bullet)
 
 function Rain:init(x, y, dir, drop_x, green)
     super.init(self, x, y, green and "bullets/cart_1" or "bullets/cart_3")
+    self.bullet_shaped = true -- [Z] can burst it right at the SOUL (ShieldSoul)
     self:setScale(1.5)
     self.green = green
     self.drop_x = drop_x

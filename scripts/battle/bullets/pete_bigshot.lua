@@ -6,6 +6,7 @@ local BigShot, super = Class(Bullet)
 
 function BigShot:init(x, y)
     super.init(self, x, y, "bullets/green_bullet_1")
+    self.bullet_shaped = true -- [Z] can burst it right at the SOUL (ShieldSoul)
     self:setScale(2)
     self.physics.direction = math.pi
     self.physics.speed = 0
@@ -53,7 +54,7 @@ function BigShot:onCollide(soul)
     end
 end
 
---- [Z] at the shield: pale flash, then it bursts into bits (frames from the ambush).
+--- [Z] right at the SOUL: pale flash, then it bursts into bits (frames from the ambush).
 function BigShot:shatter()
     self:setSprite("bullets/green_bullet_2")
     Game.battle.timer:after(1 / 30, function()
