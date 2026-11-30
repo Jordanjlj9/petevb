@@ -113,6 +113,8 @@ return {
         cutscene:text("* But after all this,\nI wonder...")
         -- (238) he gets up; the ending song starts
         Game.world.music:play("pete_ending", 1, 1)
+        -- it plays once and stops, like the video (it isn't a loop)
+        Game.world.music:setLooping(false)
         pete:setAnimation("rise")
         cutscene:wait(0.4)
         pete:setAnimation("sad")

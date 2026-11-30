@@ -64,7 +64,7 @@ from the recordings) against three screen recordings of the video.
   cowboys, white shots to dodge and a green shell to let hit you; Kris's HP icon gets the cowboy hat.
 - The background goes dark only on Pete's last line before each attack, and the party fades out
   during attacks, like the video.
-- Battle theme: `assets/music/pete_battle.ogg`, one seamless loop (130.76 s) cut from the recording.
+- Battle theme: `assets/music/pete_battle.ogg`, one seamless loop (130.76 s): the ogg file supplied with the recordings.
 
 ## Art
 
