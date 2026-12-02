@@ -9,6 +9,7 @@ function Mod:init()
         bullet.destroy_on_hit = false
     end)
     Mod:hookSpeechBubbles()
+    Mod:hookSetProps()
     -- Like the ShadowCrystal fights, the Grand Finale can't kill you: you're left on 1 HP.
     Utils.hook(PartyBattler, "removeHealth", function(orig, battler, amount, swoon)
         local enc = Game.battle and Game.battle.encounter
@@ -47,6 +48,29 @@ end
 -- on the white battle background) and a little tail, always the same size (134x88) whatever is
 -- said. Pete's tail points right at him; the party's point left at whoever's talking.
 local BUB_W, BUB_H, BUB_TAIL = 134, 88, 22
+--- The big cactus on the left of Pete's set and the tumbleweed in the middle are props standing
+--- on the floor: whoever walks or lies behind them is hidden by them (the recording: Pete's glove
+--- goes behind the tumbleweed when he falls, r4 216). They're cut out of the set picture and drawn
+--- as objects sorted by where they stand.
+local SET_PROPS = {
+    -- { sprite, left x, bottom y (where it stands) }
+    { "props/cactus_big", 0, 480 },
+    { "props/tumbleweed", 316, 322 },
+}
+
+function Mod:hookSetProps()
+    Utils.hook(World, "setupMap", function(orig, world, ...)
+        orig(world, ...)
+        if world.map and world.map.id == "pete_set" then
+            for _, p in ipairs(SET_PROPS) do
+                local spr = Sprite(p[1], p[2], p[3])
+                spr:setOrigin(0, 1)
+                world:spawnObject(spr, "objects")
+            end
+        end
+    end)
+end
+
 function Mod:hookSpeechBubbles()
     local function placeText(bubble)
         bubble.text.x = (bubble.right and BUB_TAIL or 0) + 7
@@ -96,6 +120,22 @@ end
 function PeteRound()
     local enc = Game.battle and Game.battle.encounter
     return (enc and enc.wave_round) or 0
+end
+
+--- A fresh random generator for one visit of an attack, so when an attack comes round again its
+--- pattern is new every time (never just the first one mirrored).
+function PeteRandom()
+    local seed = os.time() * 1000 + math.floor((love.timer.getTime() * 1000) % 1000)
+    local rng = love.math.newRandomGenerator(seed)
+    rng:random(); rng:random()
+    return rng
+end
+
+--- How hard the attacks hit back: 0 normally. Spamming [Z] through the cylinder QTE raises it
+--- (see CylinderQTE): the attacks after that get busier, faster and hurt more.
+function PeteHeat()
+    local enc = Game.battle and Game.battle.encounter
+    return (enc and enc.heat) or 0
 end
 
 --- Shared by the shield attacks: a shot that starts light blue at the screen edge in direction

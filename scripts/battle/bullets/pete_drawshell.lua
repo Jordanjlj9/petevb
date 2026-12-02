@@ -40,7 +40,7 @@ function DrawShell:onCollide(soul)
     self.reflected = true
     self.collidable = false
     self:setColor(1, 1, 1)
-    Assets.playSound("bell", 0.8)
+    if self.wave and self.wave.sfx then self.wave:sfx("bell", 0.8) else Assets.playSound("bell", 0.8) end
     -- a short stop on the SOUL, then straight back to the right
     self.physics.speed = 0
     self.rotation = 0
@@ -62,7 +62,7 @@ function DrawShell:burst()
     self.physics.speed = 0
     self:setSprite("bullets/green_bullet_2")
     self:setColor(0.75, 0.75, 0.75)
-    Assets.playSound("break2")
+    if self.wave and self.wave.sfx then self.wave:sfx("break2") else Assets.playSound("break2") end
     Game.battle.timer:after(0.07, function()
         if self:isRemoved() then return end
         -- a grey splat flecked with green (recording 179.6, 186.0, 192.8)

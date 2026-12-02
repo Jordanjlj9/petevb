@@ -307,6 +307,13 @@ local function pete_say(cutscene, text)
     cutscene:battlerText(Game.battle.encounter.pete, text, { x = at[1], y = at[2] })
 end
 
+--- One of Pete's lines that ISN'T from the recordings: in the text box, in his voice (the bubbles
+--- are kept for the lines the recordings have).
+local function pete_box(cutscene, text)
+    text = text:gsub("\n", " "):gsub("%s+", " ")
+    cutscene:text("[voice:pete]* " .. text)
+end
+
 --- Textbox line with a portrait. The video uses a smaller, proportional font for these.
 local function talk(cutscene, text, face, who)
     cutscene:text(text, face, who, { font = { "main", 24 } })
@@ -329,7 +336,6 @@ function PeteVB:getDialogueCutscene()
     self.finale_turn = self.cylinder_unlocked and not self.finale_done and pete.mercy >= PETE_FINALE_MERCY
     if turn == 1 then
         return function(cutscene)
-            self:reactLine(cutscene)
             say(cutscene, "ralsei", "But why us\nspecifically\nMr. Pete?")
             say(cutscene, "ralsei", "Why do you\nneed to get\nrid of us?")
             pete:setAnimation("talk")
@@ -342,7 +348,6 @@ function PeteVB:getDialogueCutscene()
         end
     elseif turn == 2 then
         return function(cutscene)
-            self:reactLine(cutscene)
             say(cutscene, "susie", "Okay so,\nyou need to\nlike, relax\nokay.")
             say(cutscene, "susie", "You're going\nto pop a\nvein if you\ndo...")
             pete:setAnimation("aim")
@@ -359,7 +364,6 @@ function PeteVB:getDialogueCutscene()
         end
     elseif turn == 3 then
         return function(cutscene)
-            self:reactLine(cutscene)
             say(cutscene, "ralsei", "Please, Pete!")
             say(cutscene, "ralsei", "Things don't\nhave to end\nlike this!")
             pete:setAnimation("reload")
@@ -401,15 +405,19 @@ function PeteVB:getDialogueCutscene()
                 cutscene:wait(10 / 15)
                 return
             end
-            self:reactLine(cutscene)
+            local _, round = self:getDTurn()
             if self.empty_this_turn then
-                -- they emptied his cylinder: his line from the video
-                self:peteLine(cutscene, self:dLine(d, "comeback"))
+                -- they emptied his cylinder: his line from the video (the first time round; after
+                -- that it's a new line, so it goes in the text box)
+                self:peteLine(cutscene, self:dLine(d, "comeback"), (round or 0) > 0)
             else
-                -- nobody touched his cylinder this turn
-                self:peteLine(cutscene, self:quietLine(d))
+                -- nobody touched his cylinder this turn (not in the recordings: text box)
+                self:peteLine(cutscene, self:quietLine(d), true)
             end
             pete:setAnimation("idle")
+            -- anything new (not from the recordings) only comes once the recording's lines for
+            -- this turn are used up: never in front of them, and in the text box
+            self:extraLines(cutscene, (round or 0) > 0)
             if d.dark then
                 goDark(pete)
                 pete_say(cutscene, d.dark)
@@ -620,12 +628,32 @@ function PeteVB:reactLine(cutscene)
     end
     if not key then return end
     pete:setAnimation("talk")
-    pete_say(cutscene, pick(key))
+    pete_box(cutscene, pick(key))
     pete:setAnimation("idle")
 end
 
+--- New lines after the recording's for this turn: a reaction to what the party did (the second
+--- time round and later) and the INTERVENTION talk if they called one.
+function PeteVB:extraLines(cutscene, reactions)
+    if reactions then self:reactLine(cutscene) end
+    local scene = self.pending_intervention
+    self.pending_intervention = nil
+    if scene then
+        for _, line in ipairs(scene) do
+            if line[2] then
+                talk(cutscene, line[1], line[2], line[3])
+            elseif line.pete then
+                pete_box(cutscene, line[1])
+            else
+                cutscene:text(line[1])
+            end
+        end
+    end
+end
+
 --- A Pete line; right after a cylinder was emptied he reloads ("6/6" + CLICK!) while saying it.
-function PeteVB:peteLine(cutscene, text)
+--- `boxed`: it's not one of the recording's lines, so it goes in the text box.
+function PeteVB:peteLine(cutscene, text, boxed)
     local pete = self.pete
     if self.reload_next then
         self.reload_next = false
@@ -634,7 +662,7 @@ function PeteVB:peteLine(cutscene, text)
         Game.battle:addChild(PopText("6/6", pete.x - 64, pete.y - 96, { 0.75, 0.75, 0.75 }, 28, 1.6))
         Game.battle:addChild(PopText("CLICK!", pete.x - 70, pete.y - 54, { 0.7, 0.7, 0.7 }, 14, 1.2, -0.15))
     end
-    pete_say(cutscene, text)
+    if boxed then pete_box(cutscene, text) else pete_say(cutscene, text) end
 end
 
 ---------------------------------------------------------------------------
@@ -734,7 +762,17 @@ function PeteVB:emptyCylinder(cutscene, who, enemy)
     -- the turn before the finale (MERCY 78+) he only says "..." like the video
     local d = (self.pete.mercy >= 78 and DTURNS[#DTURNS]) or self:getDTurn() or DTURNS[1]
     local reloading = self.reload_next
-    self:peteLine(cutscene, self:dLine(d, who) or "Quit it.")
+    local line = self:dLine(d, who) or "Quit it."
+    if line:find("seeing\nwhat I'm", 1, true) then
+        -- he turns round and looks straight out at us while he says it (r4 0-1.5)
+        self.reload_next = false
+        pete:setAnimation("look_out")
+        pete_say(cutscene, line)
+        self.reload_next = reloading
+    else
+        local _, round = self:getDTurn()
+        self:peteLine(cutscene, line, (round or 0) > 0 or line == "Quit it.")
+    end
     if reloading then
         -- back to staring at Kris for the next try
         pete:setAnimation("stare")

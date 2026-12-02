@@ -113,7 +113,7 @@ function Draw_:onArenaEnter()
             self:lineUp(round.tops)
             self.pete:setAnimation("dark_ready")
             untilT(times[2])
-            self:dropSign()
+            self:dropSign(r)
             -- (DRAW! + 0.13) Pete drops into his crouch, gun out, and aims (dark_draw 4-6, r3 178.53-178.63);
             -- the cut-outs hold still until DRAW! + 0.2, then raise their guns together
             self.timer:after(0.13, function() self.pete:setAnimation("dark_draw") end)
@@ -204,14 +204,30 @@ function Draw_:clearRound()
     self.pete:setAnimation("dark_ready")
 end
 
-function Draw_:dropSign()
+-- What you hear after each DRAW! in the recording (the sting, the shot, the bounce and the cut-outs
+-- going over: r3 178.40-180.75, 184.50-187.15, 191.00-193.62), cut from it and played as one piece.
+-- While it plays the wave's own sounds for those things stay quiet so nothing doubles up.
+local DRAW_CLIPS = { { "petevb_draw1", 2.35 }, { "petevb_draw2", 2.65 }, { "petevb_draw3", 2.62 } }
+
+--- A sound, unless the round's recorded clip is playing (it has it already).
+function Draw_:sfx(name, volume)
+    if self.clip_until and self.clock < self.clip_until then return end
+    Assets.playSound(name, volume)
+end
+
+function Draw_:dropSign(r)
+    local clip = DRAW_CLIPS[r or 1]
+    if clip then
+        Assets.playSound(clip[1])
+        self.clip_until = self.clock + clip[2]
+    end
     local sign = Sprite("battle/sign_draw", 269, -98)
     sign:setScale(2)
     sign:play(0.1, true)
     sign.layer = BATTLE_LAYERS["above_bullets"]
     Game.battle:addChild(sign)
     sign:slideTo(269, -2, 0.27, "out-quad")
-    Assets.playSound("locker")
+    self:sfx("locker")
     self.sign = sign
 end
 
@@ -227,12 +243,12 @@ function Draw_:fire(c, kind)
         local shell = self:spawnBullet("pete_drawshell", mx - 30, my, dir, 12)
         shell.wave = self
         self.shell = shell
-        Assets.playSound("bigcut")
+        self:sfx("bigcut")
     else
         c:setAnimation({ "bullets/clone", 1 / 12, false, frames = { 12, 13, 14, 15, 16 } })
         local b = self:spawnBullet("pete_shot", mx - 10, my, dir, 10, "white")
         b.destroy_on_hit = false
-        Assets.playSound("bigcut", 0.5)
+        self:sfx("bigcut", 0.5)
     end
     c.state = "fired"
 end
@@ -269,7 +285,7 @@ function Draw_:update()
         self.knocked = true
         s:burst()
         Game.battle:shakeCamera(3)
-        Assets.playSound("damage")
+        self:sfx("damage")
         for i, c in ipairs(self.cowboys) do
             c.state = "knocked"
             c:setAnimation({ "bullets/clone", 0.08, true, frames = { 22, 23 } })

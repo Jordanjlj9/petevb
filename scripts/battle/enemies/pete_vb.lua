@@ -175,20 +175,19 @@ function PeteVB:onAct(battler, name)
         return self:reasonText()
 
     elseif name == "Intervention" then
-        -- the party sits Pete down for a little talk (a different one each time)
+        -- the party sits Pete down for a little talk (new: the recordings never use it). It never
+        -- cuts in ahead of the recording's dialogue: the talk itself comes after this turn's lines,
+        -- once the recording's have run out (the second time round the attacks and later).
+        local enc = Game.battle.encounter
+        local _, round = enc:getDTurn()
+        if not round or round == 0 then
+            return "* You tried to sit everyone down for\na talk...\n* Pete's not ready to listen yet."
+        end
         self.interventions = (self.interventions or 0) + 1
         local scenes = PETE_INTERVENTIONS
         local scene = scenes[((self.interventions - 1) % #scenes) + 1]
-        Game.battle:startActCutscene(function(cutscene)
-            for _, line in ipairs(scene) do
-                if line[2] then
-                    cutscene:text(line[1], line[2], line[3], { font = { "main", 24 } })
-                else
-                    cutscene:text(line[1])
-                end
-            end
-        end)
-        return
+        enc.pending_intervention = { unpack(scene, 2) }
+        return scene[1][1]
 
     elseif name == "Distract" then
         self.distracted = true

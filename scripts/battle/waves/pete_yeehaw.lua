@@ -119,25 +119,75 @@ function YeeHaw:onArenaEnter()
         self:setFinished()
     end)
 
-    -- When the attack comes round again: the head swoops high where it swooped low, the E's come
-    -- thicker (in pairs, every other time), there are more Y's and an extra HAW! in the middle.
+    -- The first time it's the recording. When the attack comes round again it's new every time:
+    -- a fresh swooping path for the head, the Y's and HAW!s at new times (sometimes more of them),
+    -- and the E's in a different style (a steady stream, pairs, or volleys of three).
     self.round = PeteRound()
-    self.flip = self.round % 2 == 1
     local ys, haws = YS, HAWS
     if self.round > 0 then
-        ys = TableUtils.copy(YS)
-        for _, t in ipairs({ 21.9, 25.4, 29.7, 31.0 }) do table.insert(ys, t) end
-        haws = { 20.6, 23.7, 26.5, 33.0 }
+        local rng = PeteRandom()
+        self.path = self:makePath(rng)
+        haws = {}
+        local t = 19.4 + rng:random() * 1.6
+        local extra = PeteHeat() > 0 and 0.6 or 0
+        while t < 31.0 do
+            table.insert(haws, t)
+            t = t + 2.4 - extra + rng:random() * 2.6
+        end
+        table.insert(haws, 33.0)
+        ys = {}
+        t = 17.9 + rng:random() * 0.5
+        while t < 32.4 do
+            table.insert(ys, t)
+            t = t + 0.8 + rng:random() * 1.2
+        end
+        self.e_style = ({ "stream", "pairs", "volley" })[rng:random(1, 3)]
+        self.e_rng = rng
     end
+    -- nothing else is hollered for a moment before each HAW! (and while it's coming out), so you
+    -- can always go and meet it without running into an E or a Y
+    self.haw_at = {}
+    for _, t in ipairs(haws) do table.insert(self.haw_at, at(t)) end
     -- Y's
     for _, t in ipairs(ys) do
-        self.timer:after(at(t), function() self:shout("letter_y", 6.5) end)
+        if not self:quietAt(at(t)) then
+            self.timer:after(at(t), function() self:shout("letter_y", 6.5) end)
+        end
     end
     -- HAW's
     for _, t in ipairs(haws) do
         self.timer:after(at(t), function() self:haw() end)
     end
     return true
+end
+
+-- how long before a HAW! nothing else is hollered, and how long after
+local QUIET_BEFORE, QUIET_AFTER = 1.2, 0.35
+
+--- Whether wave time `t` is in the quiet stretch just before (or as) a HAW! comes out.
+function YeeHaw:quietAt(t)
+    for _, h in ipairs(self.haw_at or {}) do
+        if t >= h - QUIET_BEFORE and t < h + QUIET_AFTER then return true end
+    end
+    return false
+end
+
+--- A new path for the head (repeat visits): it swoops between high and low in front of Pete like
+--- in the recording, but never the same way twice. Same start and end as the recording's.
+function YeeHaw:makePath(rng)
+    local path = { PATH[1] }
+    local t, high = PATH[1][1], rng:random() < 0.5
+    while t < 32.4 do
+        t = t + 0.35 + rng:random() * 0.55
+        local y = high and (20 + rng:random() * 70) or (190 + rng:random() * 83)
+        -- now and then it hangs in the middle for a beat
+        if rng:random() < 0.2 then y = 130 + rng:random() * 60 end
+        table.insert(path, { t, 359 + rng:random() * 41, y })
+        high = not high
+    end
+    table.insert(path, PATH[#PATH - 1])
+    table.insert(path, PATH[#PATH])
+    return path
 end
 
 --- Where the head should be at wave time `t` (linear between the measured points).
@@ -148,20 +198,16 @@ end
 
 function YeeHaw:rawPathAt(t)
     local rec = t + T0
-    -- (repeat visits: upside down, between the first and the last few points)
-    local function py(j)
-        if self.flip and j > 1 and j < #PATH - 2 then return 293 - PATH[j][3] end
-        return PATH[j][3]
-    end
-    if rec <= PATH[1][1] then return PATH[1][2], py(1) end
-    for i = 1, #PATH - 1 do
-        local a, b = PATH[i], PATH[i + 1]
+    local path = self.path or PATH
+    if rec <= path[1][1] then return path[1][2], path[1][3] end
+    for i = 1, #path - 1 do
+        local a, b = path[i], path[i + 1]
         if rec <= b[1] then
             local k = (rec - a[1]) / (b[1] - a[1])
-            return a[2] + (b[2] - a[2]) * k, py(i) + (py(i + 1) - py(i)) * k
+            return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
         end
     end
-    return PATH[#PATH][2], py(#PATH)
+    return path[#path][2], path[#path][3]
 end
 
 function YeeHaw:shout(tex, speed)
@@ -238,20 +284,32 @@ function YeeHaw:update()
         else
             h:setFrame(3 + math.floor(self.clock * 15) % 12)
         end
-        -- a stream of E's while it swoops (not right after a HAW)
+        -- a stream of E's while it swoops (not just before, or right after, a HAW)
         self.e_t = (self.e_t or 0) + DT
-        if self.e_t >= (self.e_gap or 0.33) and not (self.mouth and self.mouth > 0) then
+        if self.e_t >= (self.e_gap or 0.33) and not (self.mouth and self.mouth > 0)
+            and not self:quietAt(self.clock) then
             self.e_t = 0
-            if (self.round or 0) > 0 then
-                self.e_gap = MathUtils.random(0.12, 0.2)
-                local e = self:shout("letter_e", 7)
-                -- every other visit they come in pairs, one above the other
-                if self.round % 2 == 0 and e then
-                    local e2 = self:shout("letter_e", 7)
-                    if e2 then e2.y = e.y + (e.y > 170 and -46 or 46) end
-                end
+            local style = self.e_style
+            local rng = self.e_rng
+            local function rnd(a, b) return rng and (a + rng:random() * (b - a)) or MathUtils.random(a, b) end
+            local speed = 6.5 + PeteHeat() * 1.5
+            if style == "pairs" then
+                -- two at once, one above the other
+                self.e_gap = rnd(0.28, 0.4)
+                local e = self:shout("letter_e", speed + 0.5)
+                local e2 = e and self:shout("letter_e", speed + 0.5)
+                if e2 then e2.base_y = e.base_y + (e.base_y > 170 and -46 or 46) end
+            elseif style == "volley" then
+                -- three in a quick burst, then a breather
+                self.e_burst = (self.e_burst or 0) + 1
+                if self.e_burst % 3 == 0 then self.e_gap = rnd(0.55, 0.8) else self.e_gap = 0.09 end
+                self:shout("letter_e", speed + 1)
+            elseif style == "stream" then
+                -- a quicker, steadier stream
+                self.e_gap = rnd(0.12, 0.2)
+                self:shout("letter_e", speed + 0.5)
             else
-                -- (a steady stream: ~5 a second, r3 23-31)
+                -- (the recording: a steady stream, ~5 a second, r3 23-31)
                 self.e_gap = MathUtils.random(0.15, 0.26)
                 self:shout("letter_e", 6.5)
             end
@@ -277,18 +335,29 @@ function YeeHaw:whipStreak(x, y)
 end
 
 function YeeHaw:draw()
-    -- green tether from Pete's chest to VB's head
+    -- the tether from Pete's chest to VB's head: three thin green strings (r3 21.0: 1 px each,
+    -- together at both ends and up to ~5 px apart along the middle, like slack strings)
     if self.head and self.head.visible then
-        -- (a solid green band, ~9 px wide at the head tapering to ~4 at his chest, r3 24.0)
         local ax, ay = self.anchor_x, self.anchor_y
         local bx, by = self.head.x + 18, self.head.y + 4
         local dx, dy = bx - ax, by - ay
         local len = math.sqrt(dx * dx + dy * dy)
         if len > 1 then
             local nx, ny = -dy / len, dx / len
+            love.graphics.setLineStyle("rough")
+            love.graphics.setLineWidth(2)
             Draw.setColor(0.0, 0.78, 0.0, 1)
-            love.graphics.polygon("fill", ax + nx * 2, ay + ny * 2, bx + nx * 4.5, by + ny * 4.5,
-                bx - nx * 4.5, by - ny * 4.5, ax - nx * 2, ay - ny * 2)
+            for _, spread in ipairs({ -5, 0, 4 }) do
+                local pts = {}
+                for i = 0, 8 do
+                    local s = i / 8
+                    local off = spread * math.sin(math.pi * s) ^ 0.6
+                    table.insert(pts, ax + dx * s + nx * off)
+                    table.insert(pts, ay + dy * s + ny * off)
+                end
+                love.graphics.line(pts)
+            end
+            love.graphics.setLineWidth(1)
             Draw.setColor(1, 1, 1, 1)
         end
     end

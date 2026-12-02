@@ -29,6 +29,8 @@ function actor:init()
         ["talk"]       = { "talk_open", 1, false },
         ["aim"]        = { "aim_hold", 1, false },
         ["stare"]      = { "stare", F, false },
+        -- turns round to look straight out at us ("Are y'all seeing what I'm seeing?", r4 0-1.5)
+        ["look_out"]   = { "talk_b", 1 / 15, false },
         ["unstare"]    = { "unstare", F, false, next = "gunload" },
         -- sheet frames 114-139, then back to 114 and hold (video: ~2.2s)
         ["gunload"]    = { "gunload", F, false, frames = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 1 } },
@@ -74,7 +76,9 @@ function actor:init()
         -- (215.67) the moment he tips over, which the battle then turns into the fall itself
         ["dark_end_tip"]   = { "dark_end", 1, false, frames = { 43 } },
         -- quick draw (part 3, 175-195): ready stance, then the draw into the aim
-        ["dark_ready"] = { "dark_draw", 1, false, frames = { 1 } },
+        -- (waiting for DRAW!: hand hovering at his hip, gun still holstered; reconstructed from
+        -- the recording, r3 177.9-178.35, as there's no such frame on the sheet)
+        ["dark_ready"] = { "dark_wait", 1, false, frames = { 1 } },
         ["dark_draw"]  = { "dark_draw", 1 / 20, false, frames = { 4, 5, 6 } },
         -- "A friend for a friend" (part 3, 15.6-35.1): hugs VB, throws the head out on its tether,
         -- turns round and stands holding it (sheet cells 264-286); turns back at the end
@@ -108,6 +112,7 @@ function actor:init()
         ["talk_open"]  = { 2, 0 },
         ["aim_hold"]   = { -30, -5 },
         ["stare"]      = { 2, -4 },
+        ["talk_b"]     = { 2, -4 },
         ["unstare"]    = { 2, -4 },
         ["gunload"]    = { -19, 1 },
         ["unload"]     = { -19, 1 },
@@ -127,6 +132,7 @@ function actor:init()
         ["dark_fall"]  = { -47, -29 },
         ["dark_end"]   = { -43, -28 },
         ["dark_draw"]  = { -45, -16 },
+        ["dark_wait"]  = { 7, -10 },
         ["dark_vb"]    = { -23, -5 },
         ["dark_tap"]   = { -9, -11 },
         ["dark_recoil"] = { -19, -7 },
