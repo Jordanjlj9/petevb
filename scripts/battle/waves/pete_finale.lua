@@ -658,7 +658,8 @@ function Finale:onEnd()
     white.layer = BATTLE_LAYERS["top"]
     battle:addChild(white)
     battle.timer:tween(0.6, white, { alpha = 0 }, "linear", function() white:remove() end)
-    battle.encounter.finale_done = true
+    -- (in attack practice the fight just carries on: no last stand)
+    if not battle.encounter.practice then battle.encounter.finale_done = true end
 end
 
 return Finale

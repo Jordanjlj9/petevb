@@ -209,8 +209,17 @@ function Mod:postInit(new_file)
             end
         end
     end
-    -- Play the intro the first time a save is started.
-    if new_file or not Game:getFlag("petevb_intro_done", false) then
-        Game.world:startCutscene("pete_intro", "start")
+    -- The title menu first (play the fight / attack practice); "Play the fight" goes into the
+    -- intro the first time a save is started.
+    Mod:startGame(new_file)
+end
+
+function Mod:startGame(new_file)
+    if PETE_NO_MENU then
+        if new_file or not Game:getFlag("petevb_intro_done", false) then
+            Game.world:startCutscene("pete_intro", "start")
+        end
+        return
     end
+    Game.world:startCutscene("pete_menu", "start")
 end

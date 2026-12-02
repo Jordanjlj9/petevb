@@ -200,6 +200,14 @@ function PeteVB:onAct(battler, name)
         end
         return "* Kris performed a distraction dance!\n* Pete couldn't help but notice it."
 
+    elseif name == "Stop practice" then
+        -- (attack practice from the title menu) back to the menu
+        Game.battle:startActCutscene(function(cutscene)
+            cutscene:text("* That's enough practice for now.")
+            Game.battle:returnToWorld()
+        end)
+        return
+
     elseif name == "Empty Cylinder" then
         local enemy = self
         Game.battle:startActCutscene(function(cutscene)

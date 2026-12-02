@@ -27,6 +27,17 @@ function PeteVB:init()
     self.pending_cutscene = nil
     self.cylinder_unlocked = false
     self.empty_this_turn = false
+
+    -- Attack practice (from the title menu): only the chosen attack, every turn, and you can't
+    -- lose. ACT > "Stop practice" goes back to the menu.
+    self.practice = PETE_PRACTICE
+    if self.practice then
+        self.text = "* Practice: " .. self.practice.name .. "!"
+        self.cylinder_unlocked = true
+        self.no_death = true
+        self.practice_round = 0
+        self.pete:registerAct("Stop practice", "Back to\nthe menu")
+    end
 end
 
 function PeteVB:createBackground()
@@ -79,6 +90,11 @@ function PeteVB:createBattleDarkener()
 end
 
 function PeteVB:onBattleInit()
+    if self.practice then
+        -- straight onto the desert set: no silhouettes, no "Bullseye!" reel
+        local bg = Game.battle.background
+        if bg and bg.t then bg.t = 9 end
+    end
     holdUntilReel(self, Game.battle)
     -- the TP bar in the video is drawn ~15% bigger and lower (bar x 50-70, y 65-277)
     local tp = Game.battle.tension_bar
@@ -95,6 +111,9 @@ end
 ---------------------------------------------------------------------------
 
 function PeteVB:getEncounterText()
+    if self.practice then
+        return "* Practicing \"" .. self.practice.name .. "\".\n* ACT > Stop practice to go back."
+    end
     local turn = Game.battle.turn_count
     if turn == 2 then
         return "* The lack of color gives you a headache."
@@ -268,6 +287,12 @@ end
 function PeteVB:getNextWaves()
     local turn = Game.battle.turn_count
     self.wave_round = 0
+    if self.practice then
+        -- the first go is the recording's pattern, after that it's new every time
+        self.wave_round = self.practice_round
+        self.practice_round = self.practice_round + 1
+        return { self.practice.wave }
+    end
     if turn == 1 then return { "pete_lockandloaded" } end
     if turn == 2 then return { "pete_boot" } end
     if turn == 3 then return { "pete_holes" } end
@@ -359,9 +384,30 @@ end
 -- Enemy-turn dialogue
 ---------------------------------------------------------------------------
 
+-- Attack practice: just the line Pete says right before each attack
+local PRACTICE_LINES = {
+    pete_lockandloaded = "Lock and loaded.",
+    pete_boot = "There's something\non your face...\nIT'S MY BOOT!",
+    pete_holes = "Let's put some\nholes into ya!",
+}
+
 function PeteVB:getDialogueCutscene()
     local turn = Game.battle.turn_count
     local pete = self.pete
+    if self.practice then
+        local wave = self.practice.wave
+        return function(cutscene)
+            if wave == "pete_finale" then
+                -- he winds up the lasso; the throw starts the finale
+                pete:setAnimation("windup")
+                cutscene:wait(10 / 15)
+                return
+            end
+            local line = PRACTICE_LINES[wave] or self:darkLineFor(wave)
+            goDark(pete)
+            if line then pete_say(cutscene, line) end
+        end
+    end
     -- the Grand Finale starts once his MERCY is about to reach 100
     self.finale_turn = self.cylinder_unlocked and not self.finale_done and pete.mercy >= PETE_FINALE_MERCY
     if turn == 1 then
@@ -592,6 +638,13 @@ local DTURNS = {
         wave = "pete_finale",
     },
 }
+
+--- The line Pete says right before one of the distract-turn attacks (attack practice).
+function PeteVB:darkLineFor(wave)
+    for _, d in ipairs(DTURNS) do
+        if d.wave == wave then return d.dark end
+    end
+end
 
 --- The distract-turn data for this turn, or nil before the cylinder plan. The six attack turns
 --- (YEE-HAW ... FIRE) come round in order; the last entry, the Grand Finale, is used once MERCY is
