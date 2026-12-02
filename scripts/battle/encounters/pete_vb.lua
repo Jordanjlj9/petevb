@@ -921,8 +921,10 @@ function PeteVB:afterFinale(cutscene)
     pete:setAnimation("dark_end_flag")
     Assets.playSound("petevb_flag")
     cutscene:wait(2.2)
-    -- (201.2) he lowers it, shaken
+    -- (201.2) he lowers it, shaken... and a little moth flutters out of his pocket, up past his
+    -- face (he flinches, 202.8) and away off the top of his hat
     pete:setAnimation("dark_end_lower")
+    self:pocketMoth(0.75)
     cutscene:wait(2.8)
     bundleSay("Got anything\nelse up your\nsleeve?")
     cutscene:wait(0.3)
@@ -948,6 +950,41 @@ function PeteVB:afterFinale(cutscene)
     self:onReturnToWorld({})
     battle:returnToWorld()
     self:stageEnding()
+end
+
+-- The moth out of Pete's empty pocket (full video 761.15-762.45 = r4 201.95-203.25, tracked at
+-- 24 fps, screen coordinates): {seconds, x, y}. Its wings flap every 1/12 s.
+local MOTH_PATH = {
+    { 0.00, 483, 221 }, { 0.04, 489, 219 }, { 0.08, 493, 223 }, { 0.125, 497, 221 }, { 0.17, 501, 213 },
+    { 0.21, 503, 211 }, { 0.25, 505, 215 }, { 0.29, 507, 213 }, { 0.33, 507, 205 }, { 0.375, 507, 201 },
+    { 0.46, 507, 201 }, { 0.54, 501, 189 }, { 0.58, 499, 191 }, { 0.625, 491, 189 }, { 0.67, 487, 181 },
+    { 0.71, 481, 177 }, { 0.75, 477, 181 }, { 0.79, 475, 179 }, { 0.83, 473, 171 }, { 0.875, 473, 169 },
+    { 0.96, 473, 171 }, { 1.0, 477, 163 }, { 1.04, 481, 143 }, { 1.3, 486, 124 },
+}
+function PeteVB:pocketMoth(delay)
+    local battle = Game.battle
+    battle.timer:after(delay, function()
+        local moth = Sprite("effects/moth", MOTH_PATH[1][2], MOTH_PATH[1][3])
+        moth:setOrigin(0.5, 0.5)
+        moth:setScale(2)
+        moth:play(1 / 12, true)
+        moth.layer = self.pete.layer + 1
+        battle:addChild(moth)
+        local t = 0
+        battle.timer:during(1.3, function()
+            t = t + DT
+            for i = 1, #MOTH_PATH - 1 do
+                local a, b = MOTH_PATH[i], MOTH_PATH[i + 1]
+                if t <= b[1] then
+                    local k = (t - a[1]) / (b[1] - a[1])
+                    moth:setPosition(a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k)
+                    break
+                end
+            end
+            -- (it fades away as it goes up over his hat)
+            if t > 1.0 then moth.alpha = math.max(0, 1 - (t - 1.0) / 0.3) end
+        end, function() moth:remove() end)
+    end)
 end
 
 --- Arranges the set the way the ending opens (part 4, 215.77): the camera on the set, Pete flat
