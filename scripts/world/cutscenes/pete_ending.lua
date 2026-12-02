@@ -1,8 +1,8 @@
 -- The ending after the fight (part 4, 216-333): back on Pete's set. The party is still tied up
 -- in the lasso, Pete lies where he fell. The rope comes loose, Pete gets up and talks, asks one
 -- favour and leaves; the party gets his voicebox and a ShadowCrystal. Then on a black screen
--- Susie says goodbye to her hero, and the end card. The ending song ("That's All Folks" by
--- Cyndi) starts after "I wonder..." like in the video.
+-- Susie says goodbye to her hero, and the credits (PeteCredits). The ending song starts after
+-- "I wonder..." and plays once, like in the video; the credits have their own music.
 return {
     start = function(cutscene)
         -- let the battle finish returning to the world first (it re-shows the party)
@@ -33,64 +33,82 @@ return {
             pete.alpha = 1
             pete:setAnimation("prone")
             for _, c in ipairs(party) do if c then c.visible = false end end
-            bundle = Sprite("party/bundle_6", 225, 280)
+            bundle = Sprite("party/bundle", 225, 280)
             bundle:setOrigin(0.5, 1)
             bundle:setScale(2)
+            bundle:play(1 / 6, true)
             Game.world:spawnObject(bundle, "below_ui")
-            Game.world.pete_ending_at = love.timer.getTime()
+            Game.world.pete_ending_at = RUNTIME
         end
         Game.world.pete_bundle = nil
-        -- (219.0, 3.23 s after the cut) Susie cuts them free
-        local since = love.timer.getTime() - (Game.world.pete_ending_at or love.timer.getTime())
-        cutscene:wait(math.max(0.1, 3.23 - since))
-
-        -- (219.0) Susie hacks through the rope with her axe: the coil splits in two and the
-        -- halves fly off and fade (219.2-220.1); everyone's standing where the bundle was
-        bundle:remove()
-        local free = { { 188, 278 }, { 230, 282 }, { 270, 278 } }
-        for i, c in ipairs(party) do
-            if c then
-                c:setPosition(free[i][1], free[i][2])
-                c.visible = true
-                c:setFacing("right")
-            end
+        local t0 = Game.world.pete_ending_at or RUNTIME
+        local function waitUntil(t)
+            local left = t - (RUNTIME - t0)
+            if left > 0 then cutscene:wait(left) end
         end
-        -- the rope's still round them until it's cut
-        local coil = Sprite("party/coil", 225, 280)
-        coil:setOrigin(0.5, 1)
-        coil:setScale(2)
-        Game.world:spawnObject(coil, "below_ui")
-        -- Susie's Rude Buster: the swing, then the beam bursts the rope apart
-        if susie then susie:setAnimation("battle/rude_buster") end
-        cutscene:wait(15 / 30)
-        Assets.playSound("rudebuster_swing")
-        local sx, sy = 196, 200
-        if susie then sx, sy = susie.x + 14, susie.y - 30 end
-        local cut = false
-        local function burstRope()
-            if cut then return end
-            cut = true
-            coil:remove()
-            Assets.playSound("scytheburst")
-            for _, h in ipairs({ { "party/rope_2", 207, -1 }, { "party/rope_3", 247, 1 } }) do
-                local r = Sprite(h[1], h[2], 262)
-                r:setOrigin(0.5, 1)
-                r:setScale(2)
-                Game.world:spawnObject(r, "below_ui")
-                r:slideTo(h[2] + h[3] * 80, 205, 0.5, "out-quad")
-                Game.world.timer:after(0.45, function()
-                    r:setColor(0.75, 0.75, 0.75)
-                    Game.world.timer:tween(0.5, r, { alpha = 0 }, "linear", function() r:remove() end)
+        -- (218.09, 218.59) the bundle wriggles: two bumps, each one jolting it from side to side
+        local bx = bundle.x
+        local function jolt()
+            Assets.playSound("bump")
+            local steps = { -7, 4, -1, -1, 1, 0 }
+            for i, dx in ipairs(steps) do
+                Game.world.timer:after((i - 1) / 30, function()
+                    if not bundle:isRemoved() then bundle.x = bx + dx end
                 end)
             end
         end
-        local beam = RudeBusterBeam(false, sx, sy, 225, 248, function() burstRope() end)
-        Game.world:spawnObject(beam, "below_ui")
-        -- (in case the beam's hit never fires, e.g. a very slow frame)
-        Game.world.timer:after(0.6, burstRope)
-        cutscene:wait(1.4)
+        waitUntil(2.357)
+        jolt()
+        waitUntil(2.857)
+        jolt()
 
-        -- (220.4) they go and stand over on the left, in a line
+        -- (219.08) Susie bursts out of the top of it with her axe: one swing (her Rude Buster
+        -- move, without the spell) splits the coil down the middle. Kris and Ralsei are standing
+        -- inside it, facing us.
+        waitUntil(3.35)
+        bundle:remove()
+        Assets.playSound("petevb_ropecut")
+        local free = { kris = { 186, 262 }, susie = { 221, 272 }, ralsei = { 254, 262 } }
+        for _, c in ipairs(party) do
+            if c then
+                local at = free[c.actor.id] or { c.x, c.y }
+                c:setPosition(at[1], at[2])
+                c.visible = true
+                c:setFacing("down")
+            end
+        end
+        -- (the swing and the landing: her Rude Buster frames from the leap on, 219.08-219.75,
+        -- then she stays crouched until they move off)
+        if susie then
+            susie:setSprite("battle/rudebuster")
+            susie.sprite:setAnimation({ "battle/rudebuster", 1 / 15, false, frames = { 7, 7, 8, 9, 10, 11, 12, 13, 14, 15 } })
+        end
+        local split = Sprite("party/rope_1", 230, 277)
+        split:setOrigin(0.5, 1)
+        split:setScale(2)
+        Game.world:spawnObject(split, "below_ui")
+        -- (219.25) the two halves jump apart, up and out, go grey and fade (gone by 220.1)
+        waitUntil(3.52)
+        split:remove()
+        for _, h in ipairs({ { "party/rope_2", 182, 265, -1 }, { "party/rope_3", 264, 262, 1 } }) do
+            local r = Sprite(h[1], h[2], h[3])
+            r:setOrigin(0.5, 1)
+            r:setScale(2)
+            Game.world:spawnObject(r, "below_ui")
+            -- (left half: out 22 px then drifting another 60; right half: 34 then 52)
+            local out1, out2 = (h[4] < 0) and 22 or 34, (h[4] < 0) and 60 or 52
+            local x1 = h[2] + h[4] * out1
+            r:slideTo(x1, 212, 0.15, "out-quad", function()
+                r:slideTo(x1 + h[4] * out2, 218, 0.7, "linear")
+            end)
+            Game.world.timer:after(0.2, function()
+                r:setColor(0.7, 0.7, 0.7)
+                Game.world.timer:tween(0.55, r, { alpha = 0 }, "linear", function() r:remove() end)
+            end)
+        end
+        waitUntil(4.4)
+
+        -- (220.13) they go and stand over on the left, in a line
         if susie then susie:resetSprite() end
         local spots = { { 139, 208 }, { 140, 300 }, { 137, 385 } }
         for i, c in ipairs(party) do
@@ -107,10 +125,10 @@ return {
         end
         cutscene:wait(2.4)
 
-        cutscene:text("* What am I even doing anymore.")
-        cutscene:text("* I don't even know if what I'm\ndoing is right.")
-        cutscene:text("* I just wanted to avenge my\ncreator.")
-        cutscene:text("* But after all this,\nI wonder...")
+        cutscene:text("[voice:pete]* What am I even doing anymore.")
+        cutscene:text("[voice:pete]* I don't even know if what I'm\ndoing is right.")
+        cutscene:text("[voice:pete]* I just wanted to avenge my\ncreator.")
+        cutscene:text("[voice:pete]* But after all this,\nI wonder...")
         -- (238) he gets up; the ending song starts
         Game.world.music:play("pete_ending", 1, 1)
         -- it plays once and stops, like the video (it isn't a loop)
@@ -121,17 +139,17 @@ return {
         -- (this one line has a different voice in the recording: DELTARUNE's Toriel blip, r4 240.69)
         cutscene:text("[voice:toriel]* Is this REALLY what he\nwould've wanted?")
         cutscene:text("* Ohh, Mr. Pete...\n* It's not too late to\nmake things right?", "concern", "ralsei")
-        cutscene:text("* Save your breath, lil'\nfluff ball...")
-        cutscene:text("* \"FATHER\" said the same thing,\nand look where it lead me...")
-        cutscene:text("* ...")
+        cutscene:text("[voice:pete]* Save your breath, lil'\nfluff ball...")
+        cutscene:text("[voice:pete]* \"FATHER\" said the same thing,\nand look where it lead me...")
+        cutscene:text("[voice:pete]* ...")
         cutscene:text("* I think we should give him\nsome space...", "pensive", "ralsei")
-        cutscene:text("* Wait...\n* If it isn't too much to ask...")
+        cutscene:text("[voice:pete]* Wait...\n* If it isn't too much to ask...")
         -- (265) a finger up
         pete:setAnimation("wait")
         cutscene:wait(0.5)
-        cutscene:text("* Just one little favour...\n* And I won't bother y'all\nanymore.")
-        cutscene:text("* If y'all happen to stumble\nupon my creator, then please,\nbring me to him...")
-        cutscene:text("* I'd like to see him again...\n* So I can personally tell him.\n* I'm sorry...")
+        cutscene:text("[voice:pete]* Just one little favour...\n* And I won't bother y'all\nanymore.")
+        cutscene:text("[voice:pete]* If y'all happen to stumble\nupon my creator, then please,\nbring me to him...")
+        cutscene:text("[voice:pete]* I'd like to see him again...\n* So I can personally tell him.\n* I'm sorry...")
         pete:setAnimation("sorry")
         cutscene:wait(0.8)
 
@@ -162,18 +180,18 @@ return {
         cutscene:text("* ...", "annoyed_down", "susie")
         cutscene:text("* Ride high, vigilante!\n* Ride high.", "sincere_smile", "susie")
 
-        -- end card, then the credits
-        -- (323) the logo; (326) "Chapter 3 Secret boss (Fan Take)" under it; (330) the credits
-        cutscene:wait(1.0)
-        local card = EndCard()
-        Game.world:spawnObject(card, "top")
-        cutscene:wait(3.0)
-        card.subtitle = true
-        cutscene:wait(4.0)
-        card.page = 2
-        cutscene:wait(3.0)
+        -- the credits (from the credits recording): their own music, which starts as she finishes
+        -- that line (1.88 s before the box closes), then the logo, the names, the room with the
+        -- poster, "The End", the SOUL in the theatre, "The End?" and the bird backstage
+        Game.world.music:play("pete_credits", 1, 1)
+        Game.world.music:setLooping(false)
+        Game.world.music:seek(1.88)
+        local credits = PeteCredits()
+        Game.world:spawnObject(credits, "top")
+        cutscene:wait(function() return credits:isDone() end)
         cutscene:wait(function() return Input.pressed("confirm") end)
         Game.world.music:fade(0, 1)
+        Game.world.timer:tween(1.0, credits, { fade = 1 })
         cutscene:wait(1.0)
         Game:setFlag("petevb_intro_done", true)
         Game:returnToMenu()

@@ -62,6 +62,8 @@ function Finale:init()
     self.hits = 0
     self.gen = 0
     self.no_darken = true
+    -- (it can't kill you: you're left on 1 HP, like the ShadowCrystal fights)
+    Game.battle.encounter.no_death = true
 end
 
 -- In the recording no box appears at first: the lasso goes straight for the SOUL.
@@ -265,7 +267,7 @@ function Finale:runScript(wait)
     self.timer:after(math.max(0, at(114.04) - self.clock), function() enc:resumeBattleMusic(0) end)
     local stage = FinaleStage(113.6)
     battle:addChild(stage)
-    self.stage = stage
+    self.finale_stage = stage
     -- shots and cartridges, all scheduled from the recording
     for _, s in ipairs(STAGE) do
         self.timer:after(at(s[1]) - self.clock, function() PeteFireAt(self, CX, CY, s[2], 16) end)
@@ -555,10 +557,11 @@ end
 
 function Finale:onEnd()
     local battle = Game.battle
+    battle.encounter.no_death = false
     if self.pan_restore then self.pan_restore() end
     if self.cover then self.cover:remove() end
     if self.head then self.head:remove() end
-    if self.stage and self.stage.parent then self.stage:remove() end
+    if self.finale_stage and self.finale_stage.parent then self.finale_stage:remove() end
     if self.heart and self.heart.parent then self.heart:remove() end
     for _, b in ipairs(battle.party) do b.alpha = 1 end
     if battle.tension_bar then battle.tension_bar.visible = true end

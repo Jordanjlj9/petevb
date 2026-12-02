@@ -75,8 +75,8 @@ function BootWave:onArenaEnter()
         wait(0.07)
         self.timer:tween(0.27, sign, { y = 30 }, "out-quad")
         wait(0.27)
-        -- 0.34 Pete swings: he steps over to the right of the box and swings the boot round on its
-        -- chain the whole time (8.97 he crouches again and shuffles back to his spot, 9.1-9.65)
+        -- 0.34 Pete swings: he steps over to the right of the box and swings the boot once, then
+        -- holds that pose (8.97 he crouches again and shuffles back to his spot, 9.1-9.65)
         Game.battle:addChild(PopText("Swing!!", 418, 142, { 0.7, 0.7, 0.7 }, 18, 0.6, -0.15))
         local pete = Game.battle.encounter.pete
         if pete then

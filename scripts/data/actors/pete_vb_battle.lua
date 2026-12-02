@@ -18,6 +18,8 @@ function actor:init()
     self.width = 61
     self.height = 70
     self.color = { 1, 1, 1 }
+    -- his buzzing talk tone (see Mod:onTextSound)
+    self.voice = "pete"
 
     self.path = "enemies/pete_vb"
     self.default = "idle"
@@ -69,6 +71,8 @@ function actor:init()
         ["dark_end_sigh"]  = { "dark_end", 1 / 10, false, frames = { 32, 33, 34, 35 } },
         ["dark_end_drop"]  = { "dark_end", 1 / 10, false, frames = { 36, 37, 38, 39, 40, 41, 42 } },
         ["dark_end_fall"]  = { "dark_end", 1 / 10, false, frames = { 43, 44, 45, 46 } },
+        -- (215.67) the moment he tips over, which the battle then turns into the fall itself
+        ["dark_end_tip"]   = { "dark_end", 1, false, frames = { 43 } },
         -- quick draw (part 3, 175-195): ready stance, then the draw into the aim
         ["dark_ready"] = { "dark_draw", 1, false, frames = { 1 } },
         ["dark_draw"]  = { "dark_draw", 1 / 20, false, frames = { 4, 5, 6 } },
@@ -91,8 +95,9 @@ function actor:init()
         -- the end of YEE-HAW! (part 3, 34.27-35.07, sheet cells 182-184 and 202): when the head
         -- snaps back in he's yanked over to the right, staggers, then stomps back to his spot
         ["dark_recoil"]     = { "dark_recoil", 1, false, frames = { 2 } },
-        -- swinging the boot round on its chain (turn 2, part 2 69.27-77.9; sheet cells 236-239)
-        ["dark_swing"]      = { "dark_swing", 1 / 8, true },
+        -- the boot swing (turn 2, part 2 69.27; sheet cells 236-239): ONE swing, frame-matched at
+        -- 30 fps (5, 2, 3 frames), then he holds the last pose until he crouches again (77.9)
+        ["dark_swing"]      = { "dark_swing", 1 / 30, false, frames = { 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4 } },
         ["dark_recoilwalk"] = { "dark_recoil", 1 / 15, true, frames = { 3, 4, 1 } },
         ["dark_gunup"] = { "dark_shoot", 1 / 12, false, frames = { 7, 8, 9 } },
         -- "Lock and loaded" (part 2, 29.2-29.6): aims, BLAM!!! (muzzle flash), recoil

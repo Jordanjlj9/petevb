@@ -38,7 +38,7 @@ end
 local function shout(cutscene, word)
     Assets.playSound("impact") -- recording 113.75 / 134.62
     cutscene:shakeCamera(4)
-    cutscene:text("* [font:main_mono,64]" .. word)
+    cutscene:text("[voice:pete]* [font:main_mono,64]" .. word)
 end
 
 -- "Lights" / "Camera" / "ACTION!" captions on the white screen
@@ -97,13 +97,13 @@ return {
         local black = overlay(0, 0, 0, 1)
 
         cutscene:wait(1.5)
-        cutscene:text("* Over there, lil' partner![wait:5]\n* My humble abode is just up\nahead!")
+        cutscene:text("[voice:pete]* Over there, lil' partner![wait:5]\n* My humble abode is just up\nahead!")
 
         while true do
             local choice = cutscene:choicer({ "Use Key", "Do Not" })
             if choice == 1 then break end
             -- TODO: the recording only shows "Use Key". Replace with what "Do Not" really does.
-            cutscene:text("* C'mon now,[wait:5] partner.[wait:5]\n* It ain't gonna open itself.")
+            cutscene:text("[voice:pete]* C'mon now,[wait:5] partner.[wait:5]\n* It ain't gonna open itself.")
         end
 
         -- (video 7.25-8.0) the door fades in, in place, while the line types out
@@ -188,10 +188,10 @@ return {
         cutscene:wait(0.3)
 
         -- (video) facing his home for "My home...", then round to face the party
-        cutscene:text("* My home...")
+        cutscene:text("[voice:pete]* My home...")
         pete:setFacing("left")
         cutscene:wait(0.35)
-        cutscene:text("* It's been ages since I last\nsaw my ol abode.")
+        cutscene:text("[voice:pete]* It's been ages since I last\nsaw my ol abode.")
         cutscene:text("* Yeah it's very...", "neutral", "susie")
         cutscene:text("* ...", "neutral", "susie")
         cutscene:text("* Colorful?", "nervous", "susie")
@@ -202,15 +202,15 @@ return {
         cutscene:wait(0.83)
         pete:setAnimation("back_idle")
         cutscene:wait(0.5)
-        cutscene:text("* Isn't it a beaut?[wait:5]\n* Thought I'd never see this\nplace ever again...")
-        cutscene:text("* If it weren't for you...[wait:10]\nlil' partner.")
-        cutscene:text("* I just can't believe it.")
+        cutscene:text("[voice:pete]* Isn't it a beaut?[wait:5]\n* Thought I'd never see this\nplace ever again...")
+        cutscene:text("[voice:pete]* If it weren't for you...[wait:10]\nlil' partner.")
+        cutscene:text("[voice:pete]* I just can't believe it.")
 
         cutscene:wait(0.45)
         pete:setAnimation("turn")
         cutscene:wait(0.5)
         -- the line stays up while he draws (the player never closes it)
-        cutscene:text("* Can't believe that you're so\n[speed:0.5]S T U P I D", nil, nil, { advance = false })
+        cutscene:text("[voice:pete]* Can't believe that you're so\n[speed:0.5]S T U P I D", nil, nil, { advance = false })
         cutscene:wait(function() return not (cutscene.textbox and cutscene.textbox:isTyping()) end)
         cutscene:wait(1.3)
 
@@ -282,8 +282,8 @@ return {
         cutscene:wait(0.5)
         cutscene:text("* HEY![wait:5]\n* Did you just shoot at us?!", "teeth", "susie")
         -- (68.9-71.0) the dots come slowly, then (71.4) "Yes."
-        cutscene:text("* [wait:15].[wait:12].[wait:36].")
-        cutscene:text("* Yes.", nil, nil, { wait = false })
+        cutscene:text("[voice:pete]* [wait:15].[wait:12].[wait:36].")
+        cutscene:text("[voice:pete]* Yes.", nil, nil, { wait = false })
         -- (72.0) while he says it, Susie swings her axe out (laz_c) and (72.89) slams it down
         cutscene:wait(0.55)
         if susie then
@@ -298,39 +298,39 @@ return {
         pete:setAnimation("laugh")
         cutscene:wait(1.7)
         pete:setAnimation("crouch")
-        cutscene:text("* Isn't it obvious?[wait:5]\n* I need you filthy Lightners\nout of my way.")
-        cutscene:text("* You see, I originally had\nsome other plans before I\nmet you, Kris.")
-        cutscene:text("* And when I realized there\nwere more of you...")
+        cutscene:text("[voice:pete]* Isn't it obvious?[wait:5]\n* I need you filthy Lightners\nout of my way.")
+        cutscene:text("[voice:pete]* You see, I originally had\nsome other plans before I\nmet you, Kris.")
+        cutscene:text("[voice:pete]* And when I realized there\nwere more of you...")
         pete:setAnimation("aim")
-        cutscene:text("* Left me no choice but to\nbring you here...")
+        cutscene:text("[voice:pete]* Left me no choice but to\nbring you here...")
         cutscene:text("* Plans? What plans?!", "teeth", "susie")
         cutscene:text("* You said you were some\n\"Great Vigilante\".", "annoyed", "susie")
         cutscene:text("* Where you save the ones in\nneed?", "concern", "ralsei")
         cutscene:text("* And that speech about\nreturning to the west to\nlive freely again?", "concern", "ralsei")
         pete:setAnimation("holster")
-        cutscene:text("* ...")
-        cutscene:text("* Did y'all really believe in\nall that nonsense?")
+        cutscene:text("[voice:pete]* ...")
+        cutscene:text("[voice:pete]* Did y'all really believe in\nall that nonsense?")
         pete:setAnimation("aim")
         if susie then susie:setSprite("shock_right") end
         shout(cutscene, "IDIOTS!!!!!")
         if susie then susie:resetSprite(); susie:setFacing("right") end
-        cutscene:text("* This whole studio is FILLED\nwith actors!")
-        cutscene:text("* I used to be one, but they\nthrew me out when they\nCANCELLED my show...")
+        cutscene:text("[voice:pete]* This whole studio is FILLED\nwith actors!")
+        cutscene:text("[voice:pete]* I used to be one, but they\nthrew me out when they\nCANCELLED my show...")
         pete:setAnimation("holster")
-        cutscene:text("* You see,[wait:15] I'd 100% understand\ntheir decision and move on\nwith my life...")
-        cutscene:text("* But this show...")
-        cutscene:text("* Meant everything to my\ncreator...")
+        cutscene:text("[voice:pete]* You see,[wait:15] I'd 100% understand\ntheir decision and move on\nwith my life...")
+        cutscene:text("[voice:pete]* But this show...")
+        cutscene:text("[voice:pete]* Meant everything to my\ncreator...")
         cutscene:text("* I'm really sorry to hear\nthat, Mr. Pe-", "concern", "ralsei")
         pete:setAnimation("aim")
         if susie then susie:setSprite("shock_right") end
         shout(cutscene, "SHUTUP!!!!!")
         if susie then susie:resetSprite(); susie:setFacing("right") end
         pete:setAnimation("holster")
-        cutscene:text("* I was left to rot all by\nmyself...")
-        cutscene:text("* But little did they know,\nI was never alone.")
-        cutscene:text("* And I can tell you weren't\nalone out there either, Kris.")
+        cutscene:text("[voice:pete]* I was left to rot all by\nmyself...")
+        cutscene:text("[voice:pete]* But little did they know,\nI was never alone.")
+        cutscene:text("[voice:pete]* And I can tell you weren't\nalone out there either, Kris.")
         pete:setAnimation("laugh")
-        cutscene:text("* We all got a friend inside of\nus.[wait:5]\n* And I'd like to meet yours.")
+        cutscene:text("[voice:pete]* We all got a friend inside of\nus.[wait:5]\n* And I'd like to meet yours.")
 
         ------------------------------------------------------------------
         -- 4. (151.5-154.0) The camera pans up off the set into white: it speeds up for
@@ -355,9 +355,9 @@ return {
 
         -- Keep the box at the bottom like the video (Kris is off-screen now)
         cutscene:setTextboxTop(false)
-        cutscene:text("* Just smile to the camera,\nLightner.")
-        cutscene:text("* Or should I say...[wait:35]\nPartner.")
-        cutscene:text("* Let's re-imagine what this\nstudio couldn't.")
+        cutscene:text("[voice:pete]* Just smile to the camera,\nLightner.")
+        cutscene:text("[voice:pete]* Or should I say...[wait:35]\nPartner.")
+        cutscene:text("[voice:pete]* Let's re-imagine what this\nstudio couldn't.")
         cutscene:setTextboxTop(nil)
 
         ------------------------------------------------------------------
@@ -366,6 +366,8 @@ return {
         --    "ACTION!" Susie swings her axe (still a silhouette) and the battle fades in.
         ------------------------------------------------------------------
         local white = overlay(1, 1, 1, 1, "above_events")
+        -- Pete shouting it, and Susie's axe, as heard in the recording (r1 164.96-167.13)
+        Assets.playSound("petevb_lightscameraaction")
         local sil = {
             silhouette("party/kris/dark/walk/right_1", 82, 89),
             silhouette("party/susie/dark/walk/right_1", 77, 169),

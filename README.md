@@ -48,7 +48,12 @@ from the recordings) against three screen recordings of the video.
 - After the finale: "ENOUGH!!", the lasso drops over the party and he yanks them over, "That attack
   was nothing! I have one more in me!", he fires... a little BANG! flag. "I don't. I'm fresh out of
   ideas...", he drops it and falls flat. Back on the set Susie cuts the party free, Pete's speech,
-  CartoonVoicebox + ShadowCrystal, Susie's goodbye on a black screen, end card and credits.
+  CartoonVoicebox + ShadowCrystal, Susie's goodbye on a black screen, then the full credits from
+  the credits recording: logo, music credits, "Animation by", special thanks, the camera pulling
+  back from the poster of Pete to the room, "The End", the blue SOUL in the theatre, "The End?"
+  and the bird backstage ("Thank you for watching!"). The credits have their own music, cut from
+  that recording; the room picture is rebuilt pixel for pixel, the theatre and bird shots are
+  frames from it.
   Ending song: "That's All Folks" by Cyndi
 - Pete reacts to what you did each turn (spells, FIGHT, items, SPARE, DEFEND, Check, Intervention);
   his "you emptied my cylinder" lines only play on turns you actually emptied it.
@@ -74,7 +79,7 @@ Fun Gang sheet), cut by script. Party sprites are Kristal's own.
 ## Not in yet
 
 - Voice lines and most of the original sound effects (stand-ins from Kristal are used)
-- The "deltarune" logo on the end card is plain text (the real logo isn't in the sheets)
+- The "deltarune" logo in the credits is plain text (the real logo isn't in the sheets)
 
 ## Testing
 

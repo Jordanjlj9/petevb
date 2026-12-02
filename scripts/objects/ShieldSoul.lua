@@ -1,4 +1,5 @@
--- Green SOUL with a shield, used by Pete's "Lock and loaded" attack.
+-- Green SOUL with a shield, used by Pete's shield attacks ("Lock and loaded", "Ready. Aim. FIRE!",
+-- the noise, the horse and the finale stage).
 -- The SOUL stays put in the middle of the box. Arrow keys (diagonals too) turn the shield,
 -- which swings smoothly to the new direction. A thin green octagon shows the shield's reach.
 -- Bullets with `shieldable = true` are blocked when the shield faces them (see PeteShot).
@@ -43,26 +44,26 @@ function ShieldSoul:update()
         self.flash_timer = self.flash_timer - DTMULT
     end
     if self.pulse and self.pulse > 0 then self.pulse = math.max(0, self.pulse - DT) end
-    -- [Z] when a bullet-shaped bullet (a shell, a cartridge, the big green shell; not the round
-    -- spit or the orbs) is right on top of the SOUL itself, past the shield: it shatters. Pressing
-    -- it while the bullet is still out at the shield does nothing.
+    if self.broken_timer and self.broken_timer > 0 then
+        self.broken_timer = self.broken_timer - DT
+    end
+    -- [Z] works on the big green shell only, and only once it's got inside the shield's ring
+    -- with the shield turned away (it can't be sent back, only burst). Once it's up against the
+    -- shield, [Z] does nothing.
     if Input.pressed("confirm") then
         local b = self:closestShell()
         if b then self:greenShatter(b) end
     end
 end
 
---- The nearest bullet-shaped bullet that has got past the shield and is about to hit the SOUL.
+--- The big green shell that's inside the shield's ring and closing on the SOUL, if there is one.
 function ShieldSoul:closestShell()
     local best, bd = nil, math.huge
     for _, b in ipairs(Game.stage:getObjects(Bullet)) do
-        if b.bullet_shaped and not b.reflected and not b:isRemoved() and b.collidable ~= false then
-            -- distance from the SOUL to the bullet's near end (half its hitbox's long side)
-            local c = b.collider
-            local w, h = (c and c.width) or b.width or 0, (c and c.height) or b.height or 0
-            local reach = math.max(w, h) * math.abs(b.scale_x or 1) / 2
-            local d = MathUtils.dist(self.x, self.y, b.x, b.y) - reach
-            if d < self.radius - 10 and d < bd then best, bd = b, d end
+        if b.is_big and not b.pushing and not b.dissolving and not b.reflected and not b:isRemoved()
+            and b.collidable ~= false then
+            local d = b.frontDist and b:frontDist(self) or MathUtils.dist(self.x, self.y, b.x, b.y)
+            if d < self.radius + 6 and d < bd then best, bd = b, d end
         end
     end
     return best
@@ -70,6 +71,7 @@ end
 
 --- [Z] on a bullet right at the SOUL: it flashes pale and bursts into bits, harmlessly.
 function ShieldSoul:greenShatter(b)
+    b.dissolving = true
     b.pushing = false
     b.collidable = false
     b.physics.speed = 0
@@ -128,11 +130,25 @@ function ShieldSoul:greenBounce(bullet)
     bullet.remove_offscreen = true
 end
 
---- How grey the shield is while a green bullet pushes through it (0 = normal blue).
+--- The shield gave way to a big green shell (it went grey and the shell got through): it stays
+--- grey for the rest of the attack (part 2, 35.6 on).
+function ShieldSoul:shieldGiveOut()
+    self.broken_timer = 2.5
+end
+
+--- How grey the shield is while a green bullet pushes through it (0 = normal blue). Recording
+--- (part 2): blue while the shell sits against it; from 0.77 s it flickers grey/blue every couple
+--- of frames as the shell creeps in; from 1.13 s it's grey.
 function ShieldSoul:getGrey()
+    if self.broken_timer and self.broken_timer > 0 then return 1 end
     local b = self.green_push
     if not b or b:isRemoved() or not b.pushing then return 0 end
     local t = b.push_time or 0
+    if b.is_big then
+        if t >= 1.13 then return 1 end
+        if t >= 0.77 then return (math.floor((t - 0.77) * 15) % 2 == 0) and 1 or 0 end
+        return 0
+    end
     if t >= 1.0 then return 1 end
     if t >= 0.8 then return (math.floor(t * 15) % 2 == 0) and 1 or 0 end
     return 0

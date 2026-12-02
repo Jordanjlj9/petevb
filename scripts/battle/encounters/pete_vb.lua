@@ -61,6 +61,19 @@ local function holdUntilReel(enc, battle)
     end
 end
 
+--- Coming from the intro the party is already in battle stance when the battle fades in from
+--- white (Susie's axe swing was the silhouette's): no second intro animation, and none of the
+--- intro's clank (the intro's own sound clip already had it).
+function PeteVB:onBattleStart()
+    if Mod.pete_white_in then
+        Assets.stopSound("impact")
+        Assets.stopSound("weaponpull_fast")
+        for _, battler in ipairs(Game.battle.party) do
+            battler:setAnimation("battle/idle")
+        end
+    end
+end
+
 function PeteVB:createBattleDarkener()
     return Game.battle:addChild(PeteDarkener())
 end
@@ -380,11 +393,8 @@ function PeteVB:getDialogueCutscene()
                 cutscene:wait(function() return done end)
                 pete:setAnimation("rage_hold")
                 cutscene:wait(0.1)
-                -- (106.3) a tense chord plays under his line and cuts out when he's done (107.65),
-                -- then dead silence while he glares (cut from the recording)
-                local cue = Assets.playSound("petevb_tension")
+                -- (106.3) his line, then dead silence while he glares
                 pete_say(cutscene, d.comeback)
-                if cue then cue:stop() end
                 -- (108.67) a moment of silence, then he winds up the lasso; the throw starts the finale
                 cutscene:wait(1.0)
                 pete:setAnimation("windup")
@@ -851,11 +861,18 @@ function PeteVB:afterFinale(cutscene)
     cutscene:wait(0.8)
     pete_say(cutscene, "...")
     pete_say(cutscene, "I don't.\nI'm fresh\nout of\nideas...")
-    -- (213.7) he lets the flag drop... and at 215.77 the picture cuts straight from the battle to
-    -- the set with him already lying flat where he fell: no fall in the battle, no pause, no fade.
+    -- (213.7) he lets the flag drop and stands there... (215.67) then tips over forward. He falls
+    -- nearly all the way to the floor in the battle, and just before he lands the picture cuts
+    -- straight to the set with him lying flat where he fell: no pause, no fade.
     pete:setAnimation("dark_end_drop")
-    cutscene:wait(2.07)
+    cutscene:wait(1.93)
+    pete:setAnimation("dark_end_tip")
+    -- (he falls towards the party, on the left: anticlockwise, about his feet)
+    local fell = false
+    battle.timer:tween(0.34, pete, { rotation = -1.3 }, "in-quad", function() fell = true end)
+    cutscene:wait(function() return fell end)
     Assets.playSound("impact")
+    pete.rotation = 0
     -- (no battle transition, so Kristal won't call onReturnToWorld itself; the ending cutscene
     -- starts once the intro cutscene that started the battle resumes, but the set is already
     -- arranged for it on this very frame)
@@ -896,12 +913,14 @@ function PeteVB:stageEnding()
     pete.visible = true
     pete.alpha = 1
     pete:setAnimation("prone")
-    local bundle = Sprite("party/bundle_6", 225, 280)
+    -- (the three of them keep wriggling in it, like in the battle)
+    local bundle = Sprite("party/bundle", 225, 280)
     bundle:setOrigin(0.5, 1)
     bundle:setScale(2)
+    bundle:play(1 / 6, true)
     world:spawnObject(bundle, "below_ui")
     world.pete_bundle = bundle
-    world.pete_ending_at = love.timer.getTime()
+    world.pete_ending_at = RUNTIME
 end
 
 return PeteVB

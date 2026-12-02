@@ -21,7 +21,8 @@ function actor:init()
     self.path = "npcs/pete"
     self.default = "walk"
 
-    self.voice = nil
+    -- his buzzing talk tone (see Mod:onTextSound)
+    self.voice = "pete"
 
     self.animations = {
         -- turns his back to look at his home (frames 2-5 play once, then he holds still)

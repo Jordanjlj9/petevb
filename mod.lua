@@ -1,6 +1,7 @@
 function Mod:init()
     Mod.logger = Logger("Pete n VB", ConsoleFormats.GREEN)
     Mod.logger:info("Loaded " .. self.info.name .. "!")
+    Mod:keepRealTime()
     -- Pete's attacks don't vanish when they hit you (the boot, the horse, the cowboys, the shots...):
     -- they keep going like in the video, and the usual invincibility frames stop repeat hits.
     Utils.hook(Bullet, "init", function(orig, bullet, ...)
@@ -8,6 +9,38 @@ function Mod:init()
         bullet.destroy_on_hit = false
     end)
     Mod:hookSpeechBubbles()
+    -- Like the ShadowCrystal fights, the Grand Finale can't kill you: you're left on 1 HP.
+    Utils.hook(PartyBattler, "removeHealth", function(orig, battler, amount, swoon)
+        local enc = Game.battle and Game.battle.encounter
+        if enc and enc.no_death then
+            local hp = battler.chara:getHealth()
+            amount = math.max(0, math.min(amount, hp - 1))
+            battler.chara:setHealth(hp - amount)
+            return
+        end
+        return orig(battler, amount, swoon)
+    end)
+end
+
+--- Everything in the fight is timed to the music, which plays in real time. Kristal's fixed-step
+--- loop simply drops frames on a slow device (a phone, the web version), so the game would fall
+--- behind the music and sounds like the shield's bell would land early or late depending on the
+--- device. This makes every update step as long as the real time that passed (up to 1/15 s), so
+--- the game keeps up with the clock however fast or slow it runs.
+function Mod:keepRealTime()
+    if Mod.real_time_hooked then return end
+    Mod.real_time_hooked = true
+    local orig = love.update
+    local last
+    love.update = function(dt)
+        local now = love.timer.getTime()
+        if last and not FAST_FORWARD then
+            local real = now - last
+            if real > dt then dt = math.min(real, 1 / 15) end
+        end
+        last = now
+        return orig(dt)
+    end
 end
 
 -- Speech bubbles the way the fan game draws them: a white box with a black outline (so it shows
@@ -74,6 +107,40 @@ function PeteFireAt(wave, cx, cy, from, speed)
     local ty = dy > 0.01 and (SCREEN_HEIGHT - 150 + 10 - cy) / dy or (dy < -0.01 and (-10 - cy) / dy or math.huge)
     local d = math.min(tx, ty)
     return wave:spawnBullet("pete_shot", cx + dx * d, cy + dy * d, from + math.pi, speed or 16, "auto", true)
+end
+
+---------------------------------------------------------------------------
+-- Pete's voice. In the recordings he doesn't blip per letter: a steady buzzing tone plays while
+-- his text types out and stops the moment it's done (or pauses). That tone is a clean stretch of
+-- it cut from the recording (r1 142.95-144.15, between music), looped.
+---------------------------------------------------------------------------
+-- (how long after the last letter's sound the tone keeps going: covers spaces and punctuation,
+-- which make no sound, but not a [wait] or the end of the line)
+PETE_VOICE_HOLD = 0.11
+
+function Mod:onTextSound(sound, node, state)
+    if sound ~= "pete" then return end
+    local src = Mod.pete_voice
+    if not src then
+        src = Assets.newSound("voice_pete_loop")
+        src:setLooping(true)
+        src:setVolume(0.75)
+        Mod.pete_voice = src
+    end
+    Mod.pete_voice_until = love.timer.getTime() + PETE_VOICE_HOLD
+    if not src:isPlaying() then src:play() end
+    return true
+end
+
+function Mod:postUpdate()
+    local src = Mod.pete_voice
+    if src and src:isPlaying() then
+        local typing = Mod.pete_voice_until and love.timer.getTime() < Mod.pete_voice_until
+        -- (the game's paused, or nothing's on screen typing any more)
+        if not typing or OVERLAY_OPEN then
+            src:stop()
+        end
+    end
 end
 
 -- HP the party has in the video (KRIS 150, SUSIE 170, RALSEI 130)
