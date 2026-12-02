@@ -103,6 +103,13 @@ function actor:init()
         -- 30 fps (5, 2, 3 frames), then he holds the last pose until he crouches again (77.9)
         ["dark_swing"]      = { "dark_swing", 1 / 30, false, frames = { 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4 } },
         ["dark_recoilwalk"] = { "dark_recoil", 1 / 15, true, frames = { 3, 4, 1 } },
+        -- before the horse comes (part 3, 70.38-71.32; sheet cells 182-190, frame-matched at 30 fps):
+        -- he turns, crouches and whistles for it twice, and straightens up again
+        ["dark_whistle"] = { "dark_whistle", 1 / 30, false, frames = {
+            1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8, 8, 9 },
+            next = "dark" },
+        -- (71.65) and leaps up onto it as it comes in
+        ["dark_leap"] = { "dark_whistle", 1 / 30, false, frames = { 2, 3 } },
         ["dark_gunup"] = { "dark_shoot", 1 / 12, false, frames = { 7, 8, 9 } },
         -- "Lock and loaded" (part 2, 29.2-29.6): aims, BLAM!!! (muzzle flash), recoil
         ["dark_aimshot"] = { "dark_shoot", 1, false, frames = { 2 } },
@@ -137,6 +144,7 @@ function actor:init()
         ["dark_tap"]   = { -9, -11 },
         ["dark_recoil"] = { -19, -7 },
         ["dark_swing"]  = { -12, -3 },
+        ["dark_whistle"] = { 17, -7 },
     }
 end
 

@@ -10,6 +10,14 @@ function Mod:init()
     end)
     Mod:hookSpeechBubbles()
     Mod:hookSetProps()
+    -- Mash [Z] through the cylinder and Pete gets angry: his bullets hit a quarter harder per
+    -- level of "heat" (see PeteHeat / CylinderQTE)
+    Utils.hook(Bullet, "getDamage", function(orig, bullet)
+        local dmg = orig(bullet)
+        local heat = PeteHeat()
+        if heat > 0 and dmg > 0 then dmg = math.floor(dmg * (1 + 0.25 * heat) + 0.5) end
+        return dmg
+    end)
     -- Like the ShadowCrystal fights, the Grand Finale can't kill you: you're left on 1 HP.
     Utils.hook(PartyBattler, "removeHealth", function(orig, battler, amount, swoon)
         local enc = Game.battle and Game.battle.encounter
@@ -119,7 +127,10 @@ end
 --- recordings). The attacks use it to switch up their patterns when they repeat.
 function PeteRound()
     local enc = Game.battle and Game.battle.encounter
-    return (enc and enc.wave_round) or 0
+    local round = (enc and enc.wave_round) or 0
+    -- once he's angry (mashing through the cylinder) even the first time round is a new pattern
+    if round == 0 and enc and (enc.heat or 0) > 0 then round = 1 end
+    return round
 end
 
 --- A fresh random generator for one visit of an attack, so when an attack comes round again its
@@ -140,11 +151,13 @@ end
 
 --- Shared by the shield attacks: a shot that starts light blue at the screen edge in direction
 --- `from` (radians, as seen from the SOUL) and flies at the point (cx, cy), turning red up close.
-function PeteFireAt(wave, cx, cy, from, speed)
+--- `bottom` is where shots from below come in (the HP row covers the screen under 330 normally;
+--- the Grand Finale's stage has no HP row, so they come up from ~410 there).
+function PeteFireAt(wave, cx, cy, from, speed, bottom)
     local dx, dy = math.cos(from), math.sin(from)
     -- distance from (cx, cy) to the screen edge along that direction, plus a little
     local tx = dx > 0.01 and (SCREEN_WIDTH + 10 - cx) / dx or (dx < -0.01 and (-10 - cx) / dx or math.huge)
-    local ty = dy > 0.01 and (SCREEN_HEIGHT - 150 + 10 - cy) / dy or (dy < -0.01 and (-10 - cy) / dy or math.huge)
+    local ty = dy > 0.01 and ((bottom or (SCREEN_HEIGHT - 140)) - cy) / dy or (dy < -0.01 and (-10 - cy) / dy or math.huge)
     local d = math.min(tx, ty)
     return wave:spawnBullet("pete_shot", cx + dx * d, cy + dy * d, from + math.pi, speed or 16, "auto", true)
 end

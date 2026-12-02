@@ -110,27 +110,54 @@ function Fire:onArenaEnter()
     return true
 end
 
---- The shots for this visit. The first time it's the recording's; when the attack comes round
---- again the volley turns a quarter (then a half, then three quarters) round the box, gets a
---- little faster, picks up crossfire from the opposite side, and the big green shell comes in from
---- a different side.
+--- The shots for this visit. The first time it's the recording's. When the attack comes round
+--- again it's a new volley every time (not the old one turned round): shots in bursts from one
+--- side, crossfire from opposite sides, or sweeping round the box; one to three gold cartridges
+--- circling either way and diving in from wherever; and the big green shell from any side.
+--- Angrier Pete (see PeteHeat): more shots, quicker.
 function Fire:script()
     local round = PeteRound()
     if round == 0 then return SCRIPT end
-    local turn = ({ math.pi / 2, math.pi, -math.pi / 2 })[((round - 1) % 3) + 1]
-    local speed = math.min(20, 16 + round)
+    local rng = PeteRandom()
+    local heat = PeteHeat()
+    local speed = math.min(21, 16 + round + heat)
     local out = {}
-    for i, ev in ipairs(SCRIPT) do
-        if ev[2] == "shot" then
-            table.insert(out, { ev[1], "shot", ev[3] + turn, speed })
-            -- every other shot gets an answer from straight across, a beat later
-            if i % 2 == 0 then table.insert(out, { ev[1] + 0.22, "shot", ev[3] + turn + math.pi, speed }) end
-        elseif ev[2] == "green" then
-            table.insert(out, { ev[1], "green", R + turn })
-        else
-            table.insert(out, ev)
+    local function side() return (rng:random(0, 7)) * math.pi / 4 end
+    local t = 1.65
+    -- the opening shot from the right still bursts through the sign
+    table.insert(out, { t, "shot", R, speed })
+    t = t + 0.35
+    local last_gold = -10
+    while t < 6.6 do
+        local kind = rng:random(1, 4)
+        if kind == 1 then
+            -- a burst of 2-4 from one side
+            local a = side()
+            for i = 0, rng:random(1, 3) do table.insert(out, { t + i * 0.12, "shot", a, speed }) end
+            t = t + 0.75
+        elseif kind == 2 then
+            -- crossfire: one side, then straight across
+            local a = side()
+            table.insert(out, { t, "shot", a, speed })
+            table.insert(out, { t + 0.25, "shot", a + math.pi, speed })
+            t = t + 0.7
+        elseif kind == 3 then
+            -- a sweep round the box, an eighth at a time, either way
+            local a, step = side(), (rng:random() < 0.5 and 1 or -1) * math.pi / 4
+            for i = 0, 3 do table.insert(out, { t + i * 0.16, "shot", a + step * i, speed }) end
+            t = t + 0.9
+        elseif t - last_gold > 1.2 then
+            -- a gold cartridge circling the box, diving in somewhere else
+            local a0 = rng:random() * math.pi * 2
+            local dir = rng:random() < 0.5 and -1 or 1
+            local a1 = a0 + dir * (math.pi * (0.6 + rng:random() * 0.9))
+            table.insert(out, { t, "orbit", a0, a1, dir * (3.0 + rng:random() * 0.8) })
+            last_gold = t
+            t = t + 0.5
         end
+        t = t - heat * 0.08
     end
+    table.insert(out, { 6.9, "green", side() })
     table.sort(out, function(a, b) return a[1] < b[1] end)
     return out
 end

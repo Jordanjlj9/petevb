@@ -1,37 +1,23 @@
--- Finale head section: a lit stick of dynamite (sheet cells 492-495). Five of them shoot up out of
--- the top of Pete's head, bunch up in a row over it, spread out along the top of the screen and
--- tumble end over end down onto the SOUL's row (traced from r4 150.5-152.2 and 157.2-158.8).
--- White ones hurt. A green one just bounces off the SOUL and goes spinning away.
+-- Finale head section: the star cartridges ("dynamite", sheet cells 492-495). Five of them pop up
+-- out of the top of Pete's head and fly up into a row along the top of the screen (r4 150.56-
+-- 151.15), then they just fall: straight down, star first, onto the SOUL's row (~152.1, like the
+-- recording) and on off the bottom.
+-- White ones hurt. A green one just bounces off the SOUL and goes spinning away (152.0-152.3).
 local Dynamite, super = Class(Bullet)
 
--- seconds after launch -> x of each of the five sticks / y (shared) / where the fuse points
-local XT = { 0, 0.3, 0.5, 0.9, 1.1, 1.57 }
-local XS = {
-    { 330, 236, 190, 148, 120, 38 },
-    { 330, 290, 300, 308, 300, 248 },
-    { 330, 341, 330, 348, 350, 318 },
-    { 330, 390, 380, 398, 396, 402 },
-    { 330, 446, 480, 508, 540, 588 },
-}
-local YT = { 0, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.4, 1.5, 1.57 }
-local YS = { 150, 76, 40, 50, 88, 120, 210, 260, 340, 400 }
-local AT = { 0, 0.3, 0.5, 1.0, 1.45, 1.6 }
-local AS = { -math.pi / 4, 0, math.pi / 2, math.pi, 3 * math.pi / 2, 3 * math.pi / 2 + 0.4 }
-Dynamite.LAND_TIME = 1.57
-
-local function sample(ts, vs, t)
-    if t <= ts[1] then return vs[1] end
-    for i = 1, #ts - 1 do
-        if t <= ts[i + 1] then
-            return vs[i] + (vs[i + 1] - vs[i]) * (t - ts[i]) / (ts[i + 1] - ts[i])
-        end
-    end
-    return vs[#vs]
-end
+-- where each of the five ends up across the top (their x as they fall)
+local SLOTS = { 48, 236, 320, 404, 592 }
+local START_X, START_Y = 330, 150
+local TOP_Y = { 46, 30, 22, 30, 46 }
+local RISE = 0.6         -- out of his head and up to the top
+local HANG = 0.06        -- a moment at the top as they flip round
+local GRAVITY = 900      -- px/s^2 once they drop
+-- seconds from launch to the SOUL's row (y 408), for the wave's timing
+Dynamite.LAND_TIME = RISE + HANG + math.sqrt(2 * (408 - TOP_Y[1]) / GRAVITY)
 
 function Dynamite:init(slot, green)
-    super.init(self, 330, 150, green and "bullets/cart_1" or "bullets/cart_3")
-    self.sprite:setAnimation({ green and "bullets/cart" or "bullets/cart", 0.08, true, frames = green and { 1, 2 } or { 3, 4 } })
+    super.init(self, START_X, START_Y, green and "bullets/cart_1" or "bullets/cart_3")
+    self.sprite:setAnimation({ "bullets/cart", 0.08, true, frames = green and { 1, 2 } or { 3, 4 } })
     self:setScale(2)
     self.slot = slot
     self.green = green
@@ -39,38 +25,45 @@ function Dynamite:init(slot, green)
     self.damage = 18
     self.remove_offscreen = false
     self.collidable = false
-    -- the stick's body (the sprite is drawn diagonally, fuse at the top right)
-    self.collider = CircleCollider(self, 17, 30, 7)
-    self:place()
+    self.tx, self.ty = SLOTS[slot], TOP_Y[slot]
+    -- the star points the way it's going: up and out of his head first...
+    self.up_angle = math.atan2(self.ty - START_Y, self.tx - START_X)
+    self.collider = CircleCollider(self, self.width / 2, self.height / 2, 8)
+    self.vy = 0
+    self:setStar(self.up_angle)
 end
 
---- The sprite's fuse points up-right, so the rotation is the fuse direction + 45 degrees.
-function Dynamite:place()
-    local t = self.t
-    if t <= Dynamite.LAND_TIME then
-        self.x = sample(XT, XS[self.slot], t)
-        self.y = sample(YT, YS, t)
-    end
-    self.rotation = sample(AT, AS, t) + math.pi / 4
+--- The sprite's star points up-right, so the rotation is the star's direction + 45 degrees.
+function Dynamite:setStar(angle)
+    self.rotation = angle + math.pi / 4
 end
 
 function Dynamite:update()
     self.t = self.t + DT
+    local t = self.t
     if self.bounced then
-        -- knocked away off the SOUL (r4 152.07-152.6): up and away, turning slowly
+        -- knocked away off the SOUL: up and away, turning slowly
         self.vy = self.vy + 2800 * DT
         self.x = self.x + self.vx * DT
         self.y = self.y + self.vy * DT
         self.rotation = self.rotation + self.turn * DT
-    elseif self.t <= Dynamite.LAND_TIME then
-        self:place()
-        -- out of his head now: watch out
-        if self.t > 0.3 then self.collidable = true end
+    elseif t <= RISE then
+        local k = t / RISE
+        k = 1 - (1 - k) * (1 - k)
+        self.x = START_X + (self.tx - START_X) * k
+        self.y = START_Y + (self.ty - START_Y) * k
+        if t > 0.12 then self.collidable = true end
+    elseif t <= RISE + HANG then
+        -- flips round to point straight down
+        self.x, self.y = self.tx, self.ty
+        local k = (t - RISE) / HANG
+        self:setStar(self.up_angle + MathUtils.angleDiff(math.pi / 2, self.up_angle) * k)
     else
-        -- keeps falling off the bottom of the screen
-        self.vy = (self.vy or 900) + 1500 * DT
+        -- and drops
+        self.x = self.tx
+        self.vy = self.vy + GRAVITY * DT
         self.y = self.y + self.vy * DT
-        self.rotation = sample(AT, AS, self.t) + math.pi / 4
+        self:setStar(math.pi / 2)
     end
     super.update(self)
     if self.y > SCREEN_HEIGHT + 60 or self.x < -80 or self.x > SCREEN_WIDTH + 80 then self:remove() end
@@ -86,6 +79,7 @@ function Dynamite:onCollide(soul)
         self.vy = -800
         self.turn = -2.5 * dir
         Assets.playSound("bell", 0.8)
+        if soul then soul.pulse = 0.2 end
         return
     end
     super.onCollide(self, soul)

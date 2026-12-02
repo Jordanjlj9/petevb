@@ -18,24 +18,68 @@ local function at(t) return t - T0 end
 local CX, CY = 320, 237
 local R, TR, T, TL, L, BL, B, BR = 0, -math.pi / 4, -math.pi / 2, -3 * math.pi / 4, math.pi, 3 * math.pi / 4, math.pi / 2, math.pi / 4
 
--- stage shots, from the recording (time = first seen at the edge of the screen)
+-- stage shots, from the recording (time = first seen at the edge of the screen). They cross the
+-- screen at ~570 px a second (19 a frame) and turn from light blue to red 270 px from the SOUL;
+-- the ones from below come up from just over the caption (y ~410).
 local STAGE = {
-    { 123.7, T }, { 124.1, T }, { 124.5, B }, { 124.8, T }, { 124.8, TR }, { 125.1, R }, { 125.5, L },
-    { 125.9, TL }, { 126.1, TR }, { 126.3, R }, { 126.7, B }, { 126.7, R }, { 127.0, L }, { 127.3, TL },
-    { 127.7, TR }, { 129.0, BR }, { 129.5, BL }, { 129.8, B }, { 130.0, B }, { 131.4, T },
-    { 132.9, R }, { 133.0, R }, { 133.1, R }, { 133.6, BR }, { 134.2, B }, { 134.6, BL }, { 135.0, TR },
-    { 136.5, BL }, { 136.5, TR }, { 137.2, TL }, { 137.9, B }, { 138.1, TR }, { 138.5, T },
-    { 138.5, R }, { 138.6, R }, { 138.7, R }, { 138.8, R }, { 139.0, L }, { 139.1, L }, { 139.2, L },
-    { 139.4, TR }, { 139.7, T }, { 139.7, TL },
+    { 123.7, T }, { 124.1, T }, { 124.4, BR }, { 124.5, B }, { 124.6, BL }, { 124.8, T }, { 124.8, TR },
+    { 125.1, R }, { 125.5, L }, { 125.9, TL }, { 126.1, TR }, { 126.3, R }, { 126.6, BR }, { 126.7, B },
+    { 126.7, R }, { 127.0, L }, { 127.3, TL }, { 127.7, TR }, { 129.0, BR }, { 129.5, BL }, { 129.8, B },
+    { 130.0, B }, { 131.4, T }, { 132.9, R }, { 133.0, R }, { 133.1, R }, { 133.6, BR }, { 133.7, BR },
+    { 134.2, B }, { 134.6, BL }, { 135.0, TR }, { 136.5, BL }, { 136.5, TR }, { 137.2, TL }, { 137.9, B },
+    { 138.1, TR }, { 138.5, T }, { 138.5, R }, { 138.6, R }, { 138.7, R }, { 138.8, R }, { 139.0, L },
+    { 139.1, L }, { 139.2, L }, { 139.4, TR }, { 139.7, T }, { 139.7, TL },
 }
--- gold cartridges: spawn time, clockwise?  (they start near the top and dive in from a side)
-local GOLD = {
-    { 127.5, true }, { 127.9, false }, { 128.3, true }, { 128.7, false },
-    { 134.1, true }, { 134.5, false }, { 134.9, true }, { 135.3, false },
-    { 140.6, true }, { 141.1, false }, { 141.5, true }, { 141.9, false },
+local SHOT_SPEED, SHOT_RED, SHOT_BOTTOM = 19, 270, 410
+-- The revolvers at the edges go off and each kicks out a gold casing that arcs over the box and
+-- dives in from the far side (left gun: over the top clockwise, in from the right). {time, gun}
+local GOLDS = {
+    { 127.333, -1 }, { 127.767, 1 }, { 128.167, -1 }, { 128.6, 1 },
+    { 133.97, -1 }, { 134.37, 1 }, { 134.77, -1 }, { 135.17, 1 },
+    { 140.47, -1 }, { 140.97, 1 }, { 141.37, -1 }, { 141.77, 1 },
 }
--- big green shells
-local GREEN = { { 131.5, T }, { 139.9, R } }
+-- the casing from the left gun (r4 127.333-128.4, 30 fps; seconds after the shot). The right
+-- gun's is the same, mirrored.
+local GOLD_PATH = {
+    { 0.000, 92, 180 }, { 0.033, 145, 155 }, { 0.067, 194, 148 }, { 0.133, 234, 137 }, { 0.167, 273, 127 },
+    { 0.200, 309, 117 }, { 0.233, 343, 110 }, { 0.300, 373, 104 }, { 0.333, 400, 99 }, { 0.367, 425, 95 },
+    { 0.400, 447, 93 }, { 0.467, 466, 93 }, { 0.500, 483, 93 }, { 0.533, 497, 96 }, { 0.567, 509, 100 },
+    { 0.633, 518, 104 }, { 0.667, 524, 111 }, { 0.700, 527, 118 }, { 0.733, 529, 127 }, { 0.800, 527, 138 },
+    { 0.833, 522, 150 }, { 0.867, 514, 164 }, { 0.900, 503, 180 }, { 0.967, 490, 197 }, { 1.000, 472, 217 },
+    { 1.033, 450, 239 }, { 1.067, 440, 239 },
+}
+-- the spinning star cartridge (r4 130.17-133.33, 30 fps): in from the top right, round the left,
+-- a dive at the box (131.03, blocked), up, green: bounces on top of the box, white again and in
+-- from the top (131.83), round the right and in (132.23), down under the box, green: bouncing
+-- below it and away down the screen.
+local SWOOP_PATH = {
+    { 130.167, 650, 40, "w" }, { 130.233, 615, 43 }, { 130.300, 596, 45 }, { 130.333, 575, 45 },
+    { 130.367, 548, 48 }, { 130.400, 507, 47 }, { 130.467, 475, 66 }, { 130.500, 435, 86 },
+    { 130.533, 390, 111 }, { 130.567, 342, 138 }, { 130.633, 277, 130 }, { 130.667, 217, 124 },
+    { 130.700, 163, 120 }, { 130.733, 117, 118 }, { 130.800, 94, 117 }, { 130.833, 86, 130 },
+    { 130.867, 102, 143 }, { 130.900, 129, 156 }, { 130.967, 174, 176 }, { 131.000, 215, 193 },
+    { 131.033, 262, 209 }, { 131.067, 233, 155 }, { 131.133, 209, 111 }, { 131.167, 194, 80 },
+    { 131.200, 185, 62 }, { 131.233, 183, 51 }, { 131.300, 192, 48 }, { 131.333, 210, 56 },
+    { 131.367, 239, 74 }, { 131.400, 282, 107 },
+    { 131.467, 336, 146, "g" }, { 131.500, 331, 123, "g" }, { 131.533, 334, 81, "g" }, { 131.567, 336, 53, "g" },
+    { 131.633, 337, 35, "g" }, { 131.667, 334, 40, "g" }, { 131.700, 333, 50, "g" }, { 131.733, 329, 79, "g" },
+    { 131.800, 327, 122, "g" },
+    { 131.833, 332, 175, "w" }, { 131.867, 415, 132 }, { 131.900, 476, 110 }, { 131.967, 521, 98 },
+    { 132.000, 547, 96 }, { 132.033, 555, 98 }, { 132.067, 551, 104 }, { 132.133, 532, 118 },
+    { 132.167, 498, 138 }, { 132.200, 454, 169 }, { 132.233, 378, 215 }, { 132.300, 423, 287 },
+    { 132.333, 438, 348 }, { 132.367, 432, 375 }, { 132.400, 447, 384 }, { 132.467, 455, 412 },
+    { 132.500, 450, 430 }, { 132.533, 428, 428 }, { 132.567, 381, 381 }, { 132.633, 362, 344 },
+    { 132.667, 311, 326, "g" }, { 132.700, 323, 342, "g" }, { 132.733, 323, 370, "g" }, { 132.800, 319, 375, "g" },
+    { 132.833, 330, 373, "g" }, { 132.867, 332, 381, "g" }, { 132.900, 326, 373, "g" }, { 132.967, 326, 347, "g" },
+    { 133.000, 328, 331, "g" }, { 133.067, 312, 316, "g" }, { 133.133, 340, 322, "g" }, { 133.167, 351, 343, "g" },
+    { 133.200, 355, 368, "g" }, { 133.233, 347, 382, "g" }, { 133.300, 336, 387, "g" }, { 133.333, 338, 395, "g" },
+}
+-- when it reaches the box (white: shield it or it hits; green: it bounces off)
+local SWOOP_CONTACTS = { 131.033, 131.467, 131.833, 132.233, 132.667, 133.0 }
+-- big green shell
+local GREEN = { { 139.9, R } }
+-- the head section ends after this many rounds even if the goo never hits him
+local MAX_CYCLES = 5
 
 -- the SOUL on the end of his lasso (109.77-110.97), tracked in the recording (screen position)
 local HEART_PATH = {
@@ -84,6 +128,9 @@ function Finale:begin()
     battle.soul.collidable = false
     self.pete = battle.encounter.pete
     self.pete:setAnimation("dark")
+    -- the battle is still light when the lasso flies (r4 109.6): no leftover darkness
+    battle.encounter.dark_line = false
+    if battle.darkener then battle.darkener.amount = 0 end
 
     -- black cover over the battle (party, background, later the UI too)
     self.cover = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -269,18 +316,23 @@ function Finale:runScript(wait)
     battle:addChild(stage)
     self.finale_stage = stage
     -- shots and cartridges, all scheduled from the recording
-    for _, s in ipairs(STAGE) do
-        self.timer:after(at(s[1]) - self.clock, function() PeteFireAt(self, CX, CY, s[2], 16) end)
-    end
-    for _, g in ipairs(GOLD) do
-        self.timer:after(at(g[1]) - self.clock, function()
-            if g[2] then
-                self:spawnBullet("pete_orbit", CX, CY, -1.9, 0, 1.9, 195, 163)
-            else
-                self:spawnBullet("pete_orbit", CX, CY, -1.24, math.pi, -1.9, 195, 163)
-            end
+    for _, sh in ipairs(STAGE) do
+        self.timer:after(at(sh[1]) - self.clock, function()
+            local b = PeteFireAt(self, CX, CY, sh[2], SHOT_SPEED, SHOT_BOTTOM)
+            b.red_dist = SHOT_RED
         end)
     end
+    for _, g in ipairs(GOLDS) do
+        self.timer:after(at(g[1]) - self.clock, function()
+            if stage.parent then stage:handFire(g[2]) end
+            local path = {}
+            for i, pnt in ipairs(GOLD_PATH) do path[i] = { g[1] + pnt[1], pnt[2], pnt[3] } end
+            self:spawnBullet("pete_pathcart", "gold", path, g[2] > 0)
+        end)
+    end
+    self.timer:after(at(SWOOP_PATH[1][1]) - self.clock, function()
+        self:spawnBullet("pete_pathcart", "swoop", SWOOP_PATH, false, SWOOP_CONTACTS)
+    end)
     for _, g in ipairs(GREEN) do
         self.timer:after(at(g[1]) - self.clock, function()
             local dx, dy = math.cos(g[2]), math.sin(g[2])
@@ -290,6 +342,29 @@ function Finale:runScript(wait)
             shell.rotation = g[2]
         end)
     end
+    -- (122.95-123.2) a little sign on two chains drops in at the top (two arrows pointing down);
+    -- the shot from above goes right through it (123.7) and it's yanked back up (123.9-124.1)
+    self.timer:after(at(122.95) - self.clock, function()
+        local sign = Sprite("battle/sign_boot", CX, -72)
+        sign:setOrigin(0.5, 0)
+        sign:setScale(2)
+        sign.layer = BATTLE_LAYERS["below_bullets"]
+        battle:addChild(sign)
+        self.sign = sign
+        self.timer:tween(0.25, sign, { y = 4 }, "out-back")
+        self.timer:after(at(123.72) - at(122.95), function()
+            local x0, t = sign.x, 0
+            self.timer:during(0.18, function()
+                t = t + DT
+                local k = math.max(0, 1 - t / 0.18)
+                sign.x = x0 + math.sin(t * 60) * 3 * k
+                sign.rotation = math.sin(t * 50) * 0.06 * k
+            end, function() sign.x = x0; sign.rotation = 0 end)
+        end)
+        self.timer:after(at(123.9) - at(122.95), function()
+            self.timer:tween(0.2, sign, { y = -80 }, "in-quad", function() sign:remove() end)
+        end)
+    end)
     -- YEE-HAW at 136.7: the letters fly in from the left, HAW from the right
     self.timer:after(at(136.7) - self.clock, function()
         for _, l in ipairs({ { "bullets/letter_y", -30, CX - 92 }, { "bullets/letter_e", -60, CX - 72 }, { "bullets/haw", SCREEN_WIDTH + 60, CX + 112 } }) do
@@ -331,7 +406,7 @@ function Finale:runScript(wait)
     local head = FinaleHead()
     battle:addChild(head)
     self.head = head
-    head.soul_text = 0.8
+    head.soul_text = 0.95  -- (it came up at 143.4, with the last caption)
     battle:swapSoul(HatSoul(CX, 408))
     battle.soul:setPosition(CX, 303)
     battle.soul.lock_y = 303
@@ -351,11 +426,12 @@ function Finale:runScript(wait)
     --   ones just bounce off you); green goo splats onto his face, slides off and drips down:
     --   catch it on the SOUL and it's flung back into his face. SLAM! / POW! / KA-BLAM!
     --   After each hit he spits shells up out of his head and it all starts again.
+    --   (If the goo keeps missing him, it ends after MAX_CYCLES rounds anyway.)
     local cycle = 0
     local letters_at = self.clock
     head:play("letters")
     self:letterFountain()
-    while self.hits < 3 do
+    while self.hits < 3 and cycle < MAX_CYCLES do
         cycle = cycle + 1
         -- the dynamite (150.5 / 157.2 / 163.0)
         while self.clock < letters_at + (cycle == 1 and 1.75 or 1.9) do wait() end
@@ -378,6 +454,7 @@ function Finale:runScript(wait)
             self:letterFountain()
         end
         while self.slime_result == nil do wait() end
+        if cycle >= MAX_CYCLES then break end
         if self.hits > before then
             -- (153.67-154.3) SLAM!: everything on screen fades, his head reels and dims
             wait(0.6)
@@ -563,6 +640,7 @@ function Finale:onEnd()
     if self.head then self.head:remove() end
     if self.finale_stage and self.finale_stage.parent then self.finale_stage:remove() end
     if self.heart and self.heart.parent then self.heart:remove() end
+    if self.sign and self.sign.parent then self.sign:remove() end
     for _, b in ipairs(battle.party) do b.alpha = 1 end
     if battle.tension_bar then battle.tension_bar.visible = true end
     if self.arena then

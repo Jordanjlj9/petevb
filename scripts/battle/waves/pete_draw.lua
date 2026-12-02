@@ -45,6 +45,45 @@ local VARIANTS = {
     },
 }
 
+--- Repeat visits: new towers every time. Round one has one or two cut-outs, round two three or
+--- four, round three five or six, stacked from a different height; they fire their white shots in
+--- a new order, one of them (any of them) holds the green shell, and DRAW! drops a bit sooner or
+--- later than you'd expect. Angrier Pete (PeteHeat): quicker shots and an extra one.
+function Draw_:makeRounds()
+    local rng = PeteRandom()
+    local heat = PeteHeat()
+    local out = {}
+    for r = 1, 3 do
+        local n = ({ 1, 3, 5 })[r] + rng:random(0, 1)
+        -- (where the bottom one stands: taller towers have to start lower to fit on screen)
+        local base = 112
+        if n == 2 then base = ({ 112, 155 })[rng:random(1, 2)]
+        elseif n <= 4 then base = ({ 155, 194 })[rng:random(1, 2)]
+        elseif n >= 5 then base = 194 end
+        local tops = {}
+        for i = 1, n do tops[i] = base - 54 * (n - i) end
+        local order = {}
+        for i = 1, n do order[i] = i end
+        for i = n, 2, -1 do
+            local j = rng:random(1, i)
+            order[i], order[j] = order[j], order[i]
+        end
+        local gap = 0.1 - heat * 0.015
+        local shots = {}
+        local t = 0.2 + rng:random() * 0.15
+        for _, c in ipairs(order) do
+            if not (n == 1 and rng:random() < 0.5) then
+                table.insert(shots, { t, c, "white" })
+                t = t + gap
+            end
+        end
+        if heat > 0 then table.insert(shots, { t, order[1], "white" }); t = t + gap end
+        table.insert(shots, { t + 0.05, rng:random(1, n), "green" })
+        table.insert(out, { tops = tops, early = rng:random() * 0.5, shots = shots })
+    end
+    return out
+end
+
 function Draw_:init()
     super.init(self)
     self.time = -1
@@ -100,7 +139,7 @@ function Draw_:onArenaEnter()
 
     local rounds = ROUNDS
     local visit = PeteRound()
-    if visit > 0 then rounds = VARIANTS[((visit - 1) % #VARIANTS) + 1] end
+    if visit > 0 then rounds = self:makeRounds() end
     self.timer:script(function(wait)
         local function untilT(r) while self.clock < r - T0 do wait() end end
         for r, round in ipairs(rounds) do

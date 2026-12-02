@@ -307,11 +307,41 @@ local function pete_say(cutscene, text)
     cutscene:battlerText(Game.battle.encounter.pete, text, { x = at[1], y = at[2] })
 end
 
---- One of Pete's lines that ISN'T from the recordings: in the text box, in his voice (the bubbles
---- are kept for the lines the recordings have).
+--- Splits a line into bubble-sized pieces: the bubbles are a fixed size (like the recordings),
+--- so a long line is word-wrapped to 16 letters a row and 4 rows a bubble, and goes on into
+--- the next bubble instead of spilling out of the box.
+local BUBBLE_COLS, BUBBLE_ROWS = 16, 4
+local function bubbleChunks(text)
+    text = text:gsub("^%* ", ""):gsub("\n%* ", " "):gsub("\n", " "):gsub("%s+", " ")
+    local rows, row = {}, ""
+    for word in text:gmatch("%S+") do
+        if row == "" then
+            row = word
+        elseif #row + 1 + #word <= BUBBLE_COLS then
+            row = row .. " " .. word
+        else
+            table.insert(rows, row)
+            row = word
+        end
+    end
+    if row ~= "" then table.insert(rows, row) end
+    local chunks = {}
+    for i = 1, #rows, BUBBLE_ROWS do
+        table.insert(chunks, table.concat(rows, "\n", i, math.min(#rows, i + BUBBLE_ROWS - 1)))
+    end
+    return chunks
+end
+
+--- One of Pete's lines that ISN'T from the recordings: in his speech bubble like all his lines in
+--- the animation, wrapped to fit (and split over more bubbles if it's long).
 local function pete_box(cutscene, text)
-    text = text:gsub("\n", " "):gsub("%s+", " ")
-    cutscene:text("[voice:pete]* " .. text)
+    for _, chunk in ipairs(bubbleChunks(text)) do pete_say(cutscene, chunk) end
+end
+
+--- A party member's new line (the INTERVENTION): in their speech bubble like the animation's
+--- battle lines (the portrait text box is only for the scene where they learn the new acts).
+local function say_new(cutscene, id, text)
+    for _, chunk in ipairs(bubbleChunks(text)) do say(cutscene, id, chunk) end
 end
 
 --- Textbox line with a portrait. The video uses a smaller, proportional font for these.
@@ -641,7 +671,7 @@ function PeteVB:extraLines(cutscene, reactions)
     if scene then
         for _, line in ipairs(scene) do
             if line[2] then
-                talk(cutscene, line[1], line[2], line[3])
+                say_new(cutscene, line[3], line[1])
             elseif line.pete then
                 pete_box(cutscene, line[1])
             else
@@ -652,7 +682,7 @@ function PeteVB:extraLines(cutscene, reactions)
 end
 
 --- A Pete line; right after a cylinder was emptied he reloads ("6/6" + CLICK!) while saying it.
---- `boxed`: it's not one of the recording's lines, so it goes in the text box.
+--- `boxed`: it's not one of the recording's lines, so it's wrapped to fit his bubble.
 function PeteVB:peteLine(cutscene, text, boxed)
     local pete = self.pete
     if self.reload_next then
@@ -744,8 +774,9 @@ function PeteVB:runCylinder(cutscene, on_pop)
     cutscene:closeText()
     if qte.popped > 0 then
         self.empty_this_turn = true
+        -- he only reloads ("6/6" + CLICK!) if something was actually taken out of the cylinder
+        self.reload_next = true
     end
-    self.reload_next = true
     return qte.popped
 end
 

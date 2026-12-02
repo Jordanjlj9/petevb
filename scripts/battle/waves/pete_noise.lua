@@ -77,24 +77,40 @@ function Noise:onArenaEnter()
     return true
 end
 
---- The swoops for this visit: the recording's the first time; when the attack comes round again
---- they're flipped left-right, then top-bottom (with the green and white ones swapped round),
---- then both.
+--- The swoops for this visit: the recording's the first time. When the attack comes round again
+--- they're new loops every time (not the old ones mirrored): each cartridge comes in from a random
+--- edge, sweeps round the box one way or the other on a loop of its own, and dives in from wherever
+--- it ends up; how many are green and in what order is new too. Angrier Pete: more of them.
 function Noise:swoops()
     local round = PeteRound()
     if round == 0 then return SWOOPS end
-    local kind = ((round - 1) % 3) + 1
-    local fx, fy = kind ~= 2, kind ~= 1
+    local rng = PeteRandom()
+    local heat = PeteHeat()
     local out = {}
-    for _, sw in ipairs(SWOOPS) do
-        local green = sw[1]
-        if kind == 2 then green = not green end
-        local c = { green }
-        for i = 2, #sw do
-            local p = sw[i]
-            c[i] = { p[1], fx and (2 * CX - p[2]) or p[2], fy and (2 * CY - p[3]) or p[3] }
+    local t = 128.6 + rng:random() * 0.3
+    local greens = 0
+    while t < 135.6 do
+        local green = rng:random() < 0.45
+        if greens < 2 and t > 133 then green = true end
+        if green then greens = greens + 1 end
+        local sw = { green }
+        -- start somewhere off the box, then go round it on an ellipse, either way
+        local a = rng:random() * math.pi * 2
+        local dir = rng:random() < 0.5 and 1 or -1
+        local rx, ry = 150 + rng:random() * 60, 110 + rng:random() * 50
+        local sweep = math.pi * (0.5 + rng:random() * 1.1)
+        local n = rng:random(4, 9)
+        for i = 0, n do
+            local k = i / n
+            local aa = a + dir * sweep * k
+            -- a little wobble so no two loops look alike
+            local wob = math.sin(k * math.pi * 2 + rng:random()) * 18
+            local x = MathUtils.clamp(CX + math.cos(aa) * (rx + wob), 20, SCREEN_WIDTH - 20)
+            local y = MathUtils.clamp(CY + math.sin(aa) * (ry + wob), 20, 350)
+            table.insert(sw, { t + i * 0.1, x, y })
         end
-        table.insert(out, c)
+        table.insert(out, sw)
+        t = t + n * 0.1 * (0.35 + rng:random() * 0.4) + 0.35 - heat * 0.08
     end
     return out
 end

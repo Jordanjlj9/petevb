@@ -61,6 +61,7 @@ function Stomp:onArenaEnter()
     local pete = battle.encounter.pete
     self.pete = pete
     self.pete_home = pete and { pete.x, pete.y }
+    self:plan()
     if pete then self:danceScript(pete) end
 
     local boot = self:spawnBullet("pete_stompboot", 560, -200)
@@ -105,8 +106,8 @@ function Stomp:onArenaEnter()
         arena:setPosition(CX, CY)
         -- toe taps and stomps
         local events = {}
-        for _, t in ipairs(TAPS) do table.insert(events, { t, "tap" }) end
-        for _, t in ipairs(STOMPS) do table.insert(events, { t - 0.33, "lift" }); table.insert(events, { t, "stomp" }) end
+        for _, t in ipairs(self.taps) do table.insert(events, { t, "tap" }) end
+        for _, t in ipairs(self.stomps) do table.insert(events, { t - 0.33, "lift" }); table.insert(events, { t, "stomp" }) end
         table.sort(events, function(a, b) return a[1] < b[1] end)
         for _, e in ipairs(events) do
             untilT(e[1])
@@ -137,6 +138,37 @@ end
 
 function Stomp:onStart() end
 
+-- what comes back down after a stomp, on repeat visits (one is picked for every stomp)
+local RAINS = { "curtain", "slant", "column", "sweep", "scatter", "zigzag" }
+
+--- When the toe taps and the stomps land. The first time it's the recording's; on repeat visits
+--- it's a new dance every time: a different number of stomps at different moments, the taps in
+--- between, and a different rain after every stomp (never the same twice in a row).
+function Stomp:plan()
+    local round = PeteRound()
+    self.stomps, self.taps, self.rains = STOMPS, TAPS, nil
+    if round == 0 then return end
+    local rng = PeteRandom()
+    self.rng = rng
+    local heat = PeteHeat()
+    local stomps, taps, rains = {}, {}, {}
+    local t = 23.6 + rng:random() * 0.8
+    local last
+    while t < 30.6 do
+        table.insert(stomps, t)
+        local pick
+        repeat pick = RAINS[rng:random(1, #RAINS)] until pick ~= last
+        last = pick
+        table.insert(rains, pick)
+        local gap = 0.85 + rng:random() * 0.9 - heat * 0.1
+        if rng:random() < 0.4 and t + gap * 0.5 > t + 0.5 then
+            table.insert(taps, t + gap * 0.55)
+        end
+        t = t + gap
+    end
+    self.stomps, self.taps, self.rains = stomps, taps, rains
+end
+
 --- Pete's tap dance (recording, 15 fps): he stands up and hops over to the right (19.95-20.5),
 --- kicks the box with his leg out to the left (21.03-21.5), toe-taps, lunges with his leg out to
 --- the right on every stomp, crouches back down (31.3) and zips back home (32.3).
@@ -151,14 +183,15 @@ function Stomp:danceScript(pete)
         pete:setAnimation("dark_tapkick")
         untilT(21.53)
         pete:setAnimation("dark_tap")
-        for i, t in ipairs(STOMPS) do
+        local stomps = self.stomps
+        for i, t in ipairs(stomps) do
             untilT(t - 0.1)
             pete:setAnimation("dark_taplunge")
-            local nxt = STOMPS[i + 1]
+            local nxt = stomps[i + 1]
             local back = t + 0.6
             if nxt and nxt - 0.1 < back + 0.2 then back = nxt - 0.5 end
             untilT(back)
-            if i < #STOMPS then pete:setAnimation("dark_tapback") end
+            if i < #stomps then pete:setAnimation("dark_tapback") end
         end
         untilT(31.05)
         pete:setAnimation("dark_tapback")
@@ -179,8 +212,7 @@ end
 --- in it (somewhere else every stomp), or slanting in from both sides.
 function Stomp:kickUp()
     self.stomp_i = (self.stomp_i or 0) + 1
-    local round = PeteRound()
-    if round > 0 then
+    if self.rains then
         for k = 1, 4 do
             local star = (k % 2 == 1)
             local g = self:spawnBullet("pete_pellet", BOOT_X + MathUtils.random(-10, 40), 260, MathUtils.random(-3, 1), MathUtils.random(-15, -11), 0, star and "star" or nil)
@@ -188,28 +220,7 @@ function Stomp:kickUp()
             g.collidable = false
             g.remove_offscreen = true
         end
-        local left, right = CX - 150, CX + 130
-        if round % 2 == 1 then
-            -- the curtain: a pellet every 40 px, minus two next to each other
-            local slots = math.floor((right - left) / 40)
-            local gap = ((self.stomp_i * 3 + round) % (slots - 1)) + 1
-            self.timer:after(0.7, function()
-                for i = 0, slots do
-                    if i ~= gap and i ~= gap + 1 then
-                        self:spawnBullet("pete_pellet", left + i * 40, -10, 0, 5, 0, i % 2 == 0 and "star" or nil)
-                    end
-                end
-            end)
-        else
-            -- slanting in from both top corners, one after another
-            for k = 0, 5 do
-                self.timer:after(0.55 + k * 0.09, function()
-                    local from_left = k % 2 == 0
-                    local x = from_left and (left + k * 18) or (right - k * 18)
-                    self:spawnBullet("pete_pellet", x, -10, from_left and 1.6 or -1.6, 5.5, 0, k % 3 == 0 and "star" or nil)
-                end)
-            end
-        end
+        self:rain(self.rains[self.stomp_i] or "scatter")
         return
     end
     local n = 4
@@ -224,6 +235,58 @@ function Stomp:kickUp()
             local fx = MathUtils.random(CX - 140, CX + 120)
             self:spawnBullet("pete_pellet", fx, -10, MathUtils.random(-1, 1), MathUtils.random(4, 6), 0, star and "star" or nil)
         end)
+    end
+end
+
+--- One of the repeat-visit rains, falling into the box after a stomp.
+function Stomp:rain(kind)
+    local rng = self.rng
+    local heat = PeteHeat()
+    local fall = 5 + heat * 0.8
+    local left, right = CX - 150, CX + 130
+    local function drop(x, vx, delay, star)
+        self.timer:after(delay, function()
+            self:spawnBullet("pete_pellet", x, -10, vx or 0, fall, 0, star and "star" or nil)
+        end)
+    end
+    if kind == "curtain" then
+        -- a row of them with one gap two wide, somewhere new each time
+        local slots = math.floor((right - left) / 40)
+        local gap = rng:random(0, slots - 1)
+        for i = 0, slots do
+            if i ~= gap and i ~= gap + 1 then drop(left + i * 40, 0, 0.7, i % 2 == 0) end
+        end
+    elseif kind == "slant" then
+        -- slanting in from both top corners, one after another
+        for k = 0, 5 + heat do
+            local from_left = k % 2 == 0
+            local x = from_left and (left + k * 18) or (right - k * 18)
+            drop(x, from_left and 1.6 or -1.6, 0.55 + k * 0.09, k % 3 == 0)
+        end
+    elseif kind == "column" then
+        -- a tight column right where you are, then two either side
+        local soul = Game.battle.soul
+        local x = soul and soul.x or CX
+        for k = 0, 3 do drop(x + rng:random(-6, 6), 0, 0.6 + k * 0.12, k == 0) end
+        drop(x - 60, 0, 1.0, true)
+        drop(x + 60, 0, 1.0, true)
+    elseif kind == "sweep" then
+        -- one after another across the box, left to right or right to left
+        local dir = rng:random() < 0.5 and 1 or -1
+        for k = 0, 6 + heat do
+            local x = dir > 0 and (left + k * 40) or (right - k * 40)
+            drop(x, 0, 0.6 + k * 0.08, k % 2 == 0)
+        end
+    elseif kind == "zigzag" then
+        -- drifting side to side as they fall
+        for k = 0, 4 + heat do
+            drop(left + rng:random() * (right - left), (k % 2 == 0) and 2.2 or -2.2, 0.6 + k * 0.14, k % 2 == 1)
+        end
+    else
+        -- a quick scatter
+        for k = 1, 6 + heat * 2 do
+            drop(left + rng:random() * (right - left), rng:random() * 2 - 1, 0.5 + rng:random() * 0.6, k % 2 == 0)
+        end
     end
 end
 

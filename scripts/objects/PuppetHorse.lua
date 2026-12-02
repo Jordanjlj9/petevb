@@ -42,7 +42,9 @@ end
 
 --- Where its mouth is (for spitting), in battle coordinates.
 function PuppetHorse:getMouth()
-    local mx, my = self:bodyToWorld(-100, -10)
+    -- just inside the open jaw: between the upper lip and the jaw's tip (the jaw hangs from a pin at
+    -- (-46, -18) and its tip swings down to about (-90, 9) when it's open)
+    local mx, my = self:bodyToWorld(-88, -6 + 12 * self.jaw)
     return mx, my
 end
 

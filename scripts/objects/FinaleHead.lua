@@ -158,11 +158,23 @@ function FinaleHead:draw()
         Draw.draw(Assets.getTexture("finale/blob_" .. f), 300, 230, 0, 2, 2, 18, 15)
     end
 
-    -- "SOUL" in green under the head as his last line ends
+    -- "sOUL" finishes his last line where the captions were (r4 143.4-144.45): tall red letters,
+    -- that flick to olive (143.95) and then sink, swell and go dark red before they vanish
     if self.soul_text > 0 then
-        love.graphics.setFont(Assets.getFont("main_mono", 32))
-        Draw.setColor(0.3, 0.6, 0.2, math.min(1, self.soul_text / 0.4))
-        love.graphics.print("sOUL", 286, 330)
+        local e = 1.05 - self.soul_text
+        local font = Assets.getFont("main_mono", 32)
+        love.graphics.setFont(font)
+        local sc, dy = 1.25, 0
+        if e < 0.55 then
+            Draw.setColor(0.8, 0.17, 0.17, 1)
+        elseif e < 0.75 then
+            Draw.setColor(0.42, 0.38, 0.08, 1)
+        else
+            Draw.setColor(0.32, 0.05, 0.05, 1)
+            sc, dy = 1.45, 14
+        end
+        local w = font:getWidth("sOUL")
+        love.graphics.print("sOUL", 320, 452 + dy, 0, sc, sc, w / 2, font:getHeight() / 2)
     end
 
     -- SLAM! / POW! / KA-BLAM!: lands on his face at 2x, swells and fades to grey

@@ -4,9 +4,12 @@
 --         green and gets the half shield
 --   1.74  the box slides over to the left (centre x 152) while the marionette horse leaps in from
 --         the top right over Pete (who vanishes)
---   2.3-16  it bobs up and down on its strings on the right, galloping in the air, and every so
---         often its jaw drops and it spits white pellets (in threes) or a green orb at the box.
---         Green: let it hit the SOUL and it bounces back into the horse, which gets more torn up
+--   0.45  Pete turns, crouches and whistles for it (frame-matched); 1.72 he leaps up onto it
+--   2.3-16  it bobs up and down on its strings on the right, galloping in the air. From 4.7 to
+--         9.8 its jaw hangs open and it spits a steady stream of pellets, three at a time (see
+--         pete_spit); at 7.04 the green apple comes out, bounces off the SOUL twice and the third
+--         time flies back into the horse (9.47), which gets more torn up and spits nothing for a
+--         while; from 12.4 to 16.1 the stream again
 --   16.1  it springs off the top right; 17.6 Pete and the party come back; 18.1 the box spins away
 local Horse, super = Class(Wave)
 
@@ -25,12 +28,11 @@ local PATH = {
     { 83.6, 452, 107 }, { 84.0, 452, 135 }, { 84.7, 452, 215 }, { 85.2, 456, 155 }, { 85.7, 466, 121 },
     { 86.0, 530, 138 }, { 86.4, 720, -40 },
 }
--- spits: recording time, kind
-local SPITS = {
-    { 73.3, "pellet" }, { 74.95, "pellet" }, { 75.6, "pellet" }, { 76.85, "orb" }, { 77.55, "pellet" },
-    { 78.4, "orb" }, { 79.35, "pellet" }, { 80.6, "pellet" }, { 81.6, "pellet" }, { 82.45, "pellet" },
-    { 83.4, "pellet" }, { 84.2, "orb" }, { 85.0, "pellet" }, { 85.6, "pellet" },
-}
+-- when its jaw hangs open and the pellets stream out (recording time), a cluster every ~0.3 s
+local STREAMS = { { 74.6, 79.75 }, { 82.3, 86.0 } }
+local CLUSTER_GAP = 0.3
+-- the apple
+local APPLES = { 76.97 }
 
 local function showParty(show)
     for _, b in ipairs(Game.battle.party) do
@@ -55,8 +57,13 @@ function Horse:onArenaEnter()
     self.pete = pete
     if pete then pete:setAnimation("dark") end
 
-    self.timer:after(0.6, function() showParty(false) end)
-    self.timer:after(1.0, function()
+    -- 0.45 he turns, crouches and whistles for his horse (70.38-71.32)
+    self.timer:after(at(70.383), function()
+        if pete then pete:setAnimation("dark_whistle") end
+    end)
+    -- (0.85 the party fades out; the SOUL's already green with its shield at 0.8)
+    self.timer:after(0.85, function() showParty(false) end)
+    self.timer:after(0.7, function()
         local arena = battle.arena
         local cx, cy = arena and arena:getCenter() or CX0, CY
         battle:swapSoul(ShieldSoul(cx, cy, true))
@@ -76,26 +83,38 @@ function Horse:onArenaEnter()
             end)
         end
         if pete then
-            -- he blurs into afterimages and is gone
-            for i = 1, 3 do
-                local ghost = Sprite(pete.sprite.texture, pete.x, pete.y)
-                ghost:setOrigin(0.5, 1)
-                ghost:setScale(2)
-                ghost.alpha = 0.5
-                ghost.layer = pete.layer
-                battle:addChild(ghost)
-                ghost:slideTo(pete.x - 30 * i, pete.y - 40 * i, 0.3)
-                ghost:fadeOutAndRemove(0.3)
-            end
-            pete.visible = false
+            -- he leaps up and to the right onto it (71.65: +14,-6 native px a frame) and is gone,
+            -- leaving a few fading afterimages behind under the horse
+            Assets.playSound("jump")
+            pete:setAnimation("dark_leap")
+            local hx, hy = pete.x, pete.y
+            self.timer:after(1 / 30, function()
+                pete.x, pete.y = hx + 28, hy - 12
+            end)
+            self.timer:after(2 / 30, function()
+                local tex = pete.sprite.texture
+                local off = pete.sprite:getOffset()
+                local ox, oy = off[1], off[2]
+                for i = 0, 2 do
+                    local ghost = Sprite(tex, 0, 0)
+                    ghost:setScale(2)
+                    ghost.x = pete.x - pete.width + (ox + 14 * i) * 2
+                    ghost.y = pete.y - pete.height * 2 + (oy - 6 * i) * 2
+                    ghost.alpha = 0.45 - 0.1 * i
+                    ghost.layer = pete.layer
+                    battle:addChild(ghost)
+                    ghost:fadeOutAndRemove(0.25 + 0.05 * i)
+                end
+                pete.visible = false
+                pete.x, pete.y = hx, hy
+                pete:setAnimation("dark")
+            end)
         end
         local horse = PuppetHorse(PATH[1][2], PATH[1][3])
         battle:addChild(horse)
         self.horse = horse
     end)
-    for _, s in ipairs(self:spits()) do
-        self.timer:after(at(s[1]), function() self:spit(s[2]) end)
-    end
+    self:schedule()
     -- 17.6 Pete and the party come back
     self.timer:after(at(87.53), function()
         showParty(true)
@@ -110,22 +129,99 @@ end
 
 function Horse:onStart() end
 
--- When the attack comes round again the horse spits differently: wide fans of five and green orbs
--- at other moments, then quick strings of pellets, and it bobs high where it bobbed low.
-local SPIT_VARIANTS = {
-    { { 73.3, "fan" }, { 74.6, "orb" }, { 75.6, "pellet" }, { 76.5, "fan" }, { 77.55, "pellet" },
-      { 78.4, "fan" }, { 79.35, "orb" }, { 80.2, "pellet" }, { 81.0, "fan" }, { 81.6, "pellet" },
-      { 82.45, "orb" }, { 83.4, "fan" }, { 84.4, "pellet" }, { 85.2, "fan" } },
-    { { 73.3, "stream" }, { 74.95, "orb" }, { 75.9, "stream" }, { 76.85, "pellet" }, { 77.7, "stream" },
-      { 78.6, "orb" }, { 79.6, "stream" }, { 80.6, "fan" }, { 81.6, "stream" }, { 82.6, "orb" },
-      { 83.4, "stream" }, { 84.3, "fan" }, { 85.1, "stream" } },
-}
-
-function Horse:spits()
+--- Plan the spitting. The first time it's the recording's; when the attack comes round again it's
+--- new every time: the streams start and stop at other moments (sometimes in tighter bursts), the
+--- clusters come in different shapes, and there can be more than one apple.
+function Horse:schedule()
     local round = PeteRound()
-    self.flip = round % 2 == 1
-    if round == 0 then return SPITS end
-    return SPIT_VARIANTS[((round - 1) % #SPIT_VARIANTS) + 1]
+    local streams, apples, gap = STREAMS, APPLES, CLUSTER_GAP
+    self.shape = "three"
+    if round > 0 then
+        local rng = PeteRandom()
+        self.rng = rng
+        streams, apples = {}, {}
+        local t = 73.6 + rng:random() * 1.4
+        while t < 85.0 do
+            local len = 1.2 + rng:random() * 2.6
+            table.insert(streams, { t, math.min(86.0, t + len) })
+            t = t + len + 0.8 + rng:random() * 1.6
+        end
+        local n = rng:random(1, 2) + (PeteHeat() > 0 and 1 or 0)
+        local slots = { 75.5, 77.5, 80.0, 82.5 }
+        for i = 1, n do table.insert(apples, table.remove(slots, rng:random(1, #slots))) end
+        gap = 0.22 + rng:random() * 0.14
+        self.shape = ({ "three", "line", "five", "pairs" })[rng:random(1, 4)]
+    end
+    self.gap = gap * (PeteHeat() > 0 and 0.8 or 1)
+    self.streams = streams
+    for _, st in ipairs(streams) do
+        self.timer:after(at(st[1]) - 0.12, function() if self.horse then self.horse:setMouth(true) end end)
+        self.timer:after(at(st[2]), function()
+            if self.horse and not self:streaming(T0 + self.clock + 0.05) then self.horse:setMouth(false) end
+        end)
+    end
+    for _, t in ipairs(apples) do
+        self.timer:after(at(t), function() self:spitApple() end)
+    end
+end
+
+--- Whether the jaw is open and pellets are streaming at recording time `rec`.
+function Horse:streaming(rec)
+    for _, st in ipairs(self.streams or {}) do
+        if rec >= st[1] and rec < st[2] then return true end
+    end
+    return false
+end
+
+--- The way its head points: pellets drop out down and left when it's low, up and left when high.
+function Horse:spitDir(mx, my)
+    local soul = Game.battle.soul
+    local sx, sy = CX1, CY
+    if soul then sx, sy = soul.x, soul.y end
+    local horse = self.horse
+    local bias = MathUtils.clamp(((horse and horse.y or sy) - sy) / 60, -1, 1) * 0.75
+    return MathUtils.angle(mx, my, sx, sy) - bias
+end
+
+--- One cluster of pellets out of the open jaw.
+function Horse:spitCluster()
+    local horse = self.horse
+    if not horse or horse:isRemoved() then return end
+    local mx, my = horse:getMouth()
+    local dir = self:spitDir(mx, my)
+    local heat = PeteHeat()
+    local opts = { speed = 110 + heat * 25, max_speed = 300 + heat * 60 }
+    local offs = { { 0, 0 }, { 12, -4 }, { 4, 9 } }
+    if self.shape == "line" then offs = { { 0, 0 }, { 13, 3 }, { 26, 6 } }
+    elseif self.shape == "five" then offs = { { 0, 0 }, { 12, -4 }, { 4, 9 }, { -8, 4 }, { 16, 8 } }
+    elseif self.shape == "pairs" then offs = { { 0, 0 }, { 10, 6 } } end
+    for _, o in ipairs(offs) do
+        local p = self:spawnBullet("pete_spit", mx + o[1], my + o[2], dir, "pellet", opts)
+        p.layer = horse.layer + 0.01
+    end
+end
+
+--- The green apple out of its jaw.
+function Horse:spitApple()
+    local horse = self.horse
+    if not horse or horse:isRemoved() then return end
+    horse:setMouth(true)
+    local mx, my = horse:getMouth()
+    local apple = self:spawnBullet("pete_spit", mx, my, 0, "apple")
+    apple.layer = horse.layer + 0.01
+    apple.horse = horse
+    apple.on_hit = function()
+        if horse:isRemoved() then return end
+        horse:hurt()
+        Assets.playSound("damage")
+        Game.battle:shakeCamera(3)
+        -- (79.4-82.3) it's too shaken to spit for a bit
+        self.quiet_until = T0 + self.clock + 2.9
+        horse:setMouth(false)
+    end
+    self.timer:after(0.4, function()
+        if not self:streaming(T0 + self.clock) and not horse:isRemoved() then horse:setMouth(false) end
+    end)
 end
 
 function Horse:pathAt(rec)
@@ -135,54 +231,10 @@ function Horse:pathAt(rec)
         if rec <= b[1] then
             local k = (rec - a[1]) / (b[1] - a[1])
             k = k * k * (3 - 2 * k) -- ease between the measured points
-            -- (repeat visits: high where it was low and low where it was high, but it still leaps
-            -- in from and off the top right the same way)
-            local function py(j) return (self.flip and j > 1 and j < #PATH) and (340 - PATH[j][3]) or PATH[j][3] end
-            local ya, yb = py(i), py(i + 1)
-            return a[2] + (b[2] - a[2]) * k, ya + (yb - ya) * k
+            return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
         end
     end
     return PATH[#PATH][2], PATH[#PATH][3]
-end
-
---- Jaw drops, then a spray of three pellets or one green orb at the SOUL.
-function Horse:spit(kind)
-    local horse = self.horse
-    if not horse or horse:isRemoved() then return end
-    horse:setMouth(true)
-    self.timer:after(0.12, function()
-        local soul = Game.battle.soul
-        local mx, my = horse:getMouth()
-        local tx, ty = CX1, CY
-        if soul then tx, ty = soul.x, soul.y end
-        local dir = MathUtils.angle(mx, my, tx, ty)
-        Assets.playSound("bigcut", 0.5)
-        if kind == "orb" then
-            local orb = self:spawnBullet("pete_spit", mx, my, dir, 7, "orb")
-            orb.horse = horse
-        elseif kind == "fan" then
-            for i = -2, 2 do
-                local p = self:spawnBullet("pete_spit", mx + i * 5, my + math.abs(i) * 6, dir + i * 0.16, 7.5 + math.abs(i) * 0.5, "pellet")
-                p.alpha = 0.55
-                p:fadeTo(1, 0.4)
-            end
-        elseif kind == "stream" then
-            for i = 0, 4 do
-                self.timer:after(i * 0.07, function()
-                    local p = self:spawnBullet("pete_spit", mx, my, dir + (i - 2) * 0.03, 9, "pellet")
-                    p.alpha = 0.55
-                    p:fadeTo(1, 0.3)
-                end)
-            end
-        else
-            for i = -1, 1 do
-                local p = self:spawnBullet("pete_spit", mx + i * 6, my + math.abs(i) * 8, dir + i * 0.1, 8 + math.abs(i) * 0.6, "pellet")
-                p.alpha = 0.55
-                p:fadeTo(1, 0.4)
-            end
-        end
-    end)
-    self.timer:after(0.45, function() horse:setMouth(false) end)
 end
 
 function Horse:update()
@@ -191,16 +243,16 @@ function Horse:update()
     local horse = self.horse
     if horse and not horse:isRemoved() then
         horse.x, horse.y = self:pathAt(T0 + self.clock)
-        -- a bounced green orb that reaches the horse tears it up a bit more
-        for _, b in ipairs(self.bullets) do
-            if b.kind == "orb" and b.reflected and not b.hit_horse
-                and MathUtils.dist(b.x, b.y, horse.x - 40, horse.y - 10) < 90 then
-                b.hit_horse = true
-                horse:hurt()
-                Assets.playSound("damage")
-                Game.battle:shakeCamera(3)
-                b:remove()
+        -- the pellet stream
+        local rec = T0 + self.clock
+        if self:streaming(rec) and not (self.quiet_until and rec < self.quiet_until) then
+            self.cluster_t = (self.cluster_t or self.gap) + DT
+            if self.cluster_t >= self.gap then
+                self.cluster_t = 0
+                self:spitCluster()
             end
+        else
+            self.cluster_t = nil
         end
         if self.clock > at(86.4) then horse:remove() end
     end
