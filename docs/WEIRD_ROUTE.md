@@ -62,3 +62,29 @@ No new art of existing characters; no song lyrics as captions.
   shards around the SOUL (hits 31/28/29: 121 -> 93 -> 62 -> 33 -> 4).
 - Turn 3: "* Is it smoking in here or is it just me?" Help ("...\n0 HP") -> black: "Kris begged for help",
   "Toriel Used Flare" (104-118), then the burnt Mimiquin scene (120).
+
+### Lines 119-232, read off the video (portrait in brackets)
+Stage, burnt Mimiquin (pink) dancing on fire, Toriel and Kris at left:
+- Toriel (no portrait, bottom box): "* I didn't see any of this in the\nscript?!"
+- Tenna [eyes] (top box): "* Just improvise!\n* The story is almost complete!"
+- Toriel: "* Screw your story!\n* I'm out of here!"
+Backstage (wooden floor, Tenna on his stand, stage burning red at the edges):
+- Tenna [yell+sweat]: "* W-wait, WAIT!\n* You're still on fire!"
+- Tenna [static "* K"] then [yell]: "* No!\n* NO!!\n* NOOOOO!!!"
+- Tenna [yell]: "* What have you done to my\nprecious stage?!"
+- Tenna [yell]: "* You there!!\n* Grab the fire extinguishers!"
+- Tenna [frown]: "* Grab buckets, bottles-" (cut off)
+- Tenna [frown]: "* GRAB A GLASS OF WATER, JUST\nANYTHING TO SAVE MY BABY!!"
+- Tenna [static "* K"] then [yell]: "* Hey wait!\n* Come back!!"
+- Tenna [static "* KSSSH"] then [angry, red eyes]: "* Great, JUUUUUST GREAT.\n* Who would've thought that\na mimic would be flammable."
+- Tenna [angry]: "* Brook T. is going to kill me\nfor letting this happen to..."
+Black, Kris and Toriel (Toriel's portrait hooded, then hood down from "Although."):
+- "* ...", "* I'm sorry, Kris.", "* I didn't expect things to\nend up like this.",
+  "* I couldn't help myself after\nhearing your scream for help.",
+  "* I thought that the actor guy\nwere about to badly hurt you.", "* Just like every other actor\nwe've...",
+  "* Seen...", "* Kris, I want you to know that\nI've been trying to hold back\non this strange...",
+  "* [red]\"Fire magic\"", "* I told myself to not use it\nrecklessly.\n* But only for emergencies.",
+  [hood down] "* Although.\n* I now see that I've gone too\nfar with it...",
+  "* I think I'll move along now...\n* I need a moment to process\nall this", "* Alone.",
+  "* I'll be okay.\n* Please just stay safe, Kris.\n* I'll be near if you need me.",
+  "* I just hope that Mr. VCR\nis alright."
