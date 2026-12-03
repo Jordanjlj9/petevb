@@ -9,6 +9,13 @@ function Mod:init()
         for _, w in ipairs(Game.battle and Game.battle.waves or {}) do
             if w.id == "pete_finale" or w.finale_nonlethal then finale = true end
         end
+        -- (weird route, Mimiquin: it only ever brings Kris down, never out)
+        local enc = Game.battle and Game.battle.encounter
+        if enc and enc.id == "weird_mimiquin" and amount and amount > 0 then
+            amount = math.min(amount, math.max(0, battler.chara:getHealth() - 1))
+            if amount <= 0 then return end
+            exact = true
+        end
         if finale and amount and amount > 0 then
             local hp, max_hp = battler.chara:getHealth(), battler.chara:getStat("health")
             amount = math.max(1, math.floor(max_hp * 0.1 + 0.5))

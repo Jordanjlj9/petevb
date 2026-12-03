@@ -38,9 +38,12 @@ No new art of existing characters; no song lyrics as captions.
   on `scripts/objects/WeirdStage.lua` (hall + stage stitched from the video: `assets/sprites/weird/hall/`),
   Tenna's portraits (`assets/sprites/face/tenna/`), his voice per line (`assets/sounds/weird/tenna_*.ogg`),
   Mimiquin slides in, "IT'S SHOWTIME" fades to white; then a "still being built" card.
-- [ ] Mimiquin battle (48-104): Kris-only party with Toriel as a non-fighting member; ACT Check / Help;
-  Mimiquin turns into a copy of Susie and attacks; Kris down to 4 HP; "Kris begged for help",
-  "Toriel Used Flare".
+- [x] Mimiquin battle (48-104): `encounters/weird_mimiquin.lua`, `enemies/mimiquin.lua`, waves
+  `mimi_slash` (its copy of Kris throws sword crescents) and `mimi_heart` (its cracked heart hunts
+  the SOUL and clings on); Kris alone, Toriel at the side, non-lethal; Help works at <= 50 HP;
+  then "Kris begged for help" / "Toriel Used Flare" cards. Music cut from the video (50.9-68.6).
+- [ ] Battle intro "Lights / Camera / ACTION!" silhouettes (48.0-50.4).
+- [ ] Next: the burnt Mimiquin scene and Tenna backstage (120-160).
 
 ### Mimiquin battle, as seen in the video (47.6-104)
 - 47.6 Tenna's last line is "* IT'S SHOWTIME!!" (two "!"). 48.0-50.4 battle intro on white: "Lights",

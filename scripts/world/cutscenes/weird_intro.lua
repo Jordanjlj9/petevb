@@ -92,17 +92,36 @@ return {
         }, { { auto = true } })
         -- (45.6) showtime: the stage washes out white, then silence
         Assets.playSound("weird/tenna_8")
-        cutscene:text("* IT'S SHOWTIME", "smile", "tenna", { top = true, auto = true, wait = false })
+        cutscene:text("* IT'S SHOWTIME!!", "smile", "tenna", { top = true, auto = true, wait = false })
         Game.world.timer:tween(0.8, set, { white = 1 })
         cutscene:wait(2.0)
         cutscene:wait(function() return not cutscene.textbox or cutscene.textbox:isDone() end)
         if cutscene.textbox then cutscene.textbox:remove(); cutscene.textbox = nil end
 
-        -- (the battle isn't built yet)
-        set.fade = 1
+        -- (47.9) the battle: Kris alone (Toriel stands to the side); afterwards the party is put back
+        local saved = Game.party
+        Game.party = { Game:getPartyMember("kris") }
+        local kchar = Game:getPartyMember("kris")
+        kchar:setHealth(kchar:getStat("health"))
+        cutscene:startEncounter("weird_mimiquin", false)
+        Game.party = saved
+        kchar:setHealth(kchar:getStat("health"))
         set.white = 0
+        set.fade = 1
+        -- (104-118) black: "Kris begged for help", then "Toriel Used Flare"
+        cutscene:wait(1.5)
+        Assets.playSound("weird/beg")
+        local beg = WeirdCard("", "Kris begged for help", { y = 436, auto = 4.0, plain = true })
+        Game.world:addChild(beg)
+        cutscene:wait(function() return beg.done end)
+        beg:remove()
+        cutscene:wait(3.5)
+        local flare = WeirdCard("", "Toriel Used [color:red]Flare", { y = 222, auto = 2.2, plain = true, big = true })
+        Game.world:addChild(flare)
+        cutscene:wait(function() return flare.done end)
+        flare:remove()
         cutscene:wait(0.5)
-        local card = WeirdCard("WEIRD ROUTE", "The Mimiquin battle and the rest of the route\nare still being built.\n\nBack to the title menu...")
+        local card = WeirdCard("WEIRD ROUTE", "The rest of the route (Toriel and Tenna, Pete,\nand the battle with VB) is still being built.\n\nBack to the title menu...")
         Game.world:addChild(card)
         cutscene:wait(function() return card.done end)
         card:remove()
