@@ -129,15 +129,17 @@ return {
         cutscene:text("[voice:pete]* I don't even know if what I'm\ndoing is right.")
         cutscene:text("[voice:pete]* I just wanted to avenge my\ncreator.")
         cutscene:text("[voice:pete]* But after all this,\nI wonder...")
-        -- (238) he gets up; the ending song starts
+        -- (full video 796.83) the box closes and he gets up at once; (797.69) the ending song
+        -- starts and (797.79) he goes on, in his usual voice
+        pete:setAnimation("prone_up")
+        cutscene:wait(0.4)
+        pete:setAnimation("sad")
+        cutscene:wait(0.46)
         Game.world.music:play("pete_ending", 1, 1)
         -- it plays once and stops, like the video (it isn't a loop)
         Game.world.music:setLooping(false)
-        pete:setAnimation("rise")
-        cutscene:wait(0.4)
-        pete:setAnimation("sad")
-        -- (this one line has a different voice in the recording: DELTARUNE's Toriel blip, r4 240.69)
-        cutscene:text("[voice:toriel]* Is this REALLY what he\nwould've wanted?")
+        cutscene:wait(0.1)
+        cutscene:text("[voice:pete]* Is this REALLY what he\nwould've wanted?")
         cutscene:text("* Ohh, Mr. Pete...\n* It's not too late to\nmake things right?", "concern", "ralsei")
         cutscene:text("[voice:pete]* Save your breath, lil'\nfluff ball...")
         cutscene:text("[voice:pete]* \"FATHER\" said the same thing,\nand look where it lead me...")

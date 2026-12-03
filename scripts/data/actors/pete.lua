@@ -42,7 +42,13 @@ function actor:init()
         ["talk"]         = { "talk_open", 1, false },
         -- the ending (part 4, 216-296): lying where he fell, getting up, standing hunched,
         -- a finger up ("Wait..."), a hand over his face ("I'm sorry...")
-        ["prone"]        = { "prone", 1, false, frames = { 2 } },
+        ["prone"]        = { "prone", 1, false, frames = { 1 } },
+        -- (full video 774.96) the end of his fall, after the cut from the battle: still dropping
+        -- (6 px low), a bounce, settling, then flat (24 fps, like the video)
+        ["prone_drop"]   = { "prone_drop", 1 / 24, false, next = "prone_land" },
+        ["prone_land"]   = { "prone", 1 / 24, false, frames = { 3, 4, 4, 1 } },
+        -- (796.9) he pushes himself up: one frame, then the rise
+        ["prone_up"]     = { "prone", 1 / 8, false, frames = { 2 }, next = "rise" },
         ["rise"]         = { "rise", 1 / 8, false },
         ["sad"]          = { "sad", 1 / 10, false },
         ["wait"]         = { "wait", 1 / 10, false },
@@ -63,6 +69,7 @@ function actor:init()
         ["laugh"]        = { -2, 2 },
         ["talk_open"]    = { -6, 6 },
         ["prone"]        = { -15, 6 },
+        ["prone_drop"]   = { -15, 12 },
         ["rise"]         = { -22, 6 },
         ["sad"]          = { -22, 6 },
         ["wait"]         = { -22, 6 },

@@ -295,11 +295,23 @@ function ShieldAmbush:update()
         -- anywhere the drawn shield covers (about 46-50 degrees either side)
         local fd = MathUtils.angleDiff(b.from, self.angle)
         local facing = fd > -math.rad(50) and fd < math.rad(54)
-        if not b.hit and d <= HIT_DIST and d > 14 and facing then
-            Assets.playSound("bell")
+        if b.caught then
+            -- sits against the shield (line flashing red); the bell 2 frames after contact, gone
+            -- a frame later (video 63.37 contact, 63.43 bell, 63.47 gone)
+            b.caught = b.caught + DT
             self.flash = 2
-            b:remove()
-            table.remove(self.bullets, i)
+            if not b.rang and b.caught >= 2 / 30 then
+                b.rang = true
+                Assets.playSound("bell")
+            end
+            if b.caught >= 3 / 30 then
+                b:remove()
+                table.remove(self.bullets, i)
+            end
+        elseif not b.hit and d <= HIT_DIST and d > 14 and facing then
+            b.caught = 0
+            b.physics.speed = 0
+            self.flash = 2
         elseif not b.hit and d < 12 then
             -- missed: it hits the SOUL and keeps going
             b.hit = true

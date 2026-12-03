@@ -101,6 +101,24 @@ function ShieldSoul:onBlock()
     Assets.playSound("bell", 0.6)
 end
 
+--- A shot the shield stops. In the video it doesn't vanish on contact: it sits against the shield for
+--- a couple of frames while the shield line flashes red, the bell rings 2 frames after contact and
+--- the shot disappears right after (intro 63.37 contact, 63.43 bell, 63.47 gone; part 2 the same).
+function ShieldSoul:catchBullet(b)
+    if b.caught then return end
+    b.caught = true
+    b.collidable = false
+    b.active = false -- frozen against the shield
+    self.flash_timer = 3
+    Game.battle.timer:after(2 / 30, function()
+        Assets.playSound("bell", 0.6)
+        self.flash_timer = math.max(self.flash_timer, 1)
+        Game.battle.timer:after(1 / 60, function()
+            if not b:isRemoved() then b:remove() end
+        end)
+    end)
+end
+
 --- Green bullets (video): the shield can't stop them. Against the shield they slow right down,
 --- the shield flickers and goes grey, and they push through and hit. If one touches the SOUL itself
 --- (shield turned away), it bounces back off the SOUL and can't hurt anyone after that.

@@ -316,14 +316,15 @@ local function party(id) return Game.battle:getPartyBattler(id) end
 local BUBBLE_AT = { pete = { 403, 159 }, kris = { 160, 130 }, susie = { 168, 201 }, ralsei = { 158, 290 } }
 
 --- Party member speech bubble (to the right of them, tail pointing back at them)
-local function say(cutscene, id, text)
+--- `auto`: the bubble moves on by itself once it's typed (lines that get cut off)
+local function say(cutscene, id, text, auto)
     local b = party(id)
     if not b then return end
     local at = BUBBLE_AT[id]
     if at then
-        cutscene:battlerText(b, text, { right = true, x = at[1], y = at[2] })
+        cutscene:battlerText(b, text, { right = true, x = at[1], y = at[2], auto = auto })
     else
-        cutscene:battlerText(b, text, { right = true })
+        cutscene:battlerText(b, text, { right = true, auto = auto })
     end
 end
 
@@ -370,8 +371,8 @@ local function say_new(cutscene, id, text)
 end
 
 --- Textbox line with a portrait. The video uses a smaller, proportional font for these.
-local function talk(cutscene, text, face, who)
-    cutscene:text(text, face, who, { font = { "main", 24 } })
+local function talk(cutscene, text, face, who, auto)
+    cutscene:text(text, face, who, { font = { "main", 24 }, auto = auto })
 end
 
 local function goDark(pete)
@@ -445,7 +446,8 @@ function PeteVB:getDialogueCutscene()
             pete:setAnimation("reload")
             Game.battle:addChild(PopText("CLICK!", pete.x - 110, pete.y - 90, { 0.6, 0.6, 0.6 }, 14, 1.2, -0.2))
             Assets.playSound("locker")
-            say(cutscene, "ralsei", "I just know\ndeep in your\nheart that\nyou still-")
+            -- (259.5) he trails off as Pete ignores him and carries straight on (0.3 s later)
+            say(cutscene, "ralsei", "I just know\ndeep in your\nheart that\nyou still-[wait:9]", true)
             pete:setAnimation("idle")
             say(cutscene, "ralsei", "Aaaaaaaand\nthat's you\nignoring\nme...")
             goDark(pete)
@@ -798,8 +800,8 @@ function PeteVB:discovery(cutscene)
     talk(cutscene, "* So I need Kris to distract him,\njust so me and Ralsei can empty\nhis cylinder without problem.", "pv_plan", "susie")
     cutscene:text("* Susie forced Ralsei to learn\n\"empty cylinder\".")
     talk(cutscene, "* Wait huh, me??", "pv_me", "ralsei")
-    -- TODO: this Ralsei line is cut off in the recording ("I'm pretty good at di...").
-    talk(cutscene, "* I'm pretty good at di-", "pv_good", "ralsei")
+    -- (cut off: Pete's SHUT UP comes in the moment the line is out, no button press)
+    talk(cutscene, "* I'm pretty good at di-", "pv_good", "ralsei", true)
     -- (full video 322.0) Pete's had enough: he goes dark, draws on them and yells; Susie and
     -- Ralsei jump (Susie's "shock_right", Ralsei's hands-on-head shock cut from the video).
     -- (325.75) Susie yells back (exasperated); (327.75) everyone back to normal
@@ -1044,24 +1046,20 @@ function PeteVB:afterFinale(cutscene)
     cutscene:wait(0.8)
     pete_say(cutscene, "...")
     pete_say(cutscene, "I don't.\nI'm fresh\nout of\nideas...")
-    -- (213.7) he lets the flag drop and stands there... (215.67) then tips over forward. He falls
-    -- nearly all the way to the floor in the battle, and just before he lands the picture cuts
-    -- straight to the set with him lying flat where he fell: no pause, no fade.
+    -- (213.7) he lets the flag drop and stands there... (full video 774.875) then starts to tip
+    -- over: two frames of it in the battle, and mid-fall the picture cuts straight to the set,
+    -- where the rest of the fall plays out (774.96 still dropping, 775.0 lands with the thud,
+    -- 775.13 flat). No pause, no fade.
     pete:setAnimation("dark_end_drop")
     cutscene:wait(1.93)
     pete:setAnimation("dark_end_tip")
-    -- (he falls towards the party, on the left: anticlockwise, about his feet)
-    local fell = false
-    battle.timer:tween(0.34, pete, { rotation = -1.3 }, "in-quad", function() fell = true end)
-    cutscene:wait(function() return fell end)
-    Assets.playSound("impact")
-    pete.rotation = 0
+    cutscene:wait(1 / 12)
     -- (no battle transition, so Kristal won't call onReturnToWorld itself; the ending cutscene
     -- starts once the intro cutscene that started the battle resumes, but the set is already
     -- arranged for it on this very frame)
     self:onReturnToWorld({})
     battle:returnToWorld()
-    self:stageEnding()
+    self:stageEnding(true)
 end
 
 -- The moth out of Pete's empty pocket (full video 761.15-762.45 = r4 201.95-203.25, tracked at
@@ -1102,7 +1100,7 @@ end
 --- Arranges the set the way the ending opens (part 4, 215.77): the camera on the set, Pete flat
 --- on the ground, the party tied up in one bundle. Done the instant the battle closes so the
 --- first frame back in the world is already the ending.
-function PeteVB:stageEnding()
+function PeteVB:stageEnding(falling)
     local world = Game.world
     if not world or world.pete_bundle then return end
     -- (Kristal only un-hides the world at the start of the next frame, which would leave one
@@ -1130,7 +1128,14 @@ function PeteVB:stageEnding()
     pete:setPosition(420, 282)
     pete.visible = true
     pete.alpha = 1
-    pete:setAnimation("prone")
+    pete.rotation = 0
+    if falling then
+        -- the end of the fall the battle cut away from; the thud as he lands
+        pete:setAnimation("prone_drop")
+        world.timer:after(1 / 24, function() Assets.playSound("impact") end)
+    else
+        pete:setAnimation("prone")
+    end
     -- (the three of them keep wriggling in it, like in the battle)
     local bundle = Sprite("party/bundle", 225, 280)
     bundle:setOrigin(0.5, 1)

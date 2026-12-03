@@ -104,8 +104,7 @@ function PathCart:update()
         if self.free and soul and soul.blocks then
             local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
             if d <= soul.radius + 6 and soul:blocks(self.x, self.y) then
-                soul:onBlock()
-                self:remove()
+                soul:catchBullet(self)
                 return
             end
         end

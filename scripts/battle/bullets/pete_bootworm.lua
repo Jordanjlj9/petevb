@@ -48,15 +48,19 @@ function BootWorm:setSide(side)
     if side == self.side then return end
     self.side = side
     if side then
-        self.tail:setSprite("bullets/snake_b")
-        self.tail:play(0.08, true)
+        -- (part 2, 76.1) it turns its head sideways in one frame: snout to the left, the back of
+        -- its head still joined to the body above and the whiskers hanging down on the right
+        -- (the sheet's sideways frames, upside down)
+        self.tail:setAnimation({ "bullets/snake_b", 0.08, true, frames = { 5, 6, 7, 8, 9, 10 } })
         self.tail.rotation = 0
         self.tail:setOrigin(0.5, 0.5)
+        self.tail.scale_y = -2
     else
         self.tail:setSprite("bullets/snake")
         self.tail:play(0.1, true)
         self.tail.rotation = math.pi
         self.tail:setOrigin(0.5, 1)
+        self.tail.scale_y = 2
     end
 end
 
@@ -69,7 +73,7 @@ function BootWorm:update()
     self.tail.visible = self.lower_head
     if self.lower_head then
         self.tail.x = self:offsetAt(bottom) + self.sway
-        self.tail.y = self.side and (bottom - 20) or (bottom - 4)
+        self.tail.y = self.side and (bottom - 36) or (bottom - 4)
     end
     local h = math.max(1, bottom - top)
     self.collider = Hitbox(self, -26, top, 52, h)

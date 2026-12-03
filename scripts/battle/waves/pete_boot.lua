@@ -158,8 +158,9 @@ function BootWave:onArenaEnter()
         }
         for _, s in ipairs(spits) do
             self.timer:after(s[1], function()
+                -- out of its snout, on the left of the sideways head (video: x 279, y 126)
                 local wx = worm.cx + worm:offsetAt(worm.bottom) + worm.sway
-                self:spawnBullet("pete_pellet", wx + s[2], worm.bottom + 4, s[3], s[4], 0).size = 0.65
+                self:spawnBullet("pete_pellet", wx - 44 + s[2], worm.bottom - 40, s[3], s[4], 0).size = 0.65
             end)
         end
         upTo(7.5)

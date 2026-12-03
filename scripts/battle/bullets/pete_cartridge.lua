@@ -32,8 +32,7 @@ function Cartridge:update()
             if self.green and soul.greenPush then
                 soul:greenPush(self)
             else
-                soul:onBlock()
-                self:remove()
+                soul:catchBullet(self)
                 return
             end
         end

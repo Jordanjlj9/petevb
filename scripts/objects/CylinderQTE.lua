@@ -13,7 +13,7 @@
 --   * catch a circle as it crosses the SMALL inner ring (r 24-28, earlier and quicker) and it pops
 --     two bullets at once: that one and the next one still loaded (whose ring then goes quiet)
 --   * pressing [Z] when no circle is on a ring is a miss: the ring that's growing is lost
---   * mashing [Z] through it (three or more misses) makes Pete angry: his attacks after that get
+--   * mashing [Z] through it (five or more presses inside a second) makes Pete angry: his attacks after that get
 --     busier, faster and hit harder (the encounter's "heat", see PeteHeat)
 ---@class CylinderQTE : Object
 local CylinderQTE, super = Class(Object)
@@ -36,7 +36,10 @@ local FIRST = 0.11          -- first circle starts growing
 local STAGGER = 5 / 12      -- seconds between one circle starting and the next
 local WINDOW = 0.1          -- timing window either side of the big ring
 local INNER_WINDOW = 0.06   -- the small ring is tighter
-local SPAM_MISSES = 3       -- this many misses in one go counts as mashing
+-- Mashing = pressing far faster than the rings come (they need one press every 5/12 s, so at most
+-- three in a second): this many presses inside one second. A few mistimed presses don't count.
+local SPAM_PRESSES = 5
+local SPAM_SPAN = 1.0
 
 function CylinderQTE:init(enemy)
     super.init(self, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -53,6 +56,8 @@ function CylinderQTE:init(enemy)
     end
     self.loaded = { true, true, true, true, true, true }
     self.misses = 0
+    self.presses = {}
+    self.spammed = false
     self.font = Assets.getFont("main_mono", 32)
     Assets.playSound("noise")
 end
@@ -128,7 +133,7 @@ end
 function CylinderQTE:judge()
     local enc = Game.battle and Game.battle.encounter
     if not enc then return end
-    self.mashed = self.misses >= SPAM_MISSES
+    self.mashed = self.spammed
     if self.mashed then
         enc.heat = math.min(3, (enc.heat or 0) + 1)
     elseif self.misses == 0 and (enc.heat or 0) > 0 then
@@ -148,6 +153,11 @@ function CylinderQTE:update()
         self.state = "rings"
         -- the earliest ring that is still waiting takes the button press
         local pressed = Input.pressed("confirm")
+        if pressed then
+            table.insert(self.presses, self.t)
+            while self.presses[1] and self.presses[1] < self.t - SPAM_SPAN do table.remove(self.presses, 1) end
+            if #self.presses >= SPAM_PRESSES then self.spammed = true end
+        end
         local all_done = true
         local active = nil
         for i, r in ipairs(self.rings) do

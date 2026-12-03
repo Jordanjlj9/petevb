@@ -34,11 +34,68 @@ local function buildDoor()
     return door, bits
 end
 
+-- One hop straight up and down (sprite only, so they stay where they stand), 10 frames at 24 fps
+local HOP = 10 / 24
+local function hop(chara, delay, height, on_start, on_land)
+    if not chara then return end
+    Game.world.timer:after(delay, function()
+        if on_start then on_start() end
+        local t = 0
+        Game.world.timer:during(HOP, function()
+            t = t + DT
+            local k = math.min(1, t / HOP)
+            chara.sprite.y = -height * 4 * k * (1 - k)
+        end, function()
+            chara.sprite.y = 0
+            if on_land then on_land() end
+        end)
+    end)
+end
+
 -- Big shouted text inside the textbox ("IDIOTS!!!!!", "SHUTUP!!!!!")
+-- (full video 113.63 / 134.49) The shout makes all three jump out of their skins, one a frame
+-- after the other: Kris (27 px), Susie in her shocked pose (36 px; she stays shocked until the box
+-- closes) and Ralsei, hands up, popping up from behind the box (37 px). Measured frame by frame.
 local function shout(cutscene, word)
     Assets.playSound("impact") -- recording 113.75 / 134.62
     cutscene:shakeCamera(4)
-    cutscene:text("[voice:pete]* [font:main_mono,64]" .. word)
+    local kris, susie, ralsei = cutscene:getCharacter("kris"), cutscene:getCharacter("susie"), cutscene:getCharacter("ralsei")
+    hop(kris, 0, 27)
+    hop(susie, 1 / 24, 36, function()
+        susie.sprite:setCustomSprite("party/susie/dark/shock_right", -20, -3)
+    end)
+    hop(ralsei, 2 / 24, 37, function()
+        ralsei.sprite:setCustomSprite("party/ralsei_shock", -6, 7)
+    end, function()
+        ralsei:resetSprite()
+    end)
+    -- (video) the box comes up all at once: a normal "*", then the word stretched to fill the
+    -- box (its letters 44 px wide and 113 px tall, from x 100, ink top at y 347), each letter
+    -- jittering up and down a few px
+    local wait = cutscene:text("[voice:pete]* [instant]", nil, nil, { wait = false })
+    local font = Assets.getFont("main_mono", 32)
+    local big = Object(0, 0)
+    big:setParallax(0, 0)
+    big.layer = WORLD_LAYERS["above_textbox"]
+    local jitter, next_jitter = {}, 0
+    big.draw = function()
+        if RUNTIME >= next_jitter then
+            next_jitter = RUNTIME + 1 / 12
+            for i = 1, #word do jitter[i] = love.math.random(-4, 3) end
+        end
+        love.graphics.setFont(font)
+        Draw.setColor(1, 1, 1, 1)
+        local x = 100
+        for i = 1, #word do
+            local ch = word:sub(i, i)
+            love.graphics.print(ch, x, 347 - 6 * 5.6 + (jitter[i] or 0), 0, 2.9, 5.6)
+            x = x + font:getWidth(ch) * 2.9
+        end
+    end
+    Game.world:addChild(big)
+    cutscene:wait(wait)
+    big:remove()
+    if susie then susie:resetSprite(); susie:setFacing("right") end
 end
 
 -- "Lights" / "Camera" / "ACTION!" captions on the white screen
@@ -315,20 +372,17 @@ return {
         cutscene:text("[voice:pete]* ...")
         cutscene:text("[voice:pete]* Did y'all really believe in\nall that nonsense?")
         pete:setAnimation("aim")
-        if susie then susie:setSprite("shock_right") end
         shout(cutscene, "IDIOTS!!!!!")
-        if susie then susie:resetSprite(); susie:setFacing("right") end
         cutscene:text("[voice:pete]* This whole studio is FILLED\nwith actors!")
         cutscene:text("[voice:pete]* I used to be one, but they\nthrew me out when they\nCANCELLED my show...")
         pete:setAnimation("holster")
         cutscene:text("[voice:pete]* You see,[wait:15] I'd 100% understand\ntheir decision and move on\nwith my life...")
         cutscene:text("[voice:pete]* But this show...")
         cutscene:text("[voice:pete]* Meant everything to my\ncreator...")
-        cutscene:text("* I'm really sorry to hear\nthat, Mr. Pe-", "pv_i_sorry", "ralsei")
+        -- (cut off: the shout comes in the moment the line is out, no button press)
+        cutscene:text("* I'm really sorry to hear\nthat, Mr. Pe-", "pv_i_sorry", "ralsei", { auto = true })
         pete:setAnimation("aim")
-        if susie then susie:setSprite("shock_right") end
         shout(cutscene, "SHUTUP!!!!!")
-        if susie then susie:resetSprite(); susie:setFacing("right") end
         pete:setAnimation("holster")
         cutscene:text("[voice:pete]* I was left to rot all by\nmyself...")
         cutscene:text("[voice:pete]* But little did they know,\nI was never alone.")
