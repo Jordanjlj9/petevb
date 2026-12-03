@@ -149,7 +149,7 @@ function CylinderQTE:update()
     if bg and bg.sky_paused ~= nil then bg.sky_paused = true end
 
     if self.state == "intro" or self.state == "rings" then
-        self.grey = math.min(1, self.t / 0.25)
+        self.grey = math.min(1, self.t / 0.5) -- (video 293.1-293.6: the background greys over half a second)
         self.state = "rings"
         -- the earliest ring that is still waiting takes the button press
         local pressed = Input.pressed("confirm")
