@@ -46,6 +46,14 @@ function Letter:onCollide(soul)
         self.physics.speed_x = 18
         Assets.playSound("bell", 0.8)
         if soul.pulse ~= nil or soul.greenBounce then soul.pulse = 0.2 end
+        -- (the moment you send it back you can't also be caught by an E right next to you)
+        for _, b in ipairs(Game.stage:getObjects(Bullet)) do
+            if b ~= self and not b.green and b.collidable ~= false
+                and MathUtils.dist(b.x, b.y, soul.x, soul.y) < 70 then
+                b.collidable = false
+                b:fadeOutAndRemove(0.15)
+            end
+        end
         return
     end
     super.onCollide(self, soul)

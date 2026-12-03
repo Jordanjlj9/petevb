@@ -20,6 +20,14 @@ end
 
 function Cartridge:update()
     self.life = self.life + DT
+    if self.bounced then
+        self.vy = self.vy + 2800 * DT
+        self.x = self.x + self.vx * DT
+        self.y = self.y + self.vy * DT
+        self.rotation = self.rotation + self.turn * DT
+        if self.y > SCREEN_HEIGHT + 60 or self.x < -60 or self.x > SCREEN_WIDTH + 60 then self:remove() end
+        return
+    end
     local soul = Game.battle.soul
     if self.pushing then
         -- green one pushing through the shield toward the SOUL
@@ -42,27 +50,22 @@ function Cartridge:update()
     if self.life > 5 then self:remove() end
 end
 
---- A green cartridge that touches the SOUL itself doesn't bounce back (full video 480.25): it
---- flashes white as it goes over the SOUL, the SOUL glows green with the bell, and it carries on
---- along its swoop, harmless, going grey and fading out.
+--- A green cartridge that touches the SOUL itself bounces off it like the finale's green stick:
+--- the bell, the SOUL glows, and it's knocked up and away, turning, until it leaves the screen.
 function Cartridge:onCollide(soul)
     if self.green and not self.pushing and soul.greenBounce then
-        if self.spent then return end
-        self.spent = true
+        if self.bounced then return end
+        self.bounced = true
+        self.reflected = true -- (the wave stops steering it along its swoop)
         self.collidable = false
+        local dir = (soul.x < self.x) and 1 or -1
+        self.vx = 560 * dir
+        self.vy = -800
+        self.turn = -2.5 * dir
+        self.physics.speed = 0
+        self.remove_offscreen = true
         Assets.playSound("bell", 0.8)
         soul.pulse = 0.2
-        self.sprite:setSprite("bullets/noise_cart_white")
-        self.sprite:play(0.08, true)
-        local shade = { 1 }
-        Game.battle.timer:tween(0.15, shade, { 0.45 }, "linear")
-        local spr = self.sprite
-        Game.battle.timer:during(0.45, function()
-            if not spr:isRemoved() then spr:setColor(shade[1], shade[1], shade[1]) end
-        end)
-        Game.battle.timer:after(0.15, function()
-            if not self:isRemoved() then self:fadeOutAndRemove(0.3) end
-        end)
     else
         super.onCollide(self, soul)
         if self.pushing then self:remove() end

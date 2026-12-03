@@ -191,7 +191,8 @@ function Horse:spitCluster()
     local dir = self:spitDir(mx, my)
     local heat = PeteHeat()
     local opts = { speed = 110 + heat * 25, max_speed = 300 + heat * 60 }
-    local offs = { { 0, 0 }, { 12, -4 }, { 4, 9 } }
+    -- (video F 432.6-433.5: three small balls in a little triangle, travelling together)
+    local offs = { { 0, 0 }, { 14, -5 }, { 5, 11 } }
     if self.shape == "line" then offs = { { 0, 0 }, { 13, 3 }, { 26, 6 } }
     elseif self.shape == "five" then offs = { { 0, 0 }, { 12, -4 }, { 4, 9 }, { -8, 4 }, { 16, 8 } }
     elseif self.shape == "pairs" then offs = { { 0, 0 }, { 10, 6 } } end

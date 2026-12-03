@@ -162,7 +162,7 @@ function YeeHaw:onArenaEnter()
 end
 
 -- how long before a HAW! nothing else is hollered, and how long after
-local QUIET_BEFORE, QUIET_AFTER = 1.2, 0.35
+local QUIET_BEFORE, QUIET_AFTER = 0.3, 0.3 -- (a short breath before it, so it is not too noticeable)
 
 --- Whether wave time `t` is in the quiet stretch just before (or as) a HAW! comes out.
 function YeeHaw:quietAt(t)

@@ -36,7 +36,7 @@ function Spit:init(x, y, dir, kind, opts)
     else
         super.init(self, x, y)
         self.width, self.height = 12, 12
-        self.collider = CircleCollider(self, 0, 0, 5)
+        self.collider = CircleCollider(self, 0, 0, 4)
         self.damage = 16
         self.bullet_shaped = false
         self.speed = (opts.speed or P_SPEED0)
@@ -192,7 +192,7 @@ function Spit:draw()
     if self.kind ~= "apple" then
         local c = self.shade or 1
         Draw.setColor(c, c, c, self.alpha)
-        love.graphics.circle("fill", 0, 0, 6)
+        love.graphics.circle("fill", 0, 0, 4) -- (video F 432.6: small separate balls)
         Draw.setColor(1, 1, 1, 1)
     elseif self.glow and self.glow > 0 then
         love.graphics.setBlendMode("add")
