@@ -335,7 +335,7 @@ return {
         cutscene:text("[voice:pete]* And I can tell you weren't\nalone out there either, Kris.")
         cutscene:text("[voice:pete]* We all got a friend inside of\nus.[wait:5]\n* And I'd like to meet yours.")
         -- (151.0) the box closes and he throws his head back laughing (his laugh, cut from the
-        -- animation: 151.22-153.5), still going as the camera pans away
+        -- animation: 151.22-154.47, the cackle and the long "haaah" after it), still going as the camera pans away
         pete:setAnimation("laugh")
         cutscene:wait(0.22)
         Assets.playSound("petevb_laugh")
@@ -398,7 +398,8 @@ return {
         -- Susie's silhouette swings her axe (her battle intro)
         sil[2]:setSprite("party/susie/dark/battle/attack")
         sil[2]:setPosition(15, 119)
-        sil[2]:play(1 / 15, true)
+        -- (once: it was looping, so she swung twice before the battle came in)
+        sil[2]:play(1 / 15, false)
         cutscene:wait(0.6)
 
         Game:setFlag("petevb_intro_done", true)

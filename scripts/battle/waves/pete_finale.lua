@@ -78,9 +78,6 @@ local SWOOP_PATH = {
 local SWOOP_CONTACTS = { 131.033, 131.467, 131.833, 132.233, 132.667, 133.0 }
 -- big green shell
 local GREEN = { { 139.9, R } }
--- the head section ends after this many rounds even if the goo never hits him
-local MAX_CYCLES = 5
-
 -- the SOUL on the end of his lasso (109.77-110.97), tracked in the recording (screen position)
 local HEART_PATH = {
     { 109.83, 111, 160 }, { 109.90, 132, 168 }, { 109.97, 151, 177 }, { 110.03, 203, 199 },
@@ -394,7 +391,8 @@ function Finale:runScript(wait)
     -- (143.4) the music cuts out as the box is swallowed up and the head looms in
     self.timer:after(math.max(0, at(143.4) - self.clock), function()
         enc:stopMusic()
-        Assets.playSound("ominous")
+        -- (no sound here: DELTARUNE's "ominous" was in this spot before, but the normal route
+        -- never plays it - it's the weird route's)
     end)
     -- the box folds away into the head
     self.timer:tween(0.25, self.arena, { scale_x = 0, scale_y = 0 }, "in-quad")
@@ -426,12 +424,12 @@ function Finale:runScript(wait)
     --   ones just bounce off you); green goo splats onto his face, slides off and drips down:
     --   catch it on the SOUL and it's flung back into his face. SLAM! / POW! / KA-BLAM!
     --   After each hit he spits shells up out of his head and it all starts again.
-    --   (If the goo keeps missing him, it ends after MAX_CYCLES rounds anyway.)
+    --   (It never ends until the goo has hit him three times.)
     local cycle = 0
     local letters_at = self.clock
     head:play("letters")
     self:letterFountain()
-    while self.hits < 3 and cycle < MAX_CYCLES do
+    while self.hits < 3 do
         cycle = cycle + 1
         -- the dynamite (150.5 / 157.2 / 163.0)
         while self.clock < letters_at + (cycle == 1 and 1.75 or 1.9) do wait() end
@@ -454,7 +452,6 @@ function Finale:runScript(wait)
             self:letterFountain()
         end
         while self.slime_result == nil do wait() end
-        if cycle >= MAX_CYCLES then break end
         if self.hits > before then
             -- (153.67-154.3) SLAM!: everything on screen fades, his head reels and dims
             wait(0.6)

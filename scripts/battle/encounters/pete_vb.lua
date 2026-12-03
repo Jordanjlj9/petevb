@@ -908,14 +908,27 @@ function PeteVB:grabQTE(cutscene, who)
         local o = GRAB_OFS[who][f <= 3 and 1 or 2]
         b.sprite:setCustomSprite("party/" .. who .. "_grab_" .. f, o[1], o[2])
     end
-    local function play(seq)
-        if handle then Game.battle.timer:cancel(handle) end
+    -- (two bullets out at once, off the small ring, play both moves one after the other instead
+    -- of the second one cutting the first short)
+    local queue, busy = {}, false
+    local function run()
+        busy = true
         handle = Game.battle.timer:script(function(wait)
-            for _, st in ipairs(seq) do
-                pose(st[1])
-                if st[2] > 0 then wait(st[2]) end
+            while #queue > 0 do
+                local seq = table.remove(queue, 1)
+                for _, st in ipairs(seq) do
+                    pose(st[1])
+                    if st[2] > 0 then wait(st[2]) end
+                end
+                -- (hold the last pose a moment if another move is waiting)
+                if #queue > 0 then wait(4 / 60) end
             end
+            busy = false
         end)
+    end
+    local function play(seq)
+        table.insert(queue, seq)
+        if not busy then run() end
     end
     play({ { 3, 0 } })
     local pops = 0
