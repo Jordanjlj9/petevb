@@ -27,13 +27,15 @@ local function buildDoor()
     local cx, cy = SCREEN_WIDTH / 2, 242
     local door = piece("world/door/door_1", cx, cy, 0)
     local bits = {
-        piece("world/door/boards", cx, cy - 10, 1),
-        piece("world/door/tape", cx, cy, 2),
-        piece("world/door/chain_lock", cx - 6, cy + 20, 3),
+        -- (video 10.5: the tape runs under the boards; the chains and lock sit a little higher,
+        -- over everything)
+        piece("world/door/boards", cx, cy - 10, 2),
+        piece("world/door/tape", cx, cy, 1),
+        piece("world/door/chain_lock", cx - 6, cy + 2, 3),
     }
     -- (video) the band-aid is stuck on the door from the start, low on the left; it only peels
     -- off at the very end (14.15) once everything else has fallen away
-    local bandaid = piece("world/door/bandaid/bandaid", cx - 54, cy + 106, 4)
+    local bandaid = piece("world/door/bandaid/bandaid", cx - 30, cy + 106, 0.5)
     bandaid:setFrame(1)
     return door, bits, bandaid
 end
@@ -212,7 +214,7 @@ return {
         Game.world.timer:during(1.2, function()
             vy = vy + 460 * DT
             bandaid.y = bandaid.y + vy * DT
-            bandaid.x = bandaid.x - 30 * DT
+            bandaid.x = bandaid.x - 160 * DT -- (it slides off to the left as it goes down)
             bandaid.rotation = bandaid.rotation - 3 * DT
         end, function() bandaid:remove() end)
         cutscene:wait(2.31)
