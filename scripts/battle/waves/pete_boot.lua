@@ -83,6 +83,32 @@ function BootWave:onArenaEnter()
             self.pete_home = { pete.x, pete.y }
             pete:setAnimation("dark_swing")
             pete.x = pete.x + SWING_DX
+            -- (full video 246.30) his shoe drops back down out of the sky onto his bare foot, with a
+            -- swoosh as it lands; he's back on both feet in his crouch, then shuffles back
+            self.timer:after(8.55 - 0.34, function()
+                local shoe = Sprite("bullets/boot_side", pete.x - 6, -30)
+                shoe:setOrigin(0.5, 1)
+                shoe:setScale(1.5)
+                shoe.layer = pete.layer + 0.5
+                Game.battle:addChild(shoe)
+                self.timer:tween(0.25, shoe, { y = pete.y - 4 }, "in-quad", function()
+                    shoe:remove()
+                    Assets.playSound("swing", 0.7)
+                    -- (246.38) a long thin white arc down his left side as it lands
+                    local streak = Object(pete.x + 30, pete.y - 110)
+                    streak.layer = pete.layer + 0.5
+                    streak.draw = function(o)
+                        love.graphics.setLineWidth(3)
+                        Draw.setColor(1, 1, 1, o.alpha)
+                        love.graphics.arc("line", "open", 0, 0, 90, 2.2, 3.7, 16)
+                        love.graphics.setLineWidth(1)
+                        Draw.setColor(1, 1, 1, 1)
+                    end
+                    Game.battle:addChild(streak)
+                    streak:fadeOutAndRemove(0.12)
+                    pete:setAnimation("dark")
+                end)
+            end)
             self.timer:after(8.97 - 0.34, function()
                 pete:setAnimation("dark")
                 self.timer:after(0.13, function() pete:slideTo(self.pete_home[1], self.pete_home[2], 0.55) end)
