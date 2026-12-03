@@ -1,0 +1,34 @@
+# Weird route ("Friends Till The End") — build plan
+
+Reference: the user's video `..._Jt8m7dC0i8I_..._Friends-Till-The-End-Fanmade_001_1080p.mp4`
+(27:53, 24 fps, same crop as the normal one: `crop=1440:1080:240:0`, 1 native px = 4.5 video px).
+Times below are video seconds. Everything is rebuilt from the video like the normal route:
+sprites/backgrounds cut from it, sounds/music from its audio (user-supplied), lines typed as shown.
+No new art of existing characters; no song lyrics as captions.
+
+## Timeline
+
+| time | scene | what happens |
+|---|---|---|
+| 0-8 | disclaimer card | text card (skip or show as-is) |
+| 8-30 | Tenna's studio hall (dark world, red star carpet) | Kris + Toriel walk in. Tenna (TV head) on a stand: "Why if it isn't my two shining stars!", "You're just in time for your second take on th…", "And don't you worry, …", "Your mom will play as your sidekick since your "friend" couldn't attend in…", "So get your caboose up on stage and let's get this story going!" |
+| 30-46 | stage (red curtains, speaker box) | "MIMIQUIN!! You're up!", "IT'S SHOWTIME" → white flash battle intro |
+| 48-104 | battle: Kris + Toriel vs Mimiquin (mannequin) | Kris-only HUD; ACTs Check / Help; "Toriel refuses to fight."; Mimiquin copies Susie ("Mimi…"), speech "Hold still."; slash attacks; Kris drops to 4 HP; "71 HP?" |
+| 104-118 | black | "Kris begged for help", "Toriel Used Flare" |
+| 120-136 | stage | Mimiquin burnt (pink); Tenna "Just improvise! The story is almost complete"; Toriel "I didn't see any of t…", "Screw your story! I'm out of here!" |
+| 136-160 | backstage | Tenna: "W-wait, WAIT! You're still on fire!", "No! NO!!", "What have you done to my precious stage??!", "GRAB A GLASS OF WATER, JUST ANYTH…", "Hey wait! Come…", "Great, JUUUUUST GREAT. Who would've thought that a…", "Brook T. is going to kill me for letting this happen t…" |
+| 164-232 | black (Toriel + Kris) | "I'm sorry, Kris.", "I could…", "I thoug…", "Just like every o…", "Kris, I want you to know that I've been trying to hold back on thi…", "I told…", "I told myself to not use it recklessly. But only for emergencies.", "Although. I now see that I've gone too far with it…", "I think I'll move along now…", "Alone.", "I'll be okay. Please just stay safe, Kris.", "I just hope that Mr. VCR i…" — Toriel leaves; a door/shard effect |
+| 244-292 | wrecked hall → stage | Kris alone. Pete (dark): "Well, well, well. Look what the cat dra…", "I don't know if I should thank you for making my…", "But why should that matter now. I no longer have any interest for revenge anymore.", "The only thing that interests me now, is YOU!", "I've been yearning…", "Let the ashes flow from our grand duel!" |
+| 296-372 | white / black | "…", "B…", "Show yourself already. We both know your friend never belonged to you.", "To ME.", "As the years go by our duel will…" — VB comes out |
+| 375-1230 | battle: Kris vs VB ("ENEMY INSIDE ME" music) | "Darkness constricts you…"; ACTs Check / Distract, X-Slash; VB bubbles ("Let's…", "Usually I don't gr…", "Just like I said…", "You… You stay out of this.", "The darkness… Why am…", "Something about it bothers me so much."); many hand-drawn attacks (letters E, hands, horse flies "The horse flies brought straws to stab the small horse with.", rubberhose cartoon cast, eyes, "WHY" faces, film projector, puppets); story interludes on black (720-835: "As loud and creative this world might be, is actually not where I belong.", "A beam that progressively filled a world with pure DARKNESS.", "However as time went on, there was enough DARKNESS to bring… life.", "A being who couldn't fulfill their dest…", "By who? I don't know. But they arrived with…", "And wait… and then it happened…"); "VB's agonizing fury are fading away. Their purpose has been waiting for this day to come." (1005); second phase with portrait faces (1080-1230) |
+| 1230-1290 | Kris down | "Tell me, was it all worth it in the end?", "What do you have left?" — Susie arrives: "But this friend…", "But clearly I must've missed out on what made you this way to begin with.", "I'll take it from here!" |
+| 1290-1500 | battle: Susie (+Kris) vs VB | Susie HUD; "Huff, puff…", "I gave those attacks my all.", "Great, so we both don't know what options there are.", "…Is a GREAT LIGHT!!", "Just make sure to find us a ONE…"; final slash |
+| 1500-1545 | white | Pete and VB silhouettes, "Old friend…" |
+| 1545-1672 | credits | songs used, thanks, notes (show as a credits roll like the normal route) |
+
+## Order of work
+1. Route entry: a "Weird Route" choice on the title menu (and a flag after the normal ending).
+2. Cut sprites/backgrounds for the studio hall, stage, Tenna, Toriel, Mimiquin from the video.
+3. Scenes 8-46 (world cutscene), battle 48-104, scenes 104-372.
+4. VB battle in parts (attacks one by one, frame-matched like the normal route).
+5. Susie phase, ending, credits.
