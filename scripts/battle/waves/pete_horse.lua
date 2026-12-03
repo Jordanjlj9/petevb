@@ -173,15 +173,18 @@ function Horse:streaming(rec)
     return false
 end
 
---- The way its head points: pellets drop out down and left when it's low, up and left when high.
-function Horse:spitDir(mx, my)
+--- Where a cluster flies out to before it comes at the SOUL (video F 432.3-441.2, ball by ball):
+--- just off the box's bottom right corner when the jaw is low (they drop out down and left), off
+--- its top right corner when the jaw is up (up and left).
+function Horse:spitTarget(mx, my)
+    local function r() return (self.rng and self.rng:random() or love.math.random()) - 0.5 end
     local soul = Game.battle.soul
     local sx, sy = CX1, CY
     if soul then sx, sy = soul.x, soul.y end
-    local horse = self.horse
-    -- (video F 432.6-433.5) each cluster goes off down and to the left out of the mouth, about 45
-    -- degrees, aimed low at the box rather than straight at the SOUL
-    return MathUtils.angle(mx, my, sx, sy + 50)
+    if my < sy - 23 then
+        return sx + 150 + r() * 16, sy - 100 + r() * 36
+    end
+    return sx + 138 + r() * 50, sy + 80 + r() * 24
 end
 
 --- One cluster of pellets out of the open jaw.
@@ -189,16 +192,19 @@ function Horse:spitCluster()
     local horse = self.horse
     if not horse or horse:isRemoved() then return end
     local mx, my = horse:getMouth()
-    local dir = self:spitDir(mx, my)
+    local tx, ty = self:spitTarget(mx, my)
+    local dir = math.pi
     local heat = PeteHeat()
-    -- (they keep going the way they were spat, as one group: hardly any turning)
-    local opts = { speed = 110 + heat * 25, max_speed = 300 + heat * 60, turn = 0.5 }
+    -- (out to the spot and a moment's pause, then they speed up towards the SOUL: ~380 px/s per
+    -- second up to ~320 px/s, barely turning once they're off)
+    local accel, top = 380 + heat * 60, 320 + heat * 60
     -- (video F 432.6-433.5: three small balls in a little triangle, travelling together)
     local offs = { { 0, 0 }, { 14, -5 }, { 5, 11 } }
     if self.shape == "line" then offs = { { 0, 0 }, { 13, 3 }, { 26, 6 } }
     elseif self.shape == "five" then offs = { { 0, 0 }, { 12, -4 }, { 4, 9 }, { -8, 4 }, { 16, 8 } }
     elseif self.shape == "pairs" then offs = { { 0, 0 }, { 10, 6 } } end
     for _, o in ipairs(offs) do
+        local opts = { hover = { tx + o[1], ty + o[2] }, speed = 0, accel = accel, max_speed = top, turn = 0.6 }
         local p = self:spawnBullet("pete_spit", mx + o[1], my + o[2], dir, "pellet", opts)
         p.layer = horse.layer + 0.01
     end

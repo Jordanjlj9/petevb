@@ -16,6 +16,8 @@ local Spit, super = Class(Bullet)
 -- pellets
 local P_SPEED0, P_ACCEL, P_SPEED_MAX = 110, 320, 300   -- px/s, px/s^2, px/s
 local P_TURN = 1.7                                     -- rad/s towards the SOUL
+-- spat pellets: out to their spot by 0.55 s (slowing all the way), still until 0.75 s
+local SPIT_STOP, SPIT_HOME = 0.55, 0.75
 -- apple: it drifts off slowly and speeds up (~75 px/s, then 300+; mouth to SOUL in 0.8 s)
 local A_SPEED0, A_ACCEL, A_SPEED_MAX = 60, 600, 420
 local BOUNCES = { { up = 95, time = 0.30 }, { up = 120, time = 0.33 } }
@@ -44,7 +46,12 @@ function Spit:init(x, y, dir, kind, opts)
         self.max_speed = opts.max_speed or P_SPEED_MAX
         self.turn = opts.turn or P_TURN
         self.dir = dir
-        self.shade = 0.45
+        self.shade = 0.37
+        -- "hover": (video F 432.3-441.2, tracked ball by ball) it flies out to a spot just off the
+        -- box's top or bottom right corner, fast at first and slowing to a stop there (~0.55 s),
+        -- hangs a moment, then picks up speed towards the SOUL
+        self.hover = opts.hover
+        self.sx, self.sy = x, y
     end
     self.kind = kind
     self.remove_offscreen = false
@@ -72,30 +79,45 @@ function Spit:updatePellet()
         if self.alpha <= 0 then self:remove() end
         return
     end
-    -- dim grey out of the jaw, white within a third of a second
-    self.shade = math.min(1, (self.shade or 1) + DT * 1.8)
+    -- dim grey out of the jaw, white within half a second
+    self.shade = math.min(1, (self.shade or 1) + DT * 1.4)
+    if self.hover and self.life < SPIT_HOME then
+        local k = math.min(1, self.life / SPIT_STOP)
+        k = 1 - (1 - k) * (1 - k)
+        self.x = self.sx + (self.hover[1] - self.sx) * k
+        self.y = self.sy + (self.hover[2] - self.sy) * k
+        self.speed = 0
+        if soul then self.dir = MathUtils.angle(self.x, self.y, soul.x, soul.y) end
+        self:checkShield(soul)
+        return
+    end
     if soul then
         local want = MathUtils.angle(self.x, self.y, soul.x, soul.y)
         local diff = MathUtils.angleDiff(want, self.dir)
         local step = self.turn * DT
         self.dir = self.dir + MathUtils.clamp(diff, -step, step)
-        if soul.blocks and MathUtils.dist(self.x, self.y, soul.x, soul.y) <= soul.radius + 6
-            and soul:blocks(self.x, self.y) then
-            soul:onBlock()
-            -- bounce off the shield's face
-            local n = soul.angle
-            local vx, vy = math.cos(self.dir), math.sin(self.dir)
-            local nx, ny = math.cos(n), math.sin(n)
-            local dot = vx * nx + vy * ny
-            self.dir = math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx)
-            self.knocked = true
-            self.collidable = false
-            return
-        end
+        if self:checkShield(soul) then return end
     end
     self.speed = math.min(self.max_speed, self.speed + self.accel * DT)
     self.x = self.x + math.cos(self.dir) * self.speed * DT
     self.y = self.y + math.sin(self.dir) * self.speed * DT
+end
+
+--- The shield knocks it away (it bounces off the face and fades). True if it did.
+function Spit:checkShield(soul)
+    if soul and soul.blocks and MathUtils.dist(self.x, self.y, soul.x, soul.y) <= soul.radius + 6
+        and soul:blocks(self.x, self.y) then
+        soul:onBlock()
+        local n = soul.angle
+        local vx, vy = math.cos(self.dir), math.sin(self.dir)
+        local nx, ny = math.cos(n), math.sin(n)
+        local dot = vx * nx + vy * ny
+        self.dir = math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx)
+        self.knocked = true
+        self.collidable = false
+        return true
+    end
+    return false
 end
 
 function Spit:updateApple()

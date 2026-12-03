@@ -801,11 +801,15 @@ function PeteVB:discovery(cutscene)
     talk(cutscene, "* There have to be some way to\nreach him before his bullets\nreach us!", "pv_worried", "ralsei")
     -- (her face changes as she gets it: eyes shut, "WAIT!", then the grin)
     talk(cutscene, "* Wait,[wait:3][face:pv_wait] WAIT![wait:5][face:pv_grin]\n  THAT'S IT!", "pv_think", "susie")
+    -- (full video 286.8-293.0) she starts working the cylinder as the line comes up: the whole
+    -- grab, reach and pull, over and over until the QTE starts
+    local loop = self:grabLoop("susie")
     cutscene:text("* Susie's [color:#ff80ff]S-Action[color:reset] changed into\n\"Empty Cylinder\".")
     self:setXAction("susie", "Empty Cylinder", "Wonder if\nI can eat\nthese?")
 
     -- Susie goes for it right away
     pete_say(cutscene, "Wait, what\nthe hell\nare you\ndoing?!")
+    Game.battle.timer:cancel(loop)
     self:grabQTE(cutscene, "susie")
     pete:setAnimation("talk")
     pete_say(cutscene, "...")
@@ -875,6 +879,23 @@ local GRAB_OFS = { susie = { { 3, 2 }, { 5, 2 } }, ralsei = { { -3, 6 }, { -2, 6
 -- Each frame lasts 5/60 s and the last one holds until the next pop.
 local GRAB_PULL = { { 4, 5 / 60 }, { 5, 5 / 60 }, { 6, 0 } }
 local GRAB_REACH = { { 1, 5 / 60 }, { 2, 5 / 60 }, { 3, 0 } }
+
+--- The grab animation on a loop (1, 2, 3 held, 4, 5, 6 held: 2/2/4 frames at 24 fps each half).
+function PeteVB:grabLoop(who)
+    local b = party(who)
+    local seq = { { 1, 2 }, { 2, 2 }, { 3, 4 }, { 4, 2 }, { 5, 2 }, { 6, 4 } }
+    return Game.battle.timer:script(function(wait)
+        while true do
+            for _, st in ipairs(seq) do
+                if b and b.sprite then
+                    local o = GRAB_OFS[who][st[1] <= 3 and 1 or 2]
+                    b.sprite:setCustomSprite("party/" .. who .. "_grab_" .. st[1], o[1], o[2])
+                end
+                wait(st[2] / 24)
+            end
+        end
+    end)
+end
 
 --- Plays the cylinder QTE inside a cutscene and waits for it.
 function PeteVB:runCylinder(cutscene, on_pop)

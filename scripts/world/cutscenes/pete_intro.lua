@@ -363,11 +363,12 @@ return {
         cutscene:wait(0.89)
         Assets.playSound("impact")
         cutscene:text("* What the hell?![wait:5]\n* Why?!?!?!?!", "pv_i_hey", "susie")
-        if susie then susie:resetSprite(); susie:setFacing("right") end
-        -- he cackles before answering (his laugh, cut from the animation: 74.56-76.4)
+        -- he cackles before answering (his laugh, cut from the animation: 74.56-76.4); Susie
+        -- keeps her axe out through it and lowers it as he starts talking (76.3)
         pete:setAnimation("laugh")
         Assets.playSound("petevb_laugh_short")
         cutscene:wait(1.7)
+        if susie then susie:resetSprite(); susie:setFacing("right") end
         pete:setAnimation("crouch")
         cutscene:text("[voice:pete]* Isn't it obvious?[wait:5]\n* I need you filthy Lightners\nout of my way.")
         cutscene:text("[voice:pete]* You see, I originally had\nsome other plans before I\nmet you, Kris.")
