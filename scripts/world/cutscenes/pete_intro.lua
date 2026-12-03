@@ -192,9 +192,10 @@ return {
         pete:setFacing("left")
         cutscene:wait(0.35)
         cutscene:text("[voice:pete]* It's been ages since I last\nsaw my ol abode.")
-        cutscene:text("* Yeah it's very...", "neutral", "susie")
-        cutscene:text("* ...", "neutral", "susie")
-        cutscene:text("* Colorful?", "nervous", "susie")
+        -- (the portraits "pv_i_..." are the animation's own, cut from the full video and lined up with it)
+        cutscene:text("* Yeah it's very...", "pv_i_grin", "susie")
+        cutscene:text("* ...", "pv_i_dots", "susie")
+        cutscene:text("* Colorful?", "pv_i_colorful", "susie")
         -- looks at the party, then turns his back to admire the place
         pete:setFacing("down")
         cutscene:wait(0.77)
@@ -282,7 +283,7 @@ return {
         if susie then susie:resetSprite(); susie:setFacing("right") end
         if ralsei then ralsei:resetSprite(); ralsei:setFacing("right") end
         cutscene:wait(0.5)
-        cutscene:text("* HEY![wait:5]\n* Did you just shoot at us?!", "teeth", "susie")
+        cutscene:text("* HEY![wait:5]\n* Did you just shoot at us?!", "pv_i_hey", "susie")
         -- (68.9-71.0) the dots come slowly, then (71.4) "Yes."
         cutscene:text("[voice:pete]* [wait:15].[wait:12].[wait:36].")
         cutscene:text("[voice:pete]* Yes.", nil, nil, { wait = false })
@@ -294,7 +295,7 @@ return {
         end
         cutscene:wait(0.89)
         Assets.playSound("impact")
-        cutscene:text("* What the hell?![wait:5]\n* Why?!?!?!?!", "teeth", "susie")
+        cutscene:text("* What the hell?![wait:5]\n* Why?!?!?!?!", "pv_i_hey", "susie")
         if susie then susie:resetSprite(); susie:setFacing("right") end
         -- he cackles before answering (his laugh, cut from the animation: 74.56-76.4)
         pete:setAnimation("laugh")
@@ -306,10 +307,10 @@ return {
         cutscene:text("[voice:pete]* And when I realized there\nwere more of you...")
         pete:setAnimation("aim")
         cutscene:text("[voice:pete]* Left me no choice but to\nbring you here...")
-        cutscene:text("* Plans? What plans?!", "teeth", "susie")
-        cutscene:text("* You said you were some\n\"Great Vigilante\".", "annoyed", "susie")
-        cutscene:text("* Where you save the ones in\nneed?", "concern", "ralsei")
-        cutscene:text("* And that speech about\nreturning to the west to\nlive freely again?", "concern", "ralsei")
+        cutscene:text("* Plans? What plans?!", "pv_i_plans", "susie")
+        cutscene:text("* You said you were some\n\"Great Vigilante\".", "pv_i_vigilante", "susie")
+        cutscene:text("* Where you save the ones in\nneed?", "pv_i_sad", "ralsei")
+        cutscene:text("* And that speech about\nreturning to the west to\nlive freely again?", "pv_i_sad", "ralsei")
         pete:setAnimation("holster")
         cutscene:text("[voice:pete]* ...")
         cutscene:text("[voice:pete]* Did y'all really believe in\nall that nonsense?")
@@ -323,7 +324,7 @@ return {
         cutscene:text("[voice:pete]* You see,[wait:15] I'd 100% understand\ntheir decision and move on\nwith my life...")
         cutscene:text("[voice:pete]* But this show...")
         cutscene:text("[voice:pete]* Meant everything to my\ncreator...")
-        cutscene:text("* I'm really sorry to hear\nthat, Mr. Pe-", "concern", "ralsei")
+        cutscene:text("* I'm really sorry to hear\nthat, Mr. Pe-", "pv_i_sorry", "ralsei")
         pete:setAnimation("aim")
         if susie then susie:setSprite("shock_right") end
         shout(cutscene, "SHUTUP!!!!!")

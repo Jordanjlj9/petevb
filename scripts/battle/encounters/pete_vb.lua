@@ -749,14 +749,16 @@ function PeteVB:peteLine(cutscene, text, boxed)
 end
 
 ---------------------------------------------------------------------------
--- Turn 4 opener: Susie's idea (fight video ~1:48-2:50)
+-- Turn 4 opener: Susie's idea (fight video ~1:48-2:50). The portraits ("pv_...") are the
+-- animation's own, cut from the full video (4:36-5:36) at native size and lined up with it.
 ---------------------------------------------------------------------------
 
 function PeteVB:discovery(cutscene)
     local pete = self.pete
-    talk(cutscene, "* I don't know about you guys, but\nI'm starting to think our words\nwon't reach jack here.", "annoyed", "susie")
-    talk(cutscene, "* There have to be some way to\nreach him before his bullets\nreach us!", "concern", "ralsei")
-    talk(cutscene, "* Wait, WAIT![wait:5]\n* THAT'S IT!", "teeth_smile", "susie")
+    talk(cutscene, "* I don't know about you guys, but\nI'm starting to think our words\nwon't reach jack here.", "pv_lookaway", "susie")
+    talk(cutscene, "* There have to be some way to\nreach him before his bullets\nreach us!", "pv_worried", "ralsei")
+    -- (her face changes as she gets it: eyes shut, "WAIT!", then the grin)
+    talk(cutscene, "* Wait,[wait:3][face:pv_wait] WAIT![wait:5][face:pv_grin]\n  THAT'S IT!", "pv_think", "susie")
     cutscene:text("* Susie's [color:#ff80ff]S-Action[color:reset] changed into\n\"Empty Cylinder\".")
     self:setXAction("susie", "Empty Cylinder", "Wonder if\nI can eat\nthese?")
 
@@ -773,23 +775,38 @@ function PeteVB:discovery(cutscene)
     pete_say(cutscene, "So stop it.")
     pete:setAnimation("idle")
 
-    talk(cutscene, "* Ohhh I see!", "surprise_smile", "ralsei")
-    talk(cutscene, "* By emptying his cylinder\nthen he'll eventually be out of\nammunition!", "smile", "ralsei")
-    talk(cutscene, "* There's just one little issue.", "annoyed", "susie")
-    talk(cutscene, "* I only managed to do it when he\nhad his guard down.", "annoyed_down", "susie")
-    talk(cutscene, "* So I need Kris to distract him,\njust so me and Ralsei can empty\nhis cylinder without problem.", "smirk", "susie")
+    talk(cutscene, "* Ohhh I see!", "pv_happy", "ralsei")
+    talk(cutscene, "* By emptying his cylinder\nthen he'll eventually be out of\nammunition!", "pv_explain", "ralsei")
+    talk(cutscene, "* There's just one little issue.", "pv_issue", "susie")
+    talk(cutscene, "* Huh?", "pv_huh", "ralsei")
+    talk(cutscene, "* I only managed to do it when he\nhad his guard down.", "pv_guard", "susie")
+    talk(cutscene, "* So I need Kris to distract him,\njust so me and Ralsei can empty\nhis cylinder without problem.", "pv_plan", "susie")
     cutscene:text("* Susie forced Ralsei to learn\n\"empty cylinder\".")
-    talk(cutscene, "* Wait huh, me??", "surprise_neutral", "ralsei")
+    talk(cutscene, "* Wait huh, me??", "pv_me", "ralsei")
     -- TODO: this Ralsei line is cut off in the recording ("I'm pretty good at di...").
-    talk(cutscene, "* I'm pretty good at di-", "small_smile_side", "ralsei")
-    pete:setAnimation("aim")
+    talk(cutscene, "* I'm pretty good at di-", "pv_good", "ralsei")
+    -- (full video 322.0) Pete's had enough: he goes dark, draws on them and yells; Susie and
+    -- Ralsei jump (Susie's "shock_right", Ralsei's hands-on-head shock cut from the video).
+    -- (325.75) Susie yells back (exasperated); (327.75) everyone back to normal
+    local susie_b, ralsei_b = party("susie"), party("ralsei")
+    local function pose(b, tex, ox, oy)
+        if b and b.sprite then b.sprite:setCustomSprite(tex, ox, oy) end
+    end
+    pete:setAnimation("dark_aim")
+    pose(susie_b, "party/susie/dark/shock_right", -11, -1)
+    pose(ralsei_b, "party/ralsei_shock", -4, 10)
+    cutscene:shakeCamera(4)
+    pete_say(cutscene, "[font:main_mono,32]SHUT UP")
     pete_say(cutscene, "I'm getting\nreal tired\nof you two\ntalking!")
+    pose(susie_b, "party/susie/dark/exasperated_right", 0, 1)
     say(cutscene, "susie", "DAMN!!\nGIVE US A\nMINUTE!")
+    if susie_b then susie_b:resetSprite() end
+    if ralsei_b then ralsei_b:resetSprite() end
     pete:setAnimation("idle")
-    talk(cutscene, "* Listen Ralsei, trust me and\nfollow my lead!", "smile", "susie")
-    talk(cutscene, "* You and I can do this dude!", "teeth_smile", "susie")
-    talk(cutscene, "* ...", "pensive", "ralsei")
-    talk(cutscene, "* Alright Susie, let's empty\nthat cylinder!", "determined", "ralsei")
+    talk(cutscene, "* Listen Ralsei, trust me and\nfollow my lead!", "pv_listen", "susie")
+    talk(cutscene, "* You and I can do this dude!", "pv_dude", "susie")
+    talk(cutscene, "* ...", "pv_dots", "ralsei")
+    talk(cutscene, "* Alright Susie,[face:pv_alright_b] let's empty\nthat cylinder!", "pv_alright", "ralsei")
     cutscene:text("* Ralsei's [color:#80ff80]R-Action[color:reset] changed into\n\"empty cylinder\".")
     self:setXAction("ralsei", "Empty Cylinder", "How does\nthe green\none fit?")
 
