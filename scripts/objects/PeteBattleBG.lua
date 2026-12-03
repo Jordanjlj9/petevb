@@ -1,15 +1,17 @@
 -- Battle background for the Pete n VB fight, matching the video:
 --   0.0s  Pete's set (the graveyard stage) behind the battle
 --   1.5s  the set fades to white and everyone turns into black silhouettes
---   7.9s  "Bullseye!" reel: an arrow hits the target, the target wobbles and fades
---   8.5s  the desert set for the rest of the fight
+--   9.5s  "Bullseye!" reel: an arrow hits the target, the target wobbles and fades
+--   9.83s the desert set for the rest of the fight
 ---@class PeteBattleBG : Object
 local PeteBattleBG, super = Class(Object)
 
 local T_WHITE = 1.5
-local T_REEL = 7.9
-local T_DESERT = 8.5
-local SKY_START = 11.8
+-- (full video: the battle appears at 167.125; a white flash at 176.58, the black "Bullseye!" reel
+-- 176.625-176.958, then the desert) — the reel was coming 1.6 s too soon
+local T_REEL = 9.5
+local T_DESERT = 9.83
+local SKY_START = 13.4
 local SKY_STEP = 6
 
 function PeteBattleBG:init()
@@ -76,7 +78,7 @@ function PeteBattleBG:update()
     if self.t >= SKY_START and not self.sky_paused and not self.sky_stopped and not self:skyHeld() then
         self.sky_x = (self.sky_x + 102.5 * DT) % self.sky:getWidth()
     end
-    -- The "Bullseye!" target is always hit at the same moment (7.9 s), like the recording,
+    -- The "Bullseye!" target is always hit at the same moment (9.5 s), like the recording,
     -- no matter how fast the first turn's actions are picked.
 
     if self.t >= T_WHITE and self.t < T_REEL then

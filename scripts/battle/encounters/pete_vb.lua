@@ -58,13 +58,13 @@ function PeteVB:getPartyPosition(index)
     return x, y
 end
 
--- The first turn can't start before the "Bullseye!" reel has played (7.9-8.8 s), like the video:
+-- The first turn can't start before the "Bullseye!" reel has played (9.5-10.13 s), like the video:
 -- if the actions are picked sooner, they go through as soon as the desert set is up.
 local function holdUntilReel(enc, battle)
     local orig = battle.processCharacterActions
     battle.processCharacterActions = function(b, ...)
         local bg = b.background
-        if bg and bg.t and bg.t < 8.8 then
+        if bg and bg.t and bg.t < 10.13 then
             enc.held_actions = true
             return
         end
@@ -240,7 +240,7 @@ end
 function PeteVB:update()
     super.update(self)
     local battle = Game.battle
-    if self.held_actions and battle.background and battle.background.t >= 8.8 then
+    if self.held_actions and battle.background and battle.background.t >= 10.13 then
         self.held_actions = nil
         battle:processCharacterActions()
     end
