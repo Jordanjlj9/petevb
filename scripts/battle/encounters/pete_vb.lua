@@ -195,8 +195,9 @@ end
 -- started the battle and is still waiting on it) runs it itself; if the battle was started some
 -- other way, start it here as soon as no other cutscene is running.
 function PeteVB:onReturnToWorld(events)
-    if not self.finale_done then return end
+    if not self.finale_done and not self.fight_route then return end
     Game:setFlag("petevb_fight_done", true)
+    Game:setFlag("petevb_fight_route", self.fight_route or false)
     local function start()
         if Game:getFlag("petevb_ending_started") then return end
         if Game.world:hasCutscene() then
@@ -204,7 +205,7 @@ function PeteVB:onReturnToWorld(events)
             return
         end
         Game:setFlag("petevb_ending_started", true)
-        Game.world:startCutscene("pete_ending", "start")
+        Game.world:startCutscene("pete_ending", self.fight_route and "fight" or "start")
     end
     Game.world.timer:after(1 / 30, start)
 end
@@ -395,6 +396,9 @@ local PRACTICE_LINES = {
 function PeteVB:getDialogueCutscene()
     local turn = Game.battle.turn_count
     local pete = self.pete
+    if self.fight_route then
+        return function(cutscene) self:fightRouteEnd(cutscene) end
+    end
     if self.practice then
         local wave = self.practice.wave
         return function(cutscene)
@@ -1050,6 +1054,14 @@ function PeteVB:afterFinale(cutscene)
     -- over: two frames of it in the battle, and mid-fall the picture cuts straight to the set,
     -- where the rest of the fall plays out (774.96 still dropping, 775.0 lands with the thud,
     -- 775.13 flat). No pause, no fade.
+    self:fallToSet(cutscene)
+end
+
+--- He drops his arms, stands there, starts to tip over, and mid-fall the picture cuts to the set
+--- where he finishes falling (used by both endings).
+function PeteVB:fallToSet(cutscene)
+    local battle = Game.battle
+    local pete = self.pete
     pete:setAnimation("dark_end_drop")
     cutscene:wait(1.93)
     pete:setAnimation("dark_end_tip")
@@ -1059,6 +1071,30 @@ function PeteVB:afterFinale(cutscene)
     -- arranged for it on this very frame)
     self:onReturnToWorld({})
     battle:returnToWorld()
+    self:stageEnding(true)
+end
+
+-- FIGHT route (not in the animation, which only has the talking-down route): knock his HP down
+-- to nothing and the show ends there, no Grand Finale. He's beaten, not hurt for good: he stays
+-- down on the set, and the party take the ShadowCrystal and go.
+function PeteVB:fightRouteEnd(cutscene)
+    local pete = self.pete
+    self:stopMusic()
+    goDark(pete)
+    pete:setAnimation("hurt")
+    cutscene:wait(1.0)
+    pete:setAnimation("dark")
+    pete_say(cutscene, "Heh...\nheh...")
+    pete_say(cutscene, "Y'all went\nand actually\ndid it.")
+    say(cutscene, "susie", "We kinda\nhad to,\ndude.")
+    say(cutscene, "ralsei", "Mr. Pete!\nAre you\nalright?!")
+    pete_say(cutscene, "Never better,\nlil' fluff\nball...")
+    -- he drops the gun and folds up; partway down, the picture cuts to the set, like the
+    -- other ending
+    pete:setAnimation("dark_fall")
+    cutscene:wait(0.55)
+    self:onReturnToWorld({})
+    Game.battle:returnToWorld()
     self:stageEnding(true)
 end
 
@@ -1137,6 +1173,20 @@ function PeteVB:stageEnding(falling)
         pete:setAnimation("prone")
     end
     -- (the three of them keep wriggling in it, like in the battle)
+    if self.fight_route then
+        -- (nobody got lassoed on this route: the three of them just stand there)
+        local spots = { kris = { 186, 262 }, susie = { 221, 272 }, ralsei = { 254, 262 } }
+        for id, at in pairs(spots) do
+            local c = world:getCharacter(id)
+            if c then
+                c:setPosition(at[1], at[2])
+                c.visible = true
+                c:setFacing("right")
+            end
+        end
+        world.pete_ending_at = RUNTIME
+        return
+    end
     local bundle = Sprite("party/bundle", 225, 280)
     bundle:setOrigin(0.5, 1)
     bundle:setScale(2)

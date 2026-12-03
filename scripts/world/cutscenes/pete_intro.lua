@@ -468,7 +468,7 @@ return {
         -- the fight is won: straight into the ending, still inside this cutscene
         if Game:getFlag("petevb_fight_done") and not Game:getFlag("petevb_ending_started") then
             Game:setFlag("petevb_ending_started", true)
-            return cutscene:gotoCutscene("pete_ending", "start")
+            return cutscene:gotoCutscene("pete_ending", Game:getFlag("petevb_fight_route") and "fight" or "start")
         end
         cam.y = cy
         cam.keep_in_bounds = true

@@ -198,4 +198,92 @@ return {
         Game:setFlag("petevb_intro_done", true)
         Game:returnToMenu()
     end,
+
+    -- FIGHT route ending (new: the animation only has the route where they talk him down). They
+    -- knocked him out of the fight before his Grand Finale: he stays down where he fell, owns up,
+    -- and lets them take the ShadowCrystal. They leave him there; no song, no credits.
+    fight = function(cutscene)
+        cutscene:wait(1 / 30)
+        local cam = Game.world.camera
+        cam.keep_in_bounds = true
+        cam:setPosition(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+        cutscene:setTextboxTop(false)
+        cutscene:detachFollowers()
+        local pete = cutscene:getCharacter("pete")
+        if not pete then
+            local px, py = cutscene:getMarker("pete")
+            pete = cutscene:spawnNPC("pete", px, py)
+        end
+        if not Game.world.pete_ending_at then
+            -- (any other way in: put him down where the fall leaves him)
+            pete:setPosition(420, 282)
+            pete.visible = true
+            pete:setAnimation("prone")
+        end
+        -- the three of them where they stood in the battle, facing him (again here, once the
+        -- followers are let go, so none of them is still trailing after Kris)
+        local spots = { kris = { 186, 262 }, susie = { 221, 272 }, ralsei = { 254, 262 } }
+        for id, at in pairs(spots) do
+            local c = cutscene:getCharacter(id)
+            if c then
+                c:setPosition(at[1], at[2])
+                c.visible = true
+                c.alpha = 1
+                c:resetSprite()
+                c:setFacing("right")
+            end
+        end
+        Game.world.pete_ending_at = nil
+        cutscene:wait(1.6)
+
+        cutscene:text("* ...", "annoyed_down", "susie")
+        cutscene:text("* Mr. Pete...?", "concern", "ralsei")
+        cutscene:text("[voice:pete]* ...Heh.")
+        cutscene:text("[voice:pete]* Beaten by a buncha kids, on\nmy own stage.")
+        cutscene:text("[voice:pete]* Some vigilante I turned out\nto be.")
+        cutscene:text("* Dude, YOU started it!", "annoyed", "susie")
+        cutscene:text("[voice:pete]* ...Yeah.[wait:10] I reckon I did.")
+        cutscene:text("[voice:pete]* Go on.[wait:5] Take what you came\nfor and git.")
+
+        -- (the crystal rolls out from under his hat)
+        Assets.playSound("item")
+        Game.inventory:addItem("shadowcrystal")
+        cutscene:text("* (You got ShadowCrystal.)")
+        cutscene:text("* We should go, Kris.", "pensive", "ralsei")
+        cutscene:text("* ...Yeah.", "annoyed_down", "susie")
+
+        -- they walk off to the left and leave him lying there
+        for i, id in ipairs({ "kris", "susie", "ralsei" }) do
+            local c = cutscene:getCharacter(id)
+            if c then cutscene:walkTo(c, -60 - (i - 1) * 30, c.y, 2.4, "left") end
+        end
+        cutscene:wait(2.8)
+        cutscene:text("[voice:pete]* ...")
+        cutscene:text("[voice:pete]* Sorry, FATHER.")
+
+        -- black, then the end card
+        local card = Object(0, 0)
+        card:setParallax(0, 0)
+        card.layer = WORLD_LAYERS["top"]
+        card.alpha = 0
+        local big, small = Assets.getFont("main_mono", 32), Assets.getFont("main_mono", 16)
+        card.draw = function(o)
+            Draw.setColor(0, 0, 0, o.alpha)
+            love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+            local k = math.max(0, o.alpha * 2 - 1)
+            Draw.setColor(1, 1, 1, k)
+            love.graphics.setFont(big)
+            love.graphics.printf("THE END", 0, 206, SCREEN_WIDTH, "center")
+            Draw.setColor(0.55, 0.55, 0.55, k)
+            love.graphics.setFont(small)
+            love.graphics.printf("FIGHT ROUTE", 0, 252, SCREEN_WIDTH, "center")
+            Draw.setColor(1, 1, 1, 1)
+        end
+        Game.world:addChild(card)
+        Game.world.timer:tween(2.0, card, { alpha = 1 })
+        cutscene:wait(2.5)
+        cutscene:wait(function() return Input.pressed("confirm") end)
+        Game:setFlag("petevb_intro_done", true)
+        Game:returnToMenu()
+    end,
 }
