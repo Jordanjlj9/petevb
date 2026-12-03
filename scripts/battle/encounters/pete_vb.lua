@@ -431,17 +431,30 @@ function PeteVB:getDialogueCutscene()
         return function(cutscene)
             say(cutscene, "susie", "Okay so,\nyou need to\nlike, relax\nokay.")
             say(cutscene, "susie", "You're going\nto pop a\nvein if you\ndo...")
+            -- (full video 227) the SHUT UP makes Susie jump (shocked); (229) she yells back,
+            -- exasperated; (231) back to normal
+            local susie_b = party("susie")
+            local function pose(tex, ox, oy)
+                if susie_b and susie_b.sprite then susie_b.sprite:setCustomSprite(tex, ox, oy) end
+            end
             pete:setAnimation("aim")
             cutscene:shakeCamera(4)
+            pose("party/susie/dark/shock_right", -11, -1)
             pete_say(cutscene, "[font:main_mono,32]SHUT UP")
             pete_say(cutscene, "I don't\nwant to\nhear it.")
+            pose("party/susie/dark/exasperated_right", 0, 1)
             say(cutscene, "susie", "YOU DON'T\nHAVE TO\nSCREAM IT\nINTO MY EAR!")
+            if susie_b then susie_b:resetSprite() end
             pete:setAnimation("idle")
             say(cutscene, "ralsei", "Can't we\njust talk\nabout it?")
             pete:setAnimation("talk")
             pete_say(cutscene, "You just\ncan't stop\ntalking,\ncan you?")
             goDark(pete)
+            -- (235) Ralsei throws his arms up at this one
+            local ralsei_b = party("ralsei")
+            if ralsei_b and ralsei_b.sprite then ralsei_b.sprite:setCustomSprite("party/ralsei_startled", -13, 12) end
             pete_say(cutscene, "There's something\non your face...\nIT'S MY BOOT!")
+            if ralsei_b then ralsei_b:resetSprite() end
         end
     elseif turn == 3 then
         return function(cutscene)
