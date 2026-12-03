@@ -41,3 +41,21 @@ No new art of existing characters; no song lyrics as captions.
 - [ ] Mimiquin battle (48-104): Kris-only party with Toriel as a non-fighting member; ACT Check / Help;
   Mimiquin turns into a copy of Susie and attacks; Kris down to 4 HP; "Kris begged for help",
   "Toriel Used Flare".
+
+### Mimiquin battle, as seen in the video (47.6-104)
+- 47.6 Tenna's last line is "* IT'S SHOWTIME!!" (two "!"). 48.0-50.4 battle intro on white: "Lights",
+  "Camera", "ACTION!" with Kris and Toriel silhouettes (same idea as the normal route's intro).
+- 50.9 battle on the stage background (`assets/sprites/weird/hall/stage.png` is that frame). HUD has
+  Kris alone (150/150); Toriel stands at the far left, not in the party. Music label in the video:
+  "Toby Fox Deltarune Ch.2 Berdly Battle (Snowgrave Route)". Encounter text "* Toriel refuses to fight."
+- ACTs: Check / Help. Help's description, in red: "...\n<N> HP?" where N = Kris's HP - 50 (100 at 150,
+  71 at 121, 0 at 4): Help only works once Kris is at 50 HP or less.
+- Turn 1: Check: "* Mimiquin - The photographic fanatic\nwith the power of mimicry." / "* This mannequin
+  won't wear your jacket,\nIt will wear you instead." Bubble "Hold still." 68.8 box spins in, Mimiquin
+  steps right and turns into a copy of Susie (purple, axe); attack: white claw-slash crescents across
+  the box (Kris 150 -> 121, hits of 29). 77.4 box spins out.
+- Turn 2: "* Mimiquin mocks the way you stand." Check again (shorter). Bubble (Susie copy) "I'll make you
+  eat those words." 88.8 box in; 89.8 it flashes back to the mannequin; attack: white broken-heart
+  shards around the SOUL (hits 31/28/29: 121 -> 93 -> 62 -> 33 -> 4).
+- Turn 3: "* Is it smoking in here or is it just me?" Help ("...\n0 HP") -> black: "Kris begged for help",
+  "Toriel Used Flare" (104-118), then the burnt Mimiquin scene (120).
