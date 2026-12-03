@@ -1,16 +1,18 @@
 -- battle HUD layout from the video (see the BattleUI hooks below)
 HUD_DROP, HUD_TEXT_DROP, MENU_PITCH = 18, 12, 26
 
--- Weird route songs (assets/music/weird/), by where they play. These are the real songs, as
--- files the user supplies; the video's own sound is never used. A song whose file isn't there
--- yet leaves that part silent instead.
+-- Weird route songs (assets/music/weird/), by where they play: the real songs, as files the
+-- user supplied. The three the video doesn't name (hall, backstage, toriel) are, until the user
+-- finds them, the music cut from the recording where nothing else plays (looped). A song whose
+-- file isn't there leaves that part silent instead.
 WEIRD_SONGS = {
-    hall      = "weird/hall",                  -- Tenna's hall (no label in the video)
+    hall      = "weird/hall",                  -- Tenna's hall (no label; from the recording, 9.75-15.45)
     mimiquin  = "weird/berdly_snowgrave",      -- Toby Fox, Berdly Battle (Snowgrave Route)
-    backstage = "weird/backstage",             -- Tenna panicking (no label)
-    toriel    = "weird/toriel",                -- Toriel's goodbye (no label)
+    backstage = "weird/backstage",             -- Tenna panicking (no label; from the recording)
+    toriel    = "weird/toriel",                -- Toriel's goodbye (no label; from the recording)
     wrecked   = "weird/glowing_snow",          -- Toby Fox, Glowing Snow
-    pete      = "weird/friend_inside_me_rodeo",-- ShadowKristal, FRIEND INSIDE ME Last Rodeo Mix
+    pete      = "pete_battle",                 -- ShadowKristal, FRIEND INSIDE ME Last Rodeo Mix
+                                               -- (the normal route's battle music)
     vb        = "weird/enemy_inside_me",       -- SaGa!, ENEMY INSIDE ME
     flashback = "weird/flashback",             -- Toby Fox, Flashback (Excerpt)
     eggmen    = "weird/eggmen_on_parade",      -- PooterStapot, Eggmen On Parade

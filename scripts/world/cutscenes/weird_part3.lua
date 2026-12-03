@@ -120,10 +120,10 @@ return {
         scene:addChild(video)
 
         local events = {
-            -- (296.5) the duel starts: ShadowKristal's FRIEND INSIDE ME (Last Rodeo Mix)
-            { 296.5, function() playWeirdSong("pete") end },
-            -- (306) and stops dead: "..."
-            { 306.0, function() if world.music then world.music:stop() end end },
+            -- (296.66) the duel starts: ShadowKristal's FRIEND INSIDE ME (Last Rodeo Mix)
+            { 296.66, function() playWeirdSong("pete") end },
+            -- (304.4) and stops dead before Pete's "..."
+            { 304.4, function() if world.music then world.music:fade(0, 0.25, function() world.music:stop() end) end end },
         }
         modRequire("weird.scene").run(cutscene, clock, events, PAGES, CLOSES, T1)
         cutscene:closeText()
