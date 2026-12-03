@@ -163,11 +163,6 @@ return {
         if talk then talk:remove() end
         scene:remove()
 
-        cutscene:wait(0.5)
-        local card = WeirdCard("WEIRD ROUTE", "The rest of the route (Pete, and the battle with\nVB) is still being built.\n\nBack to the title menu...")
-        Game.world:addChild(card)
-        cutscene:wait(function() return card.done end)
-        card:remove()
-        return cutscene:gotoCutscene("pete_menu", "start")
+        return cutscene:gotoCutscene("weird_part3", "start")
     end,
 }

@@ -47,7 +47,12 @@ No new art of existing characters; no song lyrics as captions.
   the video's own recording (`assets/music/weird_scene2.ogg`); every page of text at its video time
   and typing speed; everyone on screen played back from frames cut by `tools/flipcut.py`
   (`flip/*.lua`, `assets/sprites/weird/flip/`), backdrops `stage.png` / `backstage.png`.
-- [ ] Next: Pete in the wrecked hall and the stage (232.4-375), then the VB battle.
+- [x] Part 3 (232.42-376.0): `scripts/world/cutscenes/weird_part3.lua` on the video's clock with its
+  recording (`assets/music/weird_scene3.ogg`). Picture: `tools/vidcut.py` patch videos (`vid/p3a`,
+  `vid/p3c`, played by `WeirdVideo`), and the walk through the wrecked hall as a backdrop stitched
+  from the video (`assets/sprites/weird/hall/wrecked.png`, camera in `pano/hall.lua`) with Kristal's
+  Kris walking over it (`WeirdPano`). Pete's 19 pages of text at the video's times.
+- [ ] Next: the VB battle (376-1230).
 
 ### Mimiquin battle, as seen in the video (47.6-104)
 - 47.6 Tenna's last line is "* IT'S SHOWTIME!!" (two "!"). 48.0-50.4 battle intro on white: "Lights",
