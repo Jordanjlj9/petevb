@@ -72,8 +72,9 @@ function BootWorm:update()
     self.head.visible = top > -90
     self.tail.visible = self.lower_head
     if self.lower_head then
+        -- (sideways: video F 244.7, the head's blob at x 279-368, y 104-148)
         self.tail.x = self:offsetAt(bottom) + self.sway
-        self.tail.y = self.side and (bottom - 36) or (bottom - 4)
+        self.tail.y = self.side and (bottom + 6) or (bottom - 4)
     end
     local h = math.max(1, bottom - top)
     self.collider = Hitbox(self, -26, top, 52, h)

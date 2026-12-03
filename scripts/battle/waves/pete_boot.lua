@@ -140,7 +140,7 @@ function BootWave:onArenaEnter()
         self.worm_rising = false
         worm.lower_head = true
         worm.bottom = BOOT_REST - 61
-        self.timer:tween(0.7, worm, { bottom = 185 }, "out-quad")
+        self.timer:tween(0.7, worm, { bottom = 143 }, "out-quad") -- (video F 244.58: the hanging head ends at y 183)
         upTo(6.2)
         -- 6.2-7.17 it hangs there, swaying
         self.timer:tween(0.5, worm, { sway = -25 }, "in-out-sine")
@@ -149,7 +149,7 @@ function BootWave:onArenaEnter()
         upTo(7.17)
         -- 7.17 it turns sideways, lifts a little and spits
         worm:setSide(true)
-        self.timer:tween(0.25, worm, { bottom = 171 }, "out-quad")
+        self.timer:tween(0.25, worm, { bottom = 129 }, "out-quad")
         upTo(7.34)
         local spits = {
             { 0.00, -4, 0, 10 }, { 0.16, 4, -0.3, 11 }, { 0.16, -6, -1.2, 10 }, { 0.30, 2, 1.3, 11 },
@@ -160,7 +160,7 @@ function BootWave:onArenaEnter()
             self.timer:after(s[1], function()
                 -- out of its snout, on the left of the sideways head (video: x 279, y 126)
                 local wx = worm.cx + worm:offsetAt(worm.bottom) + worm.sway
-                self:spawnBullet("pete_pellet", wx - 44 + s[2], worm.bottom - 40, s[3], s[4], 0).size = 0.65
+                self:spawnBullet("pete_pellet", wx - 44 + s[2], worm.bottom + 2, s[3], s[4], 0).size = 0.65
             end)
         end
         upTo(7.5)
