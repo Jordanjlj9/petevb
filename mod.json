@@ -4,11 +4,12 @@
     "subtitle": "A playable take on the Pete n VB fight",
     "version": "v0.1.0",
     "engineVer": "v0.11.0-dev",
-    "chapter": 2,
+    "chapter": 3,
     "map": "pete_set",
     "party": ["kris", "susie", "ralsei"],
     "darkInventory": {
-        "items": ["darkburger", "darkburger", "darkburger"],
+        "items": ["sarsaparilla", "cactuscola", "cactuscola", "tumbletart", "haybar", "bullseyebon"],
+        "armors": ["tinstar"],
         "key_items": ["cell_phone", "janitors_key"]
     },
     "config": {

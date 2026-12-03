@@ -4,25 +4,29 @@
 --   Ralsei: "Reason" R-Action, later "Empty Cylinder"
 local PeteVB, super = Class(EnemyBattler)
 
+PETE_CHECK_AT = "AT 13 DF 3"
+
 function PeteVB:init()
     super.init(self)
 
     self.name = "Pete n VB"
     self:setActor("pete_vb_battle")
 
-    self.max_health = 3000
-    self.health = 3000
-    self.attack = 10
-    self.defense = 0
-    self.money = 0
+    -- (Chapter 3 boss numbers: Tenna is HP 5500 / AT 13 / DF 0. Pete's a smaller show, but he's
+    -- tougher to hit: his hat brim and VB soak up a little of every blow.)
+    self.max_health = 4200
+    self.health = 4200
+    self.attack = 13
+    self.defense = 3
+    self.money = 250
     self.spare_points = 0
 
     self.waves = {}
     self.dialogue = {}
     self.dialogue_offset = { 0, -30 }
 
-    -- TODO: the Check text is never shown in the recordings.
-    self.check = "AT 10 DF 10\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
+    -- (the recordings never CHECK him, so the text is new)
+    self.check = PETE_CHECK_AT .. "\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
 
     self.text = {}
 
@@ -39,11 +43,11 @@ function PeteVB:onTurnStart()
     self.distracted = false
     -- CHECK says a bit more as the fight goes on
     local enc = Game.battle.encounter
-    local base = "AT 10 DF 10\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
+    local base = PETE_CHECK_AT .. "\n* A cancelled cartoon cowboy.\n* VB rides along on his back."
     if self.mercy >= 60 then
-        self.check = "AT 10 DF 10\n* He's running low on patience.\n* And bullets."
+        self.check = PETE_CHECK_AT .. "\n* He's running low on patience.\n* And bullets."
     elseif enc and enc.cylinder_unlocked then
-        self.check = "AT 10 DF 10\n* A cancelled cartoon cowboy.\n* Empty his cylinder while he's\ndistracted!"
+        self.check = PETE_CHECK_AT .. "\n* A cancelled cartoon cowboy.\n* Empty his cylinder while he's\ndistracted!"
     else
         self.check = base
     end

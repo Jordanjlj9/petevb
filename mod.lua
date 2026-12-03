@@ -172,6 +172,11 @@ end
 PETE_VOICE_HOLD = 0.11
 
 function Mod:onTextSound(sound, node, state)
+    if sound == "pete_stupid" then
+        -- (the intro's "S T U P I D": a blip per letter instead of the hum)
+        Assets.stopAndPlaySound("voice_pete_stupid", 0.9)
+        return true
+    end
     if sound ~= "pete" then return end
     local src = Mod.pete_voice
     if not src then

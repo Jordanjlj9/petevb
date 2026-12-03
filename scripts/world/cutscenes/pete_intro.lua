@@ -210,7 +210,9 @@ return {
         pete:setAnimation("turn")
         cutscene:wait(0.5)
         -- the line stays up while he draws (the player never closes it)
-        cutscene:text("[voice:pete]* Can't believe that you're so\n[speed:0.5]S T U P I D", nil, nil, { advance = false })
+        -- (52.59-53.49) "S T U P I D" isn't his usual hum: one short blip per letter, every 1/6 s
+        -- (the blip is cut from the animation, 52.915)
+        cutscene:text("[voice:pete]* Can't believe that you're so\n[voice:pete_stupid][speed:0.4]S T U P I D", nil, nil, { advance = false })
         cutscene:wait(function() return not (cutscene.textbox and cutscene.textbox:isTyping()) end)
         cutscene:wait(1.3)
 
@@ -294,8 +296,9 @@ return {
         Assets.playSound("impact")
         cutscene:text("* What the hell?![wait:5]\n* Why?!?!?!?!", "teeth", "susie")
         if susie then susie:resetSprite(); susie:setFacing("right") end
-        -- he cackles before answering
+        -- he cackles before answering (his laugh, cut from the animation: 74.56-76.4)
         pete:setAnimation("laugh")
+        Assets.playSound("petevb_laugh_short")
         cutscene:wait(1.7)
         pete:setAnimation("crouch")
         cutscene:text("[voice:pete]* Isn't it obvious?[wait:5]\n* I need you filthy Lightners\nout of my way.")
@@ -329,8 +332,13 @@ return {
         cutscene:text("[voice:pete]* I was left to rot all by\nmyself...")
         cutscene:text("[voice:pete]* But little did they know,\nI was never alone.")
         cutscene:text("[voice:pete]* And I can tell you weren't\nalone out there either, Kris.")
-        pete:setAnimation("laugh")
         cutscene:text("[voice:pete]* We all got a friend inside of\nus.[wait:5]\n* And I'd like to meet yours.")
+        -- (151.0) the box closes and he throws his head back laughing (his laugh, cut from the
+        -- animation: 151.22-153.5), still going as the camera pans away
+        pete:setAnimation("laugh")
+        cutscene:wait(0.22)
+        Assets.playSound("petevb_laugh")
+        cutscene:wait(0.28)
 
         ------------------------------------------------------------------
         -- 4. (151.5-154.0) The camera pans up off the set into white: it speeds up for
