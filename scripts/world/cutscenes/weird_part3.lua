@@ -1,104 +1,141 @@
--- Weird route, part 3 (video 232.42-376.0): Kris alone; the walk through the wrecked hall to the
--- backstage; Pete, drained of colour, waiting on the stage; the "Bullseye!" that never happens;
--- "BUT MINE WILL-"; and what's left of Pete giving way to VB. Like part 2 it runs on the video's
--- clock with the video's recording, with the game's own textboxes at the video's times. The
--- picture is played back from the video (tools/vidcut.py: vid/p3a, vid/p3c) except the walk,
--- which is the hall stitched from the video with Kris walking over it (WeirdPano).
-local T0 = 232.42
+-- Weird route, part 3 (video 232.42-376.0), played:
+--   void  Kris alone in the dark (map weird_void). A door forms to his right; the player walks
+--         him into it (door).
+--   door  through it into the wrecked hall (map weird_wrecked), which the player walks down.
+--   pete  past the middle of the hall Pete speaks up; the camera goes up to the stage and from
+--         there the picture is the video's (tools/vidcut.py: vid/p3c, played by WeirdVideo on a
+--         scene clock), with Pete's lines as the game's boxes, each waiting for Z. No sound from
+--         the video: Pete's voice blip and the real songs only.
+local T_HALL = 267.6
 local T1 = 376.0
 
--- { start, typed by, text } (Pete; no portrait)
+-- { time, text, actor } (Pete; no portrait)
 local PAGES = {
-    { 259.670, 262.753, "* Well, well, well.\n* Look what the cat dragged in!" },
-    { 268.420, 272.378, "* I don't know if I should thank\nyou for making my job easier.\n* Or get mad for being too late." },
-    { 273.670, 277.378, "* But why should that matter now.\n* I no longer have any interest for\nrevenge anymore." },
-    { 279.295, 281.420, "* The only thing that interests me\nnow, is [color:red]YOU[color:reset]!" },
-    { 285.337, 288.545, "* I've been yearning for a duel till\nthe end.\n* So what do you say?" },
-    { 290.950, 292.450, "* Let the ashes flow from our grand\nduel!" },
-    { 307.003, 307.100, "* ..." },
-    { 308.750, 311.295, "* You know what.\n* How about we make this interesting." },
-    { 312.753, 314.795, "* Put your friend aside, and I will put\nmine." },
-    { 316.503, 318.253, "* Let's raise the stakes where the\nwinner gets it all!" },
-    { 319.670, 321.128, "* Not that your victory will matter\nanyways." },
-    { 322.378, 324.878, "* BUT MINE WILL." },
-    { 328.045, 331.170, "* So show me...\n* Our little game of pretend is over." },
-    { 332.795, 336.250, "* Show yourself already.\n* We both know your friend never\nbelonged to you." },
-    { 344.230, 347.128, "* That's more like it!\n* And since you're so cooperative." },
-    { 348.587, 349.670, "* Allow my friend introduce you..." },
-    { 350.837, 351.700, "* To [color:red]ME[color:reset]." },
-    { 366.462, 368.503, "* As the years go by our duel will echo\nthrough the burnt halls." },
-    { 370.962, 372.295, "* And if there's one thing for certain..." },
+    { 268.420, "* I don't know if I should thank\nyou for making my job easier.\n* Or get mad for being too late." },
+    { 273.670, "* But why should that matter now.\n* I no longer have any interest for\nrevenge anymore." },
+    { 279.295, "* The only thing that interests me\nnow, is [color:red]YOU[color:reset]!" },
+    { 285.337, "* I've been yearning for a duel till\nthe end.\n* So what do you say?" },
+    { 290.950, "* Let the ashes flow from our grand\nduel!" },
+    { 307.003, "* ..." },
+    { 308.750, "* You know what.\n* How about we make this interesting." },
+    { 312.753, "* Put your friend aside, and I will put\nmine." },
+    { 316.503, "* Let's raise the stakes where the\nwinner gets it all!" },
+    { 319.670, "* Not that your victory will matter\nanyways." },
+    { 322.378, "* BUT MINE WILL." },
+    { 328.045, "* So show me...\n* Our little game of pretend is over." },
+    { 332.795, "* Show yourself already.\n* We both know your friend never\nbelonged to you." },
+    { 344.230, "* That's more like it!\n* And since you're so cooperative." },
+    { 348.587, "* Allow my friend introduce you..." },
+    { 350.837, "* To [color:red]ME[color:reset]." },
+    { 366.462, "* As the years go by our duel will echo\nthrough the burnt halls." },
+    { 370.962, "* And if there's one thing for certain..." },
 }
-local CLOSES = { 264.295, 282.920, 289.837, 294.400, 325.295, 337.750, 353.400, 370.128, 375.620 }
+for _, p in ipairs(PAGES) do p[3] = "pete" end
+local CLOSES = { 282.920, 289.837, 294.400, 325.295, 337.750, 353.400, 370.128, 375.620 }
 
-local function visibleLength(text)
-    return #(text:gsub("%[[^%]]*%]", ""))
+local function overlay(color, alpha)
+    local r = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+    r:setParallax(0, 0)
+    r:setColor(color[1], color[2], color[3])
+    r.alpha = alpha
+    r.layer = WORLD_LAYERS["below_textbox"] or 900
+    Game.world:addChild(r)
+    return r
+end
+
+--- Back to the title menu, with the party as it was before the route.
+local function finish(cutscene)
+    if WEIRD_SAVED then
+        Game.party = WEIRD_SAVED.party
+        Game.temp_followers = WEIRD_SAVED.temp or {}
+        WEIRD_SAVED = nil
+    end
+    if Game.world.music then Game.world.music:stop() end
+    cutscene:loadMap("pete_set")
+    return cutscene:gotoCutscene("pete_menu", "start")
 end
 
 return {
     ---@param cutscene WorldCutscene
-    start = function(cutscene)
+    void = function(cutscene)
+        local kris = cutscene:getCharacter("kris")
+        kris:setFacing("down")
+        cutscene:wait(1.2)
+        -- (236.8-238.0) the door forms on his right
+        local door = Sprite("weird/talk/door", 1020, 370)
+        door:setScale(2)
+        door.layer = kris.layer - 0.5
+        door.alpha = 0
+        Game.world:addChild(door)
+        WEIRD_DOOR = door
+        Game.world.timer:tween(0.8, door, { alpha = 1 })
+        cutscene:wait(0.6)
+        kris:setFacing("right")
+    end,
+
+    -- (240.3-241.3) through the door
+    door = function(cutscene)
+        local kris = cutscene:getCharacter("kris")
+        local door = WEIRD_DOOR
+        cutscene:wait(cutscene:walkTo(kris, 1066, 484, 0.4, "right"))
+        Game.world.timer:tween(0.45, kris, { alpha = 0 })
+        if door then
+            -- (it closes from the right, onto its left edge)
+            Game.world.timer:tween(1.0, door, { scale_x = 0 }, "in-quad")
+        end
+        cutscene:wait(1.7)
+        local black = overlay({ 0, 0, 0 }, 1)
+        cutscene:wait(1.0)
+        WEIRD_DOOR = nil
+        cutscene:loadMap("weird_wrecked", "spawn", "right")
+        -- (242.98-243.75) the wrecked hall comes up out of the dark
+        black = overlay({ 0, 0, 0 }, 1)
+        playWeirdSong("wrecked")
+        Game.world.timer:tween(0.77, black, { alpha = 0 }, "out-quad", function() black:remove() end)
+        cutscene:wait(0.8)
+    end,
+
+    -- (257.5-267.6) by the stage
+    pete = function(cutscene)
+        local kris = cutscene:getCharacter("kris")
+        local dist = math.abs(kris.x - 700 * 2) + math.abs(kris.y - 354 * 2)
+        cutscene:wait(cutscene:walkTo(kris, 700 * 2, 354 * 2, math.max(0.2, dist / 124), "right"))
+        cutscene:text("* Well, well, well.\n* Look what the cat dragged in!", nil, "pete")
+        -- (264.2-267.6) he looks up; the camera goes up to the stage
+        kris:setFacing("up")
+        cutscene:detachCamera()
+        cutscene:wait(cutscene:panTo((539.5 + 160) * 2, (0.5 + 120) * 2, 3.4, "in-out-sine"))
+
+        -- from here the video's picture, on the scene clock
         local world = Game.world
         local scene = Object(0, 0)
         scene:setParallax(0, 0)
         scene.layer = WORLD_LAYERS["below_textbox"] or 900
         world:addChild(scene)
-        local black = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
-        black:setColor(0, 0, 0)
-        black.layer = 0
-        scene:addChild(black)
+        local clock = WeirdClock(T_HALL)
+        scene:addChild(clock)
+        local vt = clock:fn()
+        local video = WeirdVideo("p3c", vt)
+        video.layer = 1
+        scene:addChild(video)
 
-        local music = world.music
-        music:play("weird_scene3", 1, 1)
-        music:setLooping(false)
-        local started = love.timer.getTime()
-        local function vt()
-            local p = music.source and music:isPlaying() and music:tell() or nil
-            if p and p > 0 then return T0 + p end
-            return T0 + (love.timer.getTime() - started)
-        end
-
-        local events = {}
-        local function at(t, fn) table.insert(events, { t, fn, #events }) end
-        local function add(obj, z) obj.layer = z; scene:addChild(obj); return obj end
-
-        local a, pano, c
-        at(T0, function() a = add(WeirdVideo("p3a", vt), 5) end)
-        -- (242.98-243.75) the hall comes up out of the dark
-        at(242.98, function()
-            a:remove()
-            pano = add(WeirdPano("weird/hall/wrecked", "hall", vt), 5)
-            Game.world.timer:tween(0.77, pano, { fade = 0 }, "out-quad")
-        end)
-        at(267.6, function()
-            c = add(WeirdVideo("p3c", vt), 6)
-        end)
-        at(267.7, function() if pano then pano:remove() end end)
-
-        for _, p in ipairs(PAGES) do
-            at(p[1], function()
-                local speed = visibleLength(p[3]) / math.max(0.05, (p[2] - p[1])) / 30
-                cutscene:text(string.format("[voice:silent][speed:%.3f]", speed) .. p[3], nil, nil,
-                    { top = false, wait = false, advance = false, skip = false, talk = false })
-            end)
-        end
-        for _, t in ipairs(CLOSES) do at(t, function() cutscene:closeText() end) end
-
-        table.sort(events, function(x, y) if x[1] == y[1] then return x[3] < y[3] end return x[1] < y[1] end)
-        for _, e in ipairs(events) do
-            cutscene:wait(function() return vt() >= e[1] end)
-            e[2]()
-        end
-        cutscene:wait(function() return vt() >= T1 end)
-        music:stop()
+        local events = {
+            -- (296.5) the duel starts: ShadowKristal's FRIEND INSIDE ME (Last Rodeo Mix)
+            { 296.5, function() playWeirdSong("pete") end },
+            -- (306) and stops dead: "..."
+            { 306.0, function() if world.music then world.music:stop() end end },
+        }
+        modRequire("weird.scene").run(cutscene, clock, events, PAGES, CLOSES, T1)
         cutscene:closeText()
+        if world.music then world.music:stop() end
         scene:remove()
 
+        -- (376) the real fight
         cutscene:wait(0.5)
         local card = WeirdCard("WEIRD ROUTE", "The battle with VB (and the rest of the route)\nis still being built.\n\nBack to the title menu...")
         Game.world:addChild(card)
         cutscene:wait(function() return card.done end)
         card:remove()
-        return cutscene:gotoCutscene("pete_menu", "start")
+        return finish(cutscene)
     end,
 }

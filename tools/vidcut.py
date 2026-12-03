@@ -23,6 +23,9 @@ ap.add_argument("--thresh", type=int, default=45)
 ap.add_argument("--start-black", action="store_true")
 ap.add_argument("--no-textbox-mask", action="store_true")
 ap.add_argument("--atlas", type=int, default=2048)
+ap.add_argument("--unlabel", action="append", default=[],
+                help="T0:T1:W:H - the video's song label sits in the top-left W x H native px from T0 to T1;"
+                     " those rows are filled from the row under them instead")
 ap.add_argument("--k", type=int, default=2, help="grid: 1 = native 320x240, 2 = the game's 640x480 (cameras move by half pixels)")
 a = ap.parse_args()
 K = a.k
@@ -31,8 +34,15 @@ W, H = 320 * K, 240 * K
 raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(a.t0), "-to", str(a.t1), "-i", a.video,
                       "-vf", "crop=1440:1080:240:0,scale=%d:%d:flags=neighbor" % (W, H), "-f", "rawvideo",
                       "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
-fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
+fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3).copy()
 N = fr.shape[0]
+for spec in a.unlabel:
+    lt0, lt1, lw, lh = (float(v) for v in spec.split(":"))
+    lw, lh = int(lw) * K, int(lh) * K
+    for i in range(N):
+        t = a.t0 + i / 24.0
+        if lt0 <= t <= lt1:
+            fr[i, :lh, :lw] = fr[i, lh:lh + 1, :lw]
 
 def textbox_mask(f):
     m = np.zeros((H, W), bool)

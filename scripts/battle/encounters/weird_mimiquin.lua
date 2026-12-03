@@ -12,7 +12,8 @@ local Mimi, super = Class(Encounter)
 function Mimi:init()
     super.init(self)
     self.text = "* Toriel refuses to fight."
-    self.music = "weird_mimiquin"
+    -- (the real song once its file is in: Berdly Battle, Snowgrave Route)
+    self.music = weirdSong("mimiquin")
     self.background = false
     self.mimi = self:addEnemy("mimiquin", 452, 286)
     self.mimi_home_x = 452

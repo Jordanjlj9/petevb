@@ -11,8 +11,8 @@ function actor:init()
     self.default = "toriel_stand"
     self.portrait_path = "face/tenna"
     self.portrait_offset = { -2, 2 }
-    -- (his voice is cut from the video line by line and played by the cutscene)
-    self.voice = "silent"
+    -- (a buzzy TV-speaker blip, assets/sounds/voice/tenna.wav)
+    self.voice = "tenna"
 end
 
 return actor

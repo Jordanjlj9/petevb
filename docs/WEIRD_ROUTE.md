@@ -34,24 +34,34 @@ No new art of existing characters; no song lyrics as captions.
 5. Susie phase, ending, credits.
 
 ## Progress
-- [x] Title menu "Weird route (in progress)"; part 1 (9.4-47.7): `scripts/world/cutscenes/weird_intro.lua`
-  on `scripts/objects/WeirdStage.lua` (hall + stage stitched from the video: `assets/sprites/weird/hall/`),
-  Tenna's portraits (`assets/sprites/face/tenna/`), his voice per line (`assets/sounds/weird/tenna_*.ogg`),
-  Mimiquin slides in, "IT'S SHOWTIME" fades to white; then a "still being built" card.
+The route is played, not watched (rework after the user's feedback): no sound from the video at
+all (text has voice blips: Tenna `voice/tenna.wav`, Toriel Kristal's `toriel`, Pete the normal
+route's buzz; TV static `sounds/weird/static.wav`), every box waits for Z, and the player walks
+Kris wherever the video has someone walking. Songs are the real tracks, supplied by the user as
+files, listed in `WEIRD_SONGS` (mod.lua) by where they play; a song not yet supplied leaves silence.
+
+Songs, read off the video's labels and credits: 50.0 Berdly Battle (Snowgrave Route) (Mimiquin),
+243.5 Glowing Snow (wrecked hall), 296.5 FRIEND INSIDE ME Last Rodeo Mix (ShadowKristal), 381.5
+ENEMY INSIDE ME (SaGa!), 717.5 Flashback (Excerpt), 1104.5 Eggmen On Parade (PooterStapot), 1168
+The Ballad Of The Voice (PooterStapot), 1287 DEFERNULL - UNWANTED MALICE (VS Susie) (SaGa!);
+credits also name Happy Town (really slowed) and That's All Folks (Cyndi). Unlabelled music plays in
+Tenna's hall (10-46), backstage (136-162) and under Toriel's talk (188-242).
+
+- [x] Title menu "Weird route (in progress)".
+- [x] Part 1 (9.4-47.7), `weird_intro.lua` on the map `weird_hall` (the hall stitched from the
+  video, `assets/sprites/weird/hall/bg.png`, with collision): walk Kris down the hall with Toriel
+  following (actor `toriel_hood`); half way, Tenna's pitch (camera over to him); climb the stairs
+  onto the stage yourself; Mimiquin slides in; "IT'S SHOWTIME!!". A few things to look at.
 - [x] Mimiquin battle (48-104): `encounters/weird_mimiquin.lua`, `enemies/mimiquin.lua`, waves
   `mimi_slash` (its copy of Kris throws sword crescents) and `mimi_heart` (its cracked heart hunts
-  the SOUL and clings on); Kris alone, Toriel at the side, non-lethal; Help works at <= 50 HP;
-  then "Kris begged for help" / "Toriel Used Flare" cards. Music cut from the video (50.9-68.6).
+  the SOUL and clings on); Kris alone, Toriel at the side, non-lethal; Help works at <= 50 HP.
 - [ ] Battle intro "Lights / Camera / ACTION!" silhouettes (48.0-50.4).
-- [x] Part 2 (103.6-232.4): `scripts/world/cutscenes/weird_part2.lua`, run on the video's clock with
-  the video's own recording (`assets/music/weird_scene2.ogg`); every page of text at its video time
-  and typing speed; everyone on screen played back from frames cut by `tools/flipcut.py`
-  (`flip/*.lua`, `assets/sprites/weird/flip/`), backdrops `stage.png` / `backstage.png`.
-- [x] Part 3 (232.42-376.0): `scripts/world/cutscenes/weird_part3.lua` on the video's clock with its
-  recording (`assets/music/weird_scene3.ogg`). Picture: `tools/vidcut.py` patch videos (`vid/p3a`,
-  `vid/p3c`, played by `WeirdVideo`), and the walk through the wrecked hall as a backdrop stitched
-  from the video (`assets/sprites/weird/hall/wrecked.png`, camera in `pano/hall.lua`) with Kristal's
-  Kris walking over it (`WeirdPano`). Pete's 19 pages of text at the video's times.
+- [x] Part 2 (103.6-232.4), `weird_part2.lua`: the flipbooks cut from the video (`flip/*.lua`) on
+  a scene clock (`WeirdClock`, `weird/scene.lua`) that holds at each box until Z.
+- [x] The dark after Toriel leaves (map `weird_void`): a door forms; walk Kris into it.
+- [x] The wrecked hall (map `weird_wrecked`, `hall/wrecked.png`): walk it; Pete speaks up by the
+  stage; then the video's picture (`vid/p3c`, label removed with `vidcut --unlabel`) with Pete's
+  lines held for Z, up to the start of the VB fight (376).
 - [ ] Next: the VB battle (376-1230).
 
 ### Mimiquin battle, as seen in the video (47.6-104)

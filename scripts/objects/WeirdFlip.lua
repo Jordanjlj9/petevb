@@ -1,6 +1,7 @@
 -- Plays back a flipbook cut from the video by tools/flipcut.py (flip/*.lua): each
 -- entry of the track is { time, frame, x, y } in the video's native pixels; frame 0 hides it.
--- Drawn at 2x like everything else from the video. Starts when added (or at :play()).
+-- Drawn at 2x like everything else from the video. Starts when added, or follows a scene clock
+-- (:sync(clock, start): frame = clock() - start), so it waits whenever the scene waits for Z.
 ---@class WeirdFlip : Object
 local WeirdFlip, super = Class(Object)
 
@@ -21,10 +22,20 @@ function WeirdFlip:init(data, ox, oy)
     self.done = false
 end
 
+function WeirdFlip:sync(clock, start)
+    self.clock, self.start = clock, start
+    self:update()
+    return self
+end
+
 function WeirdFlip:update()
     super.update(self)
-    if not self.playing then return end
-    self.t = self.t + DT * self.speed
+    if self.clock then
+        self.t = math.max(0, (self.clock() - self.start) * self.speed)
+    else
+        if not self.playing then return end
+        self.t = self.t + DT * self.speed
+    end
     if self.t >= self.data.length then
         if self.loop then self.t = self.t % self.data.length else self.t = self.data.length; self.done = true end
     end

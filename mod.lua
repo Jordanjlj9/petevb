@@ -1,6 +1,42 @@
 -- battle HUD layout from the video (see the BattleUI hooks below)
 HUD_DROP, HUD_TEXT_DROP, MENU_PITCH = 18, 12, 26
 
+-- Weird route songs (assets/music/weird/), by where they play. These are the real songs, as
+-- files the user supplies; the video's own sound is never used. A song whose file isn't there
+-- yet leaves that part silent instead.
+WEIRD_SONGS = {
+    hall      = "weird/hall",                  -- Tenna's hall (no label in the video)
+    mimiquin  = "weird/berdly_snowgrave",      -- Toby Fox, Berdly Battle (Snowgrave Route)
+    backstage = "weird/backstage",             -- Tenna panicking (no label)
+    toriel    = "weird/toriel",                -- Toriel's goodbye (no label)
+    wrecked   = "weird/glowing_snow",          -- Toby Fox, Glowing Snow
+    pete      = "weird/friend_inside_me_rodeo",-- ShadowKristal, FRIEND INSIDE ME Last Rodeo Mix
+    vb        = "weird/enemy_inside_me",       -- SaGa!, ENEMY INSIDE ME
+    flashback = "weird/flashback",             -- Toby Fox, Flashback (Excerpt)
+    eggmen    = "weird/eggmen_on_parade",      -- PooterStapot, Eggmen On Parade
+    ballad    = "weird/ballad_of_the_voice",   -- PooterStapot, The Ballad Of The Voice
+    susie     = "weird/unwanted_malice",       -- SaGa!, DEFERNULL - UNWANTED MALICE (VS Susie)
+}
+
+--- The asset id of a weird route song, or nil if its file isn't in yet.
+function weirdSong(key)
+    local id = WEIRD_SONGS[key] or key
+    if Assets.getMusicPath(id) then return id end
+    return nil
+end
+
+--- Plays a weird route song on the world's music (or stops the music if it isn't in yet).
+function playWeirdSong(key, volume)
+    local music = Game.world and Game.world.music
+    if not music then return end
+    local id = weirdSong(key)
+    if id then
+        if music.current ~= id or not music:isPlaying() then music:play(id, volume or 1, 1) end
+    else
+        music:stop()
+    end
+end
+
 function Mod:init()
     -- The Grand Finale is a final attack: like every final attack (bar the Roaring Knight's), it
     -- can't kill. Each hit takes a slice of the member's max HP (10%), never their last point.
