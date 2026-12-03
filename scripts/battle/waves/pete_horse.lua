@@ -179,8 +179,9 @@ function Horse:spitDir(mx, my)
     local sx, sy = CX1, CY
     if soul then sx, sy = soul.x, soul.y end
     local horse = self.horse
-    local bias = MathUtils.clamp(((horse and horse.y or sy) - sy) / 60, -1, 1) * 0.75
-    return MathUtils.angle(mx, my, sx, sy) - bias
+    -- (video F 432.6-433.5) each cluster goes off down and to the left out of the mouth, about 45
+    -- degrees, aimed low at the box rather than straight at the SOUL
+    return MathUtils.angle(mx, my, sx, sy + 50)
 end
 
 --- One cluster of pellets out of the open jaw.
@@ -190,7 +191,8 @@ function Horse:spitCluster()
     local mx, my = horse:getMouth()
     local dir = self:spitDir(mx, my)
     local heat = PeteHeat()
-    local opts = { speed = 110 + heat * 25, max_speed = 300 + heat * 60 }
+    -- (they keep going the way they were spat, as one group: hardly any turning)
+    local opts = { speed = 110 + heat * 25, max_speed = 300 + heat * 60, turn = 0.5 }
     -- (video F 432.6-433.5: three small balls in a little triangle, travelling together)
     local offs = { { 0, 0 }, { 14, -5 }, { 5, 11 } }
     if self.shape == "line" then offs = { { 0, 0 }, { 13, 3 }, { 26, 6 } }
