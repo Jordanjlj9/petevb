@@ -26,7 +26,7 @@ function Cartridge:update()
         self.push_time = self.push_time + DT
         self.x = self.x + math.cos(self.push_dir) * 1.2 * DTMULT
         self.y = self.y + math.sin(self.push_dir) * 1.2 * DTMULT
-    elseif not self.reflected and soul and soul.blocks then
+    elseif not self.reflected and not self.dissolving and soul and soul.blocks then
         local d = MathUtils.dist(self.x, self.y, soul.x, soul.y)
         if d <= soul.radius + 8 and soul:blocks(self.x, self.y) then
             if self.green and soul.greenPush then

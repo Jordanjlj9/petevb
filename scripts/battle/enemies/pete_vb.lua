@@ -77,9 +77,9 @@ PETE_INTERVENTIONS = {
 
 PETE_REASON = {
     all = {
-        "* You tried to reason with the upset\ncowboy.\n* He seems to not care what you\nhave to say.",
+        "* You tried to reason with the upset\ncowboy. He seems to not care what\nyou have to say.",
         "* Everyone talked at once.\n* Pete talked louder.",
-        "* You all tried to reason with Pete.\n* He pulled his hat down over his ears.",
+        "* You all tried to reason with Pete.\n* He pulled his hat down over his\nears.",
         "* The three of you made a very good\npoint.\n* Pete pretended to yawn.",
     },
     kris = {

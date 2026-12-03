@@ -60,7 +60,10 @@ end
 function ShieldSoul:closestShell()
     local best, bd = nil, math.huge
     for _, b in ipairs(Game.stage:getObjects(Bullet)) do
-        if b.is_big and not b.pushing and not b.dissolving and not b.reflected and not b:isRemoved()
+        -- the big green shell before it gets through, or a green cartridge pushing through the
+        -- shield ([Z] bursts either once it's right on the SOUL)
+        local candidate = (b.is_big and not b.pushing) or (b.green and b.pushing)
+        if candidate and not b.dissolving and not b.reflected and not b:isRemoved()
             and b.collidable ~= false then
             local d = b.frontDist and b:frontDist(self) or MathUtils.dist(self.x, self.y, b.x, b.y)
             if d < self.radius + 6 and d < bd then best, bd = b, d end

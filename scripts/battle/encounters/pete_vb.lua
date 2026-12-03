@@ -116,7 +116,7 @@ function PeteVB:getEncounterText()
     end
     local turn = Game.battle.turn_count
     if turn == 2 then
-        return "* The lack of color gives you a headache."
+        return "* The lack of color gives you a\nheadache."
     elseif turn == 3 then
         return "* Pete suplexes a comically large\ncactus out of anger."
     end
@@ -573,7 +573,7 @@ local DTURNS = {
         ralsei = "Quit it.",
         comeback = "Ooooh why\nI oughta.",
         dark = "A friend for a\nfriend, let them\nhave some fun!",
-        flavor2 = { "* VB is humming a cowboy tune.\n* It's mostly the letter E.", "* Pete checks his cylinder. Still there.", "* Pete spins his revolver.\n* It flies off. He pretends it didn't." },
+        flavor2 = { "* VB is humming a cowboy tune.\n* It's mostly the letter E.", "* Pete checks his cylinder.\n* Still there.", "* Pete spins his revolver.\n* It flies off. He pretends it didn't." },
         again = {
             { susie = "Hands off\nthe iron,\nmissy!", ralsei = "Not you\ntoo, fluff\nball!", comeback = "Y'all are\nworse than\ntumbleweeds." },
             { susie = "I'm countin'\nmy bullets\nevery night\nnow!", ralsei = "Does yer\nmama know\nyou steal?", comeback = "Fine! I got\nmore where\nthat came\nfrom!" },
@@ -581,7 +581,7 @@ local DTURNS = {
         wave = "pete_yeehaw",
     },
     {   -- turn 5
-        flavor = "* Pete tries to stomp his feet, but ends\nup tap dancing instead.",
+        flavor = "* Pete tries to stomp his feet, but\nends up tap dancing instead.",
         susie = "Again with\nthis??",
         ralsei = "Hands off!",
         comeback = "Of course\nyou know\nthis means\nwar!",
@@ -594,7 +594,7 @@ local DTURNS = {
         wave = "pete_horse",
     },
     {   -- turn 6
-        flavor = "* Pete's bullets grew legs and ran away.",
+        flavor = "* Pete's bullets grew legs and ran\naway.",
         susie = "Are you\ntrying to\ntell me\nsomething?",
         ralsei = "What a\nwaste of\nenergy.",
         comeback = "And a waste\nof time!",
@@ -607,7 +607,7 @@ local DTURNS = {
         wave = "pete_noise",
     },
     {   -- turn 7
-        flavor = "* The bullets are having a good game of\nblack jack. The green one is losing.",
+        flavor = "* The bullets are having a good game\nof black jack. The green one is\nlosing.",
         susie = "This is\ngetting old\nreal fast.",
         ralsei = "What in\ntarnation.",
         comeback = "That's\nenough out\nof you.",
