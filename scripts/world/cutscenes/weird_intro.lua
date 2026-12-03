@@ -103,29 +103,12 @@ return {
         Game.party = { Game:getPartyMember("kris") }
         local kchar = Game:getPartyMember("kris")
         kchar:setHealth(kchar:getStat("health"))
+        set.fade = 1
         cutscene:startEncounter("weird_mimiquin", false)
         Game.party = saved
         kchar:setHealth(kchar:getStat("health"))
-        set.white = 0
-        set.fade = 1
-        -- (104-118) black: "Kris begged for help", then "Toriel Used Flare"
-        cutscene:wait(1.5)
-        Assets.playSound("weird/beg")
-        local beg = WeirdCard("", "Kris begged for help", { y = 436, auto = 4.0, plain = true })
-        Game.world:addChild(beg)
-        cutscene:wait(function() return beg.done end)
-        beg:remove()
-        cutscene:wait(3.5)
-        local flare = WeirdCard("", "Toriel Used [color:red]Flare", { y = 222, auto = 2.2, plain = true, big = true })
-        Game.world:addChild(flare)
-        cutscene:wait(function() return flare.done end)
-        flare:remove()
-        cutscene:wait(0.5)
-        local card = WeirdCard("WEIRD ROUTE", "The rest of the route (Toriel and Tenna, Pete,\nand the battle with VB) is still being built.\n\nBack to the title menu...")
-        Game.world:addChild(card)
-        cutscene:wait(function() return card.done end)
-        card:remove()
+        -- (103.6) Help cuts straight to black: the rest is played on the video's clock
         set:remove()
-        return cutscene:gotoCutscene("pete_menu", "start")
+        return cutscene:gotoCutscene("weird_part2", "start")
     end,
 }

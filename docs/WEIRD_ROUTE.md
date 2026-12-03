@@ -43,7 +43,11 @@ No new art of existing characters; no song lyrics as captions.
   the SOUL and clings on); Kris alone, Toriel at the side, non-lethal; Help works at <= 50 HP;
   then "Kris begged for help" / "Toriel Used Flare" cards. Music cut from the video (50.9-68.6).
 - [ ] Battle intro "Lights / Camera / ACTION!" silhouettes (48.0-50.4).
-- [ ] Next: the burnt Mimiquin scene and Tenna backstage (120-160).
+- [x] Part 2 (103.6-232.4): `scripts/world/cutscenes/weird_part2.lua`, run on the video's clock with
+  the video's own recording (`assets/music/weird_scene2.ogg`); every page of text at its video time
+  and typing speed; everyone on screen played back from frames cut by `tools/flipcut.py`
+  (`flip/*.lua`, `assets/sprites/weird/flip/`), backdrops `stage.png` / `backstage.png`.
+- [ ] Next: Pete in the wrecked hall and the stage (232.4-375), then the VB battle.
 
 ### Mimiquin battle, as seen in the video (47.6-104)
 - 47.6 Tenna's last line is "* IT'S SHOWTIME!!" (two "!"). 48.0-50.4 battle intro on white: "Lights",

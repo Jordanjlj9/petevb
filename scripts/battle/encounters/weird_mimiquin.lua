@@ -62,20 +62,19 @@ function Mimi:getDialogueCutscene()
     end
 end
 
---- After Help goes through: fade to black and back to the world (the cutscene carries on).
+--- After Help goes through: a hard cut to black and straight back to the world (the cutscene
+--- picks up from there at video time 103.6).
+function Mimi:cutToBlack()
+    local black = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+    black:setColor(0, 0, 0)
+    black.layer = 100000
+    Game.battle:addChild(black)
+    if Game.battle.music then Game.battle.music:stop() end
+    Game.battle.timer:after(1 / 30, function() Game.battle:returnToWorld() end)
+end
+
 function Mimi:onActionsEnd()
-    if not self.helped then return false end
-    if not self.ending then
-        self.ending = true
-        local fade = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
-        fade:setColor(0, 0, 0)
-        fade.alpha = 0
-        fade.layer = BATTLE_LAYERS["top"]
-        Game.battle:addChild(fade)
-        Game.battle.timer:tween(0.5, fade, { alpha = 1 })
-        Game.battle.timer:after(0.7, function() Game.battle:returnToWorld() end)
-    end
-    return true
+    return self.helped
 end
 
 return Mimi

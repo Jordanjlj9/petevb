@@ -72,8 +72,11 @@ function Mimiquin:onAct(battler, name)
         if battler.chara:getHealth() > 50 then
             return "* You called for help...\n* Nobody came. Not yet."
         end
+        -- (video 103.6: the moment Help is picked the battle cuts straight to black; the rest is
+        -- the cutscene's)
         Game.battle.encounter.helped = true
-        return "* You called for help..."
+        Game.battle.encounter:cutToBlack()
+        return
     end
     return super.onAct(self, battler, name)
 end
