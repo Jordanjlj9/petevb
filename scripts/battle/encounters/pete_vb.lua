@@ -470,6 +470,21 @@ function PeteVB:getDialogueCutscene()
                 timer:after(0.78, function() Assets.playSound("impact") end)
                 timer:after(1.3, function() Assets.playSound("petevb_steam") end)
                 timer:after(2.8, function() done = true end)
+                -- (full video 663.0-665.5) Susie jumps and Ralsei nearly falls over backwards
+                -- (Ralsei's sprite is cut from the video)
+                local susie_b, ralsei_b = party("susie"), party("ralsei")
+                timer:after(0.4, function()
+                    if susie_b and susie_b.sprite then
+                        susie_b.sprite:setCustomSprite("party/susie/dark/shock_right", -11, -1)
+                    end
+                    if ralsei_b and ralsei_b.sprite then
+                        ralsei_b.sprite:setCustomSprite("party/ralsei_startled", -13, 12)
+                    end
+                end)
+                timer:after(2.9, function()
+                    if susie_b then susie_b:resetSprite() end
+                    if ralsei_b then ralsei_b:resetSprite() end
+                end)
                 cutscene:wait(function() return done end)
                 pete:setAnimation("rage_hold")
                 cutscene:wait(0.1)
