@@ -31,7 +31,11 @@ local function buildDoor()
         piece("world/door/tape", cx, cy, 2),
         piece("world/door/chain_lock", cx - 6, cy + 20, 3),
     }
-    return door, bits
+    -- (video) the band-aid is stuck on the door from the start, low on the left; it only peels
+    -- off at the very end (14.15) once everything else has fallen away
+    local bandaid = piece("world/door/bandaid/bandaid", cx - 54, cy + 106, 4)
+    bandaid:setFrame(1)
+    return door, bits, bandaid
 end
 
 -- One hop straight up and down (sprite only, so they stay where they stand), 10 frames at 24 fps
@@ -164,8 +168,8 @@ return {
         end
 
         -- (video 7.25-8.0) the door fades in, in place, while the line types out
-        local door, bits = buildDoor()
-        local all = { door, bits[1], bits[2], bits[3] }
+        local door, bits, bandaid = buildDoor()
+        local all = { door, bits[1], bits[2], bits[3], bandaid }
         for _, p in ipairs(all) do
             p.alpha = 0
             Game.world.timer:tween(0.75, p, { alpha = 1 })
@@ -195,19 +199,23 @@ return {
         for i, b in ipairs(bits) do
             b:setPhysics({ speed_x = flings[i][1], speed_y = flings[i][2], gravity = 1.0, spin = flings[i][3] })
         end
-        cutscene:wait(1.0)
-        for _, b in ipairs(bits) do b:remove() end
+        -- (12.15-13.15) they don't vanish: the boards and tape go up and over and the chains drop,
+        -- all falling right off the screen
+        Game.world.timer:after(2.5, function()
+            for _, b in ipairs(bits) do if not b:isRemoved() then b:remove() end end
+        end)
+        cutscene:wait(2.38)
 
-        -- (13.0-15.5) the bandaid on the door flutters down off the screen
-        local bandaid = piece("world/door/bandaid/bandaid", door.x - 54, door.y + 106, 4)
-        bandaid:play(0.25, true)
-        local t0 = 0
-        Game.world.timer:during(2.5, function()
-            t0 = t0 + DT
-            bandaid.y = bandaid.y + 1.6 * DTMULT
-            bandaid.x = door.x - 54 + math.sin(t0 * 4) * 14
+        -- (14.15-14.9) last of all the band-aid peels off and tumbles down off the screen
+        bandaid:play(0.1, true)
+        local vy = 0
+        Game.world.timer:during(1.2, function()
+            vy = vy + 460 * DT
+            bandaid.y = bandaid.y + vy * DT
+            bandaid.x = bandaid.x - 30 * DT
+            bandaid.rotation = bandaid.rotation - 3 * DT
         end, function() bandaid:remove() end)
-        cutscene:wait(3.69)
+        cutscene:wait(2.31)
 
         -- (16.46-18.0) the door swings open, we move in through it and everything goes black
         Assets.playSound("dooropen")
