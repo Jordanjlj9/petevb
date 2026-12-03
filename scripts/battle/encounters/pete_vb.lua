@@ -928,9 +928,16 @@ function PeteVB:afterFinale(cutscene)
     bundle:setOrigin(0.5, 1)
     bundle:setScale(2)
     bundle.layer = BATTLE_LAYERS["battlers"] + 1
-    bundle:play(1 / 6, true)
     battle:addChild(bundle)
     self.bundle = bundle
+    -- (full video 739.5-746: the bundle doesn't wiggle the whole time. It sits still and the
+    -- three of them squirm for a moment, about a third of a second, as each of his lines starts)
+    local function struggle()
+        if bundle.parent then
+            bundle:play(1 / 12, false, function() bundle:setFrame(1) end)
+        end
+    end
+    bundle:play(1 / 6, false, function() bundle:setFrame(1) end)
     -- ...and he yanks the bundle over to him (179.1-179.8, traced from the recording)
     local path = { { 0, 128, 260 }, { 0.2, 138, 184 }, { 0.3, 150, 164 }, { 0.4, 170, 136 },
         { 0.5, 188, 156 }, { 0.6, 204, 216 }, { 0.7, 214, 246 }, { 0.8, 222, 276 }, { 1.0, 233, 278 } }
@@ -950,8 +957,12 @@ function PeteVB:afterFinale(cutscene)
     cutscene:wait(1.1)
     -- (180.2) gun on them
     pete:setAnimation("aim")
+    struggle()
+    battle.timer:after(0.85, struggle)
     pete_say(cutscene, "That attack\nwas nothing!\nI have one\nmore in me!")
+    struggle()
     pete_say(cutscene, "Say your\nprayers,\nLightners!")
+    struggle()
     pete_say(cutscene, "FOR DESTINY\nAWAITS!!!")
     -- (188.5) the screen goes dark and he takes aim...
     self.dark_line = true
@@ -959,10 +970,12 @@ function PeteVB:afterFinale(cutscene)
     pete:setAnimation("dark_end_aim")
     -- (the drum roll that ends in the shot is cut from the recording)
     Assets.playSound("petevb_aimroll")
-    cutscene:wait(3.5)
-    -- (191.9) BANG! - and the kick throws his gun hand up in the air
+    -- (the bang in the drum roll is 3.55 s in)
+    cutscene:wait(3.55)
+    -- (191.9) BANG! - and the kick throws his gun hand up in the air (they flinch in the bundle)
     pete:setAnimation("dark_end_shoot")
     battle:shakeCamera(2)
+    struggle()
     cutscene:wait(3.1)
     -- (195.0) from inside the bundle
     local function bundleSay(text)
@@ -973,6 +986,7 @@ function PeteVB:afterFinale(cutscene)
     -- (199.0) ...a little BANG! flag pops out of the barrel. It's a toy gun.
     pete:setAnimation("dark_end_flag")
     Assets.playSound("petevb_flag")
+    struggle()
     cutscene:wait(2.2)
     -- (201.2) he lowers it, shaken... and a little moth flutters out of his pocket, up past his
     -- face (he flinches, 202.8) and away off the top of his hat
