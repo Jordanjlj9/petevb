@@ -25,6 +25,10 @@ return {
                 end
                 return
             end
+            if choice.kind == "weird" then
+                menu:remove()
+                return cutscene:gotoCutscene("weird_intro", "start")
+            end
             -- attack practice
             PETE_PRACTICE = { wave = choice.wave, name = choice.name }
             menu:remove()

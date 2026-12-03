@@ -1,5 +1,6 @@
 -- The title menu shown when the game starts:
 --   Play the fight     the whole thing, from the intro
+--   Weird route        the other video ("Friends Till The End"), as far as it's built
 --   Attack practice    pick any one of Pete's attacks and fight just that, as many times as you
 --                      like (you can't die; ACT > "Stop practice" brings you back here)
 -- Arrow keys to move, [Z]/[Enter] to pick, [X]/[Shift] to go back.
@@ -37,7 +38,7 @@ end
 
 function PeteMenu:options()
     if self.page == "main" then
-        return { "Play the fight", "Attack practice" }
+        return { "Play the fight", "Attack practice", "Weird route (in progress)" }
     end
     local list = {}
     for _, a in ipairs(PETE_PRACTICE_LIST) do table.insert(list, a[1]) end
@@ -66,6 +67,8 @@ function PeteMenu:update()
         if self.page == "main" then
             if self.sel == 1 then
                 self.choice = { kind = "play" }
+            elseif self.sel == 3 then
+                self.choice = { kind = "weird" }
             else
                 self.page = "practice"
                 self.sel = 1

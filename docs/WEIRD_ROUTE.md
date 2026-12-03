@@ -32,3 +32,12 @@ No new art of existing characters; no song lyrics as captions.
 3. Scenes 8-46 (world cutscene), battle 48-104, scenes 104-372.
 4. VB battle in parts (attacks one by one, frame-matched like the normal route).
 5. Susie phase, ending, credits.
+
+## Progress
+- [x] Title menu "Weird route (in progress)"; part 1 (9.4-47.7): `scripts/world/cutscenes/weird_intro.lua`
+  on `scripts/objects/WeirdStage.lua` (hall + stage stitched from the video: `assets/sprites/weird/hall/`),
+  Tenna's portraits (`assets/sprites/face/tenna/`), his voice per line (`assets/sounds/weird/tenna_*.ogg`),
+  Mimiquin slides in, "IT'S SHOWTIME" fades to white; then a "still being built" card.
+- [ ] Mimiquin battle (48-104): Kris-only party with Toriel as a non-fighting member; ACT Check / Help;
+  Mimiquin turns into a copy of Susie and attacks; Kris down to 4 HP; "Kris begged for help",
+  "Toriel Used Flare".
