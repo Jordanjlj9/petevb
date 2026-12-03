@@ -60,6 +60,8 @@ end
 
 -- The first turn can't start before the "Bullseye!" reel has played (9.5-10.13 s), like the video:
 -- if the actions are picked sooner, they go through as soon as the desert set is up.
+RALSEI_PLEAD = { -19, 11 } -- (placed by test render against the video, 261.5)
+
 local function holdUntilReel(enc, battle)
     local orig = battle.processCharacterActions
     battle.processCharacterActions = function(b, ...)
@@ -466,7 +468,11 @@ function PeteVB:getDialogueCutscene()
             -- (259.5) he trails off as Pete ignores him and carries straight on (0.3 s later)
             say(cutscene, "ralsei", "I just know\ndeep in your\nheart that\nyou still-[wait:9]", true)
             pete:setAnimation("idle")
+            -- (260.5-263.0) Ralsei, hands together, pleading at him (sprite from the video)
+            local ralsei_b = party("ralsei")
+            if ralsei_b and ralsei_b.sprite then ralsei_b.sprite:setCustomSprite("party/ralsei_plead", RALSEI_PLEAD[1], RALSEI_PLEAD[2]) end
             say(cutscene, "ralsei", "Aaaaaaaand\nthat's you\nignoring\nme...")
+            if ralsei_b then ralsei_b:resetSprite() end
             goDark(pete)
             pete_say(cutscene, "Let's put some\nholes into ya!")
         end
