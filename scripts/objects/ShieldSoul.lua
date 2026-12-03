@@ -114,14 +114,12 @@ function ShieldSoul:catchBullet(b)
     b.active = false -- frozen against the shield
     self.flash_timer = 3
     Game.battle.timer:after(2 / 30, function()
+        Assets.playSound("bell", 0.6)
         self.flash_timer = math.max(self.flash_timer, 1)
         Game.battle.timer:after(1 / 60, function()
             if not b:isRemoved() then b:remove() end
         end)
     end)
-    -- (battle, full video 200.17 first block on screen, 200.67 its bell) in the fight the bells
-    -- are heard about half a second after the shots hit the shield
-    Game.battle.timer:after(0.5, function() Assets.playSound("bell", 0.6) end)
 end
 
 --- Green bullets (video): the shield can't stop them. Against the shield they slow right down,
