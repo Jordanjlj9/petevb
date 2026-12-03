@@ -456,9 +456,9 @@ function Finale:runScript(wait)
             -- (153.67-154.3) SLAM!: everything on screen fades, his head reels and dims
             wait(0.6)
             if self.hits >= 3 then break end
-            head:play("shots")
+            head:play("reenter")
             self:shellFountain()
-            wait(0.45)
+            wait(0.33)
             head:play("letters")
             letters_at = self.clock
             self:letterFountain()

@@ -13,6 +13,9 @@ local SEQS = {
     letters = { frames = { 80, 81, 82, 83, 84, 85, 86, 87, 88, 89 }, speed = 0.1, loop = true },
     shots = { frames = { 35, 36, 37, 39, 18, 19, 26, 27, 28 }, speed = 0.1, loop = true },
     hurt = { frames = { 102, 103, 104, 105, 106 }, speed = 0.1, loop = false },
+    -- (full video 713.57-713.9) after a hit his head pops back up from below (its top first, eyes
+    -- peering over the bottom), rises, then he's straight back into the letters
+    reenter = { frames = { 39, 39, 18, 26 }, speed = 1 / 12, loop = false },
     turn = { frames = { 24, 51, 79 }, speed = 0.1, loop = false },
     dark = { frames = { 105, 106 }, speed = 0.4, loop = false },
 }
