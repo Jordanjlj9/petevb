@@ -6,14 +6,32 @@
     "engineVer": "v0.11.0-dev",
     "chapter": 3,
     "map": "pete_set",
-    "party": ["kris", "susie", "ralsei"],
+    "party": [
+        "kris",
+        "susie",
+        "ralsei"
+    ],
     "darkInventory": {
-        "items": ["sarsaparilla", "cactuscola", "cactuscola", "tumbletart", "haybar", "bullseyebon"],
-        "armors": ["tinstar"],
-        "key_items": ["cell_phone", "janitors_key"]
+        "items": [
+            "sarsaparilla",
+            "cactuscola",
+            "cactuscola",
+            "tumbletart",
+            "haybar",
+            "bullseyebon"
+        ],
+        "armors": [
+            "tinstar"
+        ],
+        "key_items": [
+            "cell_phone",
+            "janitors_key"
+        ]
     },
     "config": {
-        "kristal": {}
+        "kristal": {
+            "checkActDescription": false
+        }
     },
     "dev": true
 }

@@ -1,0 +1,11 @@
+{
+    "defaultSize": 32,
+    "lineSpacing": 26,
+
+    "fallbacks": [
+        {
+            "font": "ja_main",
+            "size": 28
+        }
+    ]
+}

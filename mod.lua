@@ -1,3 +1,6 @@
+-- battle HUD layout from the video (see the BattleUI hooks below)
+HUD_DROP, HUD_TEXT_DROP, MENU_PITCH = 18, 12, 26
+
 function Mod:init()
     -- The Grand Finale is a final attack: like every final attack (bar the Roaring Knight's), it
     -- can't kill. Each hit takes a slice of the member's max HP (10%), never their last point.
@@ -14,6 +17,96 @@ function Mod:init()
             exact = true
         end
         return orig(battler, amount, exact, color, options)
+    end)
+    -- The battle box text in the video is the proportional font (narrow spaces, "* " a full
+    -- 32 px like the mono one), not Kristal's default mono font, which made long lines spill
+    -- past the box. main_battle is main.ttf with those two widths changed.
+    -- The TP number and % are white with a black outline in the video; plain white vanished
+    -- against the white desert.
+    Utils.hook(TensionBar, "drawText", function(orig, bar)
+        local lg = love.graphics
+        local p = lg.print
+        lg.print = function(s, x, y, ...)
+            local r, g, b, a = lg.getColor()
+            lg.setColor(0, 0, 0, a)
+            for _, o in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 }, { -2, -2 }, { 2, -2 }, { -2, 2 }, { 2, 2 } }) do
+                p(s, x + o[1], y + o[2], ...)
+            end
+            lg.setColor(r, g, b, a)
+            return p(s, x, y, ...)
+        end
+        local ok, err = pcall(orig, bar)
+        lg.print = p
+        if not ok then error(err, 0) end
+    end)
+    -- (the overworld textbox uses the same font, at the mono font's line spacing)
+    Utils.hook(Textbox, "init", function(orig, box, x, y, w, h, font, size, battle_box, ...)
+        if not font and not battle_box then font = "main_world" end
+        return orig(box, x, y, w, h, font, size, battle_box, ...)
+    end)
+    Utils.hook(BattleUI, "init", function(orig, ui, ...)
+        orig(ui, ...)
+        local t = ui.encounter_text
+        if t then
+            t.default_font = "main_battle"
+            t:setFont()
+        end
+        -- (the text sits 12 px lower in the video, inside the lower HUD below)
+        for _, o in ipairs({ ui.encounter_text, ui.choice_box, ui.short_act_text_1, ui.short_act_text_2, ui.short_act_text_3 }) do
+            if o then o.y = o.y + HUD_TEXT_DROP end
+        end
+        -- (a portrait stays where it was, and its line starts 31 px further left, at x 115)
+        if t then
+            t.face_y = t.face_y - HUD_TEXT_DROP
+            t.face.y = t.face_y
+            local utb = t.updateTextBounds
+            t.updateTextBounds = function(box)
+                utb(box)
+                if box.face.texture then
+                    box.text.x = box.text_x + 85
+                    box.text.width = box.width - 85 + box.wrap_add_w
+                end
+            end
+        end
+    end)
+    -- The video's battle HUD rests 18 px lower than Kristal's (top edge at 343, not 325), so
+    -- the party's speech bubbles have room above it: a four-line bubble from Ralsei ran down
+    -- behind the HUD here and lost its last line.
+    Utils.hook(BattleUI, "getTransitionBounds", function(orig, ui)
+        local lower, upper = orig(ui)
+        return lower, upper + HUD_DROP
+    end)
+    -- (with all three attacking, the third timing bar wouldn't fit under it: it rises the 18 px
+    -- back up for that and settles again after)
+    Utils.hook(BattleUI, "update", function(orig, ui)
+        orig(ui)
+        if ui.animation_done and ui.shown and not ui.animate_out then
+            local _, upper = ui:getTransitionBounds()
+            local want = upper
+            if ui.attacking then
+                for _, box in ipairs(ui.attack_boxes or {}) do
+                    if (box.index or 0) >= 3 then want = upper - HUD_DROP end
+                end
+            end
+            ui.y = MathUtils.approach(ui.y, want, 3 * DTMULT)
+        end
+    end)
+    -- ...and its menus are packed tighter to fit: rows 26 px apart instead of 30.
+    Utils.hook(BattleUI, "drawState", function(orig, ui)
+        local function ry(y) return (y and y > 50) and (50 + (y - 50) * MENU_PITCH / 30) or y end
+        local lg = love.graphics
+        -- (Draw.draw goes through love.graphics.draw)
+        local p, pf, r, gd = lg.print, lg.printf, lg.rectangle, lg.draw
+        lg.print = function(s, x, y, ...) return p(s, x, ry(y), ...) end
+        lg.printf = function(s, x, y, ...) return pf(s, x, ry(y), ...) end
+        lg.rectangle = function(m, x, y, ...) return r(m, x, ry(y), ...) end
+        lg.draw = function(tex, a, b, c, ...)
+            if type(a) == "userdata" then return gd(tex, a, b, ry(c), ...) end
+            return gd(tex, a, ry(b), c, ...)
+        end
+        local ok, err = pcall(orig, ui)
+        lg.print, lg.printf, lg.rectangle, lg.draw = p, pf, r, gd
+        if not ok then error(err, 0) end
     end)
     -- Speech bubbles sized themselves a couple of letters too narrow, so the end of a long first
     -- row spilled out past the edge ("I'm a-givin' ya"). Size them from the text as it's drawn.

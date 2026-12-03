@@ -62,7 +62,7 @@ PETE_INTERVENTIONS = {
         { "* Pete pretends he can't hear you." },
     },
     {
-        { "* Everyone sits in a circle again." },
+        { "* Everyone sits in a circle." },
         { "* Okay, who brought the snacks?", "teeth_smile", "susie" },
         { "* Susie, this is an INTERVENTION!", "surprise_neutral", "ralsei" },
         { "* Pete's ear twitched." },
@@ -77,9 +77,9 @@ PETE_INTERVENTIONS = {
 
 PETE_REASON = {
     all = {
-        "* You tried to reason with the upset\ncowboy. He seems to not care what\nyou have to say.",
+        "* You tried to reason with the upset\ncowboy.\n* He seems to not care what you have to say.",
         "* Everyone talked at once.\n* Pete talked louder.",
-        "* You all tried to reason with Pete.\n* He pulled his hat down over his\nears.",
+        "* You all tried to reason with Pete.\n* He pulled his hat down over his ears.",
         "* The three of you made a very good\npoint.\n* Pete pretended to yawn.",
     },
     kris = {
@@ -105,14 +105,13 @@ PETE_REASON = {
 
 --- Who chose Reason this turn (ACT or S/R-Action), and the line for it.
 function PeteVB:reasonText()
+    -- (Kristal empties its action list as the actions start, so go by the turn log the
+    -- encounter took when they did)
     local who = {}
-    for _, action in pairs(Game.battle.character_actions or {}) do
-        if type(action) == "table" then
-            local nm = action.name or (action.data and action.data.name)
-            if nm == "Reason" then
-                local b = Game.battle.party[action.character_id]
-                if b then who[b.chara.id] = b.chara:getName() end
-            end
+    for _, a in ipairs(Game.battle.encounter.turn_log or {}) do
+        if a.name == "Reason" and a.who then
+            local chara = Game:getPartyMember(a.who)
+            who[a.who] = chara and chara:getName() or a.who
         end
     end
     local ids = {}
@@ -187,19 +186,18 @@ function PeteVB:onAct(battler, name)
         return self:reasonText()
 
     elseif name == "Intervention" then
-        -- the party sits Pete down for a little talk (new: the recordings never use it). It never
-        -- cuts in ahead of the recording's dialogue: the talk itself comes after this turn's lines,
-        -- once the recording's have run out (the second time round the attacks and later).
+        -- (full video 181.5-184.5 and 251-254) the video's line, all three in their ACT poses;
+        -- the turn's own lines follow. Past the recording's turns (the second time round the
+        -- attacks and later) a little talk comes after them (new: the recordings stop there).
         local enc = Game.battle.encounter
         local _, round = enc:getDTurn()
-        if not round or round == 0 then
-            return "* You tried to sit everyone down for\na talk...\n* Pete's not ready to listen yet."
+        if round and round > 0 then
+            self.interventions = (self.interventions or 0) + 1
+            local scenes = PETE_INTERVENTIONS
+            local scene = scenes[((self.interventions - 1) % #scenes) + 1]
+            enc.pending_intervention = { unpack(scene, 2) }
         end
-        self.interventions = (self.interventions or 0) + 1
-        local scenes = PETE_INTERVENTIONS
-        local scene = scenes[((self.interventions - 1) % #scenes) + 1]
-        enc.pending_intervention = { unpack(scene, 2) }
-        return scene[1][1]
+        return "* Everyone sits in a circle."
 
     elseif name == "Distract" then
         self.distracted = true
