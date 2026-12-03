@@ -439,7 +439,7 @@ function Finale:runScript(wait)
         wait(0.5)
         head:play("letters")
         self:letterSpread()
-        wait(Registry.getBullet("pete_dynamite").LAND_TIME - 0.5 + 0.18)
+        wait(Registry.getBullet("pete_dynamite").LAND_TIME - 0.5 + 0.18 + 0.25) -- (+ the green one comes down last)
         -- the goo on his face (152.25 / 158.9 / 164.75)
         local before = self.hits
         self.slime_result = nil
@@ -548,13 +548,23 @@ function Finale:shellFountain()
     Assets.playSound("bigcut", 0.5)
 end
 
--- which of the five sticks are green, per round (r4: the 3rd; then the 1st and 4th; then 2nd and 5th)
-local GREEN_STICKS = { { [3] = true }, { [1] = true, [4] = true }, { [2] = true, [5] = true } }
+-- which of the five sticks are green, per round. The first round's green one is the last to come
+-- down, on the bottom left, where it goes off (full video 711.6) and flies back up into his face;
+-- later rounds: the 1st and 4th, then the 2nd and 5th.
+local GREEN_STICKS = { { [2] = true }, { [1] = true, [4] = true }, { [2] = true, [5] = true } }
+local GREEN_LATE = 0.25
 function Finale:throwDynamite(cycle)
     local greens = GREEN_STICKS[((cycle - 1) % #GREEN_STICKS) + 1]
     for slot = 1, 5 do
-        local b = self:spawnBullet("pete_dynamite", slot, greens[slot] or false)
-        b.destroy_on_hit = false
+        if greens[slot] then
+            self.timer:after(GREEN_LATE, function()
+                local b = self:spawnBullet("pete_dynamite", slot, true)
+                b.destroy_on_hit = false
+            end)
+        else
+            local b = self:spawnBullet("pete_dynamite", slot, false)
+            b.destroy_on_hit = false
+        end
     end
     -- (r4 150.56 / 157.19 / 162.99: DELTARUNE's battle-enter swoosh)
     Assets.playSound("battleenter")
