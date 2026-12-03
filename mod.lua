@@ -1,4 +1,20 @@
 function Mod:init()
+    -- The Grand Finale is a final attack: like every final attack (bar the Roaring Knight's), it
+    -- can't kill. Each hit takes a slice of the member's max HP (10%), never their last point.
+    Utils.hook(PartyBattler, "hurt", function(orig, battler, amount, exact, color, options)
+        local finale = false
+        for _, w in ipairs(Game.battle and Game.battle.waves or {}) do
+            if w.id == "pete_finale" or w.finale_nonlethal then finale = true end
+        end
+        if finale and amount and amount > 0 then
+            local hp, max_hp = battler.chara:getHealth(), battler.chara:getStat("health")
+            amount = math.max(1, math.floor(max_hp * 0.1 + 0.5))
+            amount = math.min(amount, math.max(0, hp - 1))
+            if amount <= 0 then return end
+            exact = true
+        end
+        return orig(battler, amount, exact, color, options)
+    end)
     -- Speech bubbles sized themselves a couple of letters too narrow, so the end of a long first
     -- row spilled out past the edge ("I'm a-givin' ya"). Size them from the text as it's drawn.
     Utils.hook(SpeechBubble, "updateSize", function(orig, bubble)

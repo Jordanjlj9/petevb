@@ -26,6 +26,10 @@ function Dynamite:init(slot, green)
     self.remove_offscreen = false
     self.collidable = false
     self.tx, self.ty = SLOTS[slot], TOP_Y[slot]
+    -- the green one (the one you send back at him) always goes to the same place: over on the
+    -- left, coming down on the bottom left where it goes off (full video 711.6), never a
+    -- different side each time
+    if green then self.tx, self.ty = 150, 30 end
     -- the star points the way it's going: up and out of his head first...
     self.up_angle = math.atan2(self.ty - START_Y, self.tx - START_X)
     self.collider = CircleCollider(self, self.width / 2, self.height / 2, 8)

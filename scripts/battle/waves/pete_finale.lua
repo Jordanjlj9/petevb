@@ -96,6 +96,7 @@ local HEART_FALL = {
 local HANDS = { throw = { 4, 71 }, spin = { 80, 45 }, hold = { 58, 3 } }
 
 function Finale:init()
+    self.finale_nonlethal = true -- (see Mod:init: percentage damage, never lethal)
     super.init(self)
     self.time = -1
     self:setArenaSize(140, 140)
@@ -548,10 +549,9 @@ function Finale:shellFountain()
     Assets.playSound("bigcut", 0.5)
 end
 
--- which of the five sticks are green, per round. The first round's green one is the last to come
--- down, on the bottom left, where it goes off (full video 711.6) and flies back up into his face;
--- later rounds: the 1st and 4th, then the 2nd and 5th.
-local GREEN_STICKS = { { [2] = true }, { [1] = true, [4] = true }, { [2] = true, [5] = true } }
+-- which of the five sticks is green: every round just the one, always the last to come down, on
+-- the bottom left, where it goes off (full video 711.6) and you send it back up into his face.
+local GREEN_STICKS = { { [2] = true }, { [2] = true }, { [2] = true } }
 local GREEN_LATE = 0.25
 function Finale:throwDynamite(cycle)
     local greens = GREEN_STICKS[((cycle - 1) % #GREEN_STICKS) + 1]
