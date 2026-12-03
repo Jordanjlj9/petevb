@@ -243,10 +243,10 @@ function Draw_:clearRound()
     self.pete:setAnimation("dark_ready")
 end
 
--- What you hear after each DRAW! in the recording (the sting, the shot, the bounce and the cut-outs
--- going over: r3 178.40-180.75, 184.50-187.15, 191.00-193.62), cut from it and played as one piece.
--- While it plays the wave's own sounds for those things stay quiet so nothing doubles up.
-local DRAW_CLIPS = { { "petevb_draw1", 2.35 }, { "petevb_draw2", 2.65 }, { "petevb_draw3", 2.62 } }
+-- What you hear after each DRAW! in the video (the sting and Pete's shot: r3 178.40, 184.50,
+-- 191.00), cut from it. Each clip stops just before the bullet would reach you, so the bounce and
+-- the cut-outs going over are the wave's own sounds and only play if they really happen.
+local DRAW_CLIPS = { { "petevb_draw1", 0.70 }, { "petevb_draw2", 0.58 }, { "petevb_draw3", 0.49 } }
 
 --- A sound, unless the round's recorded clip is playing (it has it already).
 function Draw_:sfx(name, volume)

@@ -449,11 +449,18 @@ return {
             if gaps[i] > 0 then cutscene:wait(gaps[i]) end
         end
         cutscene:wait(0.533)
-        -- Susie's silhouette swings her axe (her battle intro)
+        -- (166.40) all three silhouettes do their battle intros at once: Kris draws his sword,
+        -- Susie swings her axe, Ralsei does his flourish (each once, at the battle intros' speed;
+        -- positions from the walking sprites plus each intro's own offset)
+        sil[1]:setSprite("party/kris/dark/battle/attack")
+        sil[1]:setPosition(82 - 16, 89 - 12)
+        sil[1]:play(1 / 15, false)
         sil[2]:setSprite("party/susie/dark/battle/attack")
         sil[2]:setPosition(15, 119)
-        -- (once: it was looping, so she swung twice before the battle came in)
         sil[2]:play(1 / 15, false)
+        sil[3]:setSprite("party/ralsei/dark/battle/intro")
+        sil[3]:setPosition(78 - 6, 260 - 4)
+        sil[3]:play(1 / 15, false)
         cutscene:wait(0.6)
 
         Game:setFlag("petevb_intro_done", true)

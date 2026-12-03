@@ -42,10 +42,27 @@ function Cartridge:update()
     if self.life > 5 then self:remove() end
 end
 
---- Green cartridges bounce back off the SOUL itself (r3 130.0, 131.8, 134.4, 136.0).
+--- A green cartridge that touches the SOUL itself doesn't bounce back (full video 480.25): it
+--- flashes white as it goes over the SOUL, the SOUL glows green with the bell, and it carries on
+--- along its swoop, harmless, going grey and fading out.
 function Cartridge:onCollide(soul)
     if self.green and not self.pushing and soul.greenBounce then
-        soul:greenBounce(self)
+        if self.spent then return end
+        self.spent = true
+        self.collidable = false
+        Assets.playSound("bell", 0.8)
+        soul.pulse = 0.2
+        self.sprite:setSprite("bullets/noise_cart_white")
+        self.sprite:play(0.08, true)
+        local shade = { 1 }
+        Game.battle.timer:tween(0.15, shade, { 0.45 }, "linear")
+        local spr = self.sprite
+        Game.battle.timer:during(0.45, function()
+            if not spr:isRemoved() then spr:setColor(shade[1], shade[1], shade[1]) end
+        end)
+        Game.battle.timer:after(0.15, function()
+            if not self:isRemoved() then self:fadeOutAndRemove(0.3) end
+        end)
     else
         super.onCollide(self, soul)
         if self.pushing then self:remove() end
