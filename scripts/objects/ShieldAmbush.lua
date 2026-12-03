@@ -157,6 +157,8 @@ function ShieldAmbush:startSequence()
         self.state = "prompt"
         while self.state == "prompt" do wait() end
         self.state = "popped"
+        -- (a press before the video's burst waits for it, so nothing after it comes early)
+        while self.t < 5.2 do wait() end
         local shift = self.t - 5.2
         self.show_prompt = false
         self.creep = false

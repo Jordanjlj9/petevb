@@ -1,4 +1,28 @@
 function Mod:init()
+    -- Speech bubbles sized themselves a couple of letters too narrow, so the end of a long first
+    -- row spilled out past the edge ("I'm a-givin' ya"). Size them from the text as it's drawn.
+    Utils.hook(SpeechBubble, "updateSize", function(orig, bubble)
+        orig(bubble)
+        local t = bubble.text
+        if not bubble.auto or not t or type(t.text) ~= "string" then return end
+        -- (the actor's font goes on the front of the text as a [font:] tag)
+        local fname, fsize = t.text:match("%[font:([^,%]]+),?(%d*)%]")
+        fname = fname or t.font
+        fsize = tonumber(fsize) or (fname == t.font and t.font_size or nil)
+        local ok, font = pcall(Assets.getFont, fname, fsize)
+        if not ok or not font then return end
+        local ok2, scale = pcall(Assets.getFontScale, fname, fsize)
+        local fscale = ok2 and scale or 1
+        local plain = t.text:gsub("%[[^%]]*%]", "")
+        local w = 0
+        for row in (plain .. "\n"):gmatch("([^\n]*)\n") do
+            w = math.max(w, font:getWidth(row) * fscale)
+        end
+        if w > bubble.text_width then
+            bubble.width = bubble.width + (w - bubble.text_width)
+            bubble.text_width = w
+        end
+    end)
     Mod.logger = Logger("Pete n VB", ConsoleFormats.GREEN)
     Mod.logger:info("Loaded " .. self.info.name .. "!")
     Mod:keepRealTime()
