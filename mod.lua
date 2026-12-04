@@ -349,32 +349,49 @@ end
 -- which make no sound, but not a [wait] or the end of the line)
 PETE_VOICE_HOLD = 0.11
 
+-- Voices cut from the videos: each is a short loop of the character's own talking sound, played
+-- while their text types and stopped when it stops (Pete from the normal route's video; Tenna and
+-- Toriel from the weird route's).
+VOICE_LOOPS = {
+    pete   = { "voice_pete_loop", 0.75 },
+    tenna  = { "voice_tenna_loop", 0.7 },
+    toriel_w = { "voice_toriel_loop", 0.75 },
+}
+
 function Mod:onTextSound(sound, node, state)
     if sound == "pete_stupid" then
         -- (the intro's "S T U P I D": a blip per letter instead of the hum)
         Assets.stopAndPlaySound("voice_pete_stupid", 0.9)
         return true
     end
-    if sound ~= "pete" then return end
-    local src = Mod.pete_voice
+    local v = VOICE_LOOPS[sound]
+    if not v then return end
+    Mod.voices = Mod.voices or {}
+    local src = Mod.voices[sound]
     if not src then
-        src = Assets.newSound("voice_pete_loop")
+        src = Assets.newSound(v[1])
         src:setLooping(true)
-        src:setVolume(0.75)
-        Mod.pete_voice = src
+        src:setVolume(v[2])
+        Mod.voices[sound] = src
     end
-    Mod.pete_voice_until = love.timer.getTime() + PETE_VOICE_HOLD
+    -- (one voice at a time)
+    for name, other in pairs(Mod.voices) do
+        if name ~= sound and other:isPlaying() then other:stop() end
+    end
+    Mod.voice_until = Mod.voice_until or {}
+    Mod.voice_until[sound] = love.timer.getTime() + PETE_VOICE_HOLD
     if not src:isPlaying() then src:play() end
     return true
 end
 
 function Mod:postUpdate()
-    local src = Mod.pete_voice
-    if src and src:isPlaying() then
-        local typing = Mod.pete_voice_until and love.timer.getTime() < Mod.pete_voice_until
-        -- (the game's paused, or nothing's on screen typing any more)
-        if not typing or OVERLAY_OPEN then
-            src:stop()
+    for name, src in pairs(Mod.voices or {}) do
+        if src:isPlaying() then
+            local typing = Mod.voice_until[name] and love.timer.getTime() < Mod.voice_until[name]
+            -- (the game's paused, or nothing's on screen typing any more)
+            if not typing or OVERLAY_OPEN then
+                src:stop()
+            end
         end
     end
 end

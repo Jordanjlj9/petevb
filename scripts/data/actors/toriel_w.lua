@@ -1,5 +1,5 @@
 -- Toriel, for her textbox portraits in the weird route (cut from the video: "hood" up and
--- "plain" with it down), with her voice blip.
+-- "plain" with it down), with her talking sound from the video (Mod:onTextSound).
 local actor, super = Class(Actor, "toriel_w")
 
 function actor:init()
@@ -11,7 +11,7 @@ function actor:init()
     self.default = "toriel_front"
     self.portrait_path = "face/toriel_w"
     self.portrait_offset = { -8, -1 }
-    self.voice = "toriel"
+    self.voice = "toriel_w"
 end
 
 return actor

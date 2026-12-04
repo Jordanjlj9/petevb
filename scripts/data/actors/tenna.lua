@@ -11,7 +11,7 @@ function actor:init()
     self.default = "toriel_stand"
     self.portrait_path = "face/tenna"
     self.portrait_offset = { -2, 2 }
-    -- (a buzzy TV-speaker blip, assets/sounds/voice/tenna.wav)
+    -- (his talking sound cut from the video, looped while he types: Mod:onTextSound)
     self.voice = "tenna"
 end
 

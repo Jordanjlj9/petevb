@@ -41,7 +41,10 @@ return {
         cutscene:wait(0.3)
         Game.world.timer:tween(0.35, black, { alpha = 0 }, "linear", function() black:remove() end)
         local kris = cutscene:getCharacter("kris")
+        local toriel = cutscene:getCharacter("toriel_hood")
+        if toriel then toriel:setFacing("right") end
         cutscene:wait(cutscene:walkTo(kris, 120 * 2, 352 * 2, 1.1, "right"))
+        if toriel then toriel:setFacing("right") end
     end,
 
     -- (15.6) half way down the hall: Tenna, still off to the right
@@ -50,6 +53,9 @@ return {
         Game:setFlag("weird_greeted", true)
         local kris = cutscene:getCharacter("kris")
         kris:setFacing("right")
+        -- (both turn to the voice)
+        local toriel = cutscene:getCharacter("toriel_hood")
+        if toriel then toriel:setFacing("right") end
         static(cutscene, "* KSSSHH-")
         tenna(cutscene, "* Why if it isn't my two\nshining stars!", "smile")
         -- (18.5-20.5) the camera goes over to him
