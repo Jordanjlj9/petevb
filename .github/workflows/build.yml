@@ -1,0 +1,77 @@
+# Builds every version of the game each time main changes (or by hand: Actions tab >
+# "Build all versions" > Run workflow). The files go on the "latest" release
+# (github.com/Jordanjlj9/petevb/releases/tag/latest) and the web version goes on GitHub Pages
+# (jordanjlj9.github.io/petevb, once Pages is switched on: Settings > Pages > Source: GitHub Actions).
+name: Build all versions
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: petevb
+      - name: Kristal (the version the game is made on)
+        uses: actions/checkout@v4
+        with:
+          repository: KristalTeam/Kristal
+          ref: 6a976a96060e42b997275f75cd7953ddb2aec2d7
+          path: kristal
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build everything
+        env:
+          # optional: the APK signing key (Settings > Secrets and variables > Actions)
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: bash petevb/build/build_all.sh kristal out
+      - name: Put the files on the "latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          prerelease: true
+          body: |
+            Built automatically from commit ${{ github.sha }}.
+            PeteVB.apk = Android. PeteVB.html = open in a browser (any device). Kristal-PeteVB.zip = PC.
+            PeteVB.love = LOVE 11.5. petevb-mod.zip = just the mod. PeteVB-website.zip = the web version as a site.
+          files: |
+            out/PeteVB.apk
+            out/PeteVB.html
+            out/PeteVB.love
+            out/Kristal-PeteVB.zip
+            out/petevb-mod.zip
+            out/PeteVB-website.zip
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/site
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
