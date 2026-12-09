@@ -56,9 +56,9 @@ function Mimi:getDialogueCutscene()
     local mimi = self.mimi
     return function(cutscene)
         if turn % 2 == 1 then
-            cutscene:battlerText(mimi, "Hold still.")
+            cutscene:battlerText(mimi, "[voice:default]Hold still.")
         else
-            cutscene:battlerText(mimi, "I'll make you eat\nthose words.")
+            cutscene:battlerText(mimi, "[voice:default]I'll make you eat\nthose words.")
         end
     end
 end

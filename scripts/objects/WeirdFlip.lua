@@ -2,6 +2,14 @@
 -- entry of the track is { time, frame, x, y } in the video's native pixels; frame 0 hides it.
 -- Drawn at 2x like everything else from the video. Starts when added, or follows a scene clock
 -- (:sync(clock, start): frame = clock() - start), so it waits whenever the scene waits for Z.
+-- The characters themselves, cut out of their backgrounds (transparent), so they stand on the
+-- game's own backdrops and nothing of the video's picture comes with them.
+FLIP_SPRITES = {
+    fl_black = "weird/dark/fl", talk_black = "weird/dark/talk",
+    stage_group = "weird/firestage/group", stage_mimi1 = "weird/firestage/mimi1", stage_mimi2 = "weird/firestage/mimi2",
+    tenna_bs = "weird/backstage/tenna", group_bs = "weird/backstage/group", duck_bs = "weird/backstage/duck",
+}
+
 ---@class WeirdFlip : Object
 local WeirdFlip, super = Class(Object)
 
@@ -16,7 +24,7 @@ function WeirdFlip:init(data, ox, oy)
     self.speed = 1
     self.textures = {}
     for i = 1, data.count do
-        self.textures[i] = Assets.getTexture(data.path .. "/" .. data.name .. "_" .. i)
+        self.textures[i] = Assets.getTexture(FLIP_SPRITES[data.name] .. "_" .. i)
     end
     self.cur = data.track[1]
     self.done = false
