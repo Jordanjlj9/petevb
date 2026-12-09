@@ -10,6 +10,8 @@
 #   site/                the same site, unzipped (for GitHub Pages)
 # Needs: zip, python3, java 17+, node/npx (love.js 11.4.1 from npm), curl.
 set -e
+# (the APK icon step needs Pillow)
+python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
 K=$(cd "$1" && pwd); mkdir -p "$2"; O=$(cd "$2" && pwd)
 M=$(cd "$(dirname "$0")/.." && pwd); D=$M/build
 T=$(mktemp -d)
