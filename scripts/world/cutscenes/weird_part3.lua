@@ -131,8 +131,17 @@ return {
         scene:remove()
 
         -- (376) the real fight
+        return cutscene:gotoCutscene("weird_part3", "fight")
+    end,
+
+    -- (376-717) VB, part 1; then (for now) back to the menu: the flashback comes next
+    fight = function(cutscene)
+        if Game.world.music then Game.world.music:stop() end
+        cutscene:startEncounter("weird_vb", false)
+        local kchar = Game:getPartyMember("kris")
+        kchar:setHealth(kchar:getStat("health"))
         cutscene:wait(0.5)
-        local card = WeirdCard("WEIRD ROUTE", "The battle with VB (and the rest of the route)\nis still being built.\n\nBack to the title menu...")
+        local card = WeirdCard("WEIRD ROUTE", "VB's flashback and the rest of the fight\nare still being built.\n\nBack to the title menu...")
         Game.world:addChild(card)
         cutscene:wait(function() return card.done end)
         card:remove()

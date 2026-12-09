@@ -20,6 +20,8 @@ function PeteVB:init()
     self.defense = 3
     self.money = 250
     self.spare_points = 0
+    -- TIRED (and so open to Ralsei's Pacify) only when he's nearly beaten: 15% HP, not Kristal's 50%
+    self.tired_percentage = 0.15
 
     self.waves = {}
     self.dialogue = {}
@@ -170,6 +172,17 @@ function PeteVB:checkHealth(on_defeat, amount, battler)
             enc.fight_route = true
         end
     end
+end
+
+--- Pacify on a TIRED Pete: he dozes off and the show ends there (PACIFY route, the encounter's
+--- pacifyRouteEnd). Anything else spares as usual.
+function PeteVB:spare(pacify)
+    local enc = Game.battle and Game.battle.encounter
+    if pacify and enc and enc.id == "pete_vb" and not enc.practice and not enc.finale_done then
+        enc.pacify_route = true
+        return
+    end
+    return super.spare(self, pacify)
 end
 
 function PeteVB:onAct(battler, name)

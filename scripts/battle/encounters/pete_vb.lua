@@ -207,7 +207,7 @@ function PeteVB:onReturnToWorld(events)
             return
         end
         Game:setFlag("petevb_ending_started", true)
-        Game.world:startCutscene("pete_ending", self.fight_route and "fight" or "start")
+        Game.world:startCutscene("pete_ending", self.pacify_route and "pacify" or (self.fight_route and "fight" or "start"))
     end
     Game.world.timer:after(1 / 30, start)
 end
@@ -400,6 +400,9 @@ local PRACTICE_LINES = {
 function PeteVB:getDialogueCutscene()
     local turn = Game.battle.turn_count
     local pete = self.pete
+    if self.pacify_route then
+        return function(cutscene) self:pacifyRouteEnd(cutscene) end
+    end
     if self.fight_route then
         return function(cutscene) self:fightRouteEnd(cutscene) end
     end
@@ -1133,6 +1136,26 @@ function PeteVB:fightRouteEnd(cutscene)
     pete_say(cutscene, "Never better,\nlil' fluff\nball...")
     -- he drops the gun and folds up; partway down, the picture cuts to the set, like the
     -- other ending
+    pete:setAnimation("dark_fall")
+    cutscene:wait(0.55)
+    self:onReturnToWorld({})
+    Game.battle:returnToWorld()
+    self:stageEnding(true)
+end
+
+-- PACIFY route (new too): worn down to TIRED, Ralsei sings him to sleep. He nods off standing,
+-- folds up, and the party take the ShadowCrystal while he snores.
+function PeteVB:pacifyRouteEnd(cutscene)
+    local pete = self.pete
+    self.fight_route = true   -- (the set is arranged the same way: nobody's lassoed)
+    self:stopMusic()
+    goDark(pete)
+    pete:setAnimation("dark")
+    pete_say(cutscene, "Sleepy...?\nMe...?")
+    pete_say(cutscene, "I ain't...\nsleepy...")
+    pete_say(cutscene, "Just gonna...\nrest my eyes\nfer a sec...")
+    say(cutscene, "ralsei", "It...\nit worked!")
+    say(cutscene, "susie", "He fell\nasleep MID-\nFIGHT?!")
     pete:setAnimation("dark_fall")
     cutscene:wait(0.55)
     self:onReturnToWorld({})

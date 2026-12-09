@@ -192,8 +192,9 @@ function ShieldAmbush:startSequence()
         wait(0.1)
 
         -- 62.57: the shield swings in from the top, the reach arc draws itself in
+        -- (it swings in pointing up and stays there until you turn it: nothing is blocked by itself)
         self.angle = -math.pi / 2
-        self.target_angle = 0
+        self.target_angle = -math.pi / 2
         self.player_turned = false
         self.show_shield = true
         self.state = "shield"
@@ -294,9 +295,9 @@ function ShieldAmbush:update()
             b.red = true
             b:setSprite("bullets/pete_bullet")
         end
-        -- anywhere the drawn shield covers (about 46-50 degrees either side)
+        -- only a shot the shield points at (the three come 45 degrees apart, so one each)
         local fd = MathUtils.angleDiff(b.from, self.angle)
-        local facing = fd > -math.rad(50) and fd < math.rad(54)
+        local facing = math.abs(fd) < math.rad(24)
         if b.caught then
             -- sits against the shield (line flashing red); the bell 2 frames after contact, gone
             -- a frame later (video 63.37 contact, 63.43 bell, 63.47 gone)

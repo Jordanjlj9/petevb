@@ -49,7 +49,7 @@ function Mod:init()
         end
         -- (weird route, Mimiquin: it only ever brings Kris down, never out)
         local enc = Game.battle and Game.battle.encounter
-        if enc and enc.id == "weird_mimiquin" and amount and amount > 0 then
+        if enc and (enc.id == "weird_mimiquin" or enc.id == "weird_vb") and amount and amount > 0 then
             amount = math.min(amount, math.max(0, battler.chara:getHealth() - 1))
             if amount <= 0 then return end
             exact = true

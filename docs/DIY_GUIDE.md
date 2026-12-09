@@ -196,7 +196,7 @@ function Wave:onStart()
     self.timer:every(0.25, function()
         local arena = Game.battle.arena
         local x = arena.left + love.math.random(10, arena.width - 10)
-        local bullet = self:spawnBullet("smallbullet", x, arena.top - 20)
+        local bullet = self:spawnBullet("weird/vb/pellet", x, arena.top - 20)
         bullet.physics.speed_y = 4
         bullet.damage = 10      -- HP lost on a hit
     end)
