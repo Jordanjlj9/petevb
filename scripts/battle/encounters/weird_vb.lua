@@ -194,6 +194,10 @@ end
 
 function Enc:getNextWaves()
     self:planTurn()
+    -- a turn's own attack once it's been built (waves/vb_<name>.lua), else the stand-in
+    if Registry.getWave("vb_" .. self.pattern) then
+        return { "vb_" .. self.pattern }
+    end
     return { "vb_standin" }
 end
 
