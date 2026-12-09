@@ -228,7 +228,9 @@ function Draw_:lineUp(tops)
     for i, y in ipairs(tops) do
         local c = Sprite("bullets/clone_1", COWBOY_X, y)
         c:setScale(2)
-        -- they stand still (frame 1) until they draw
+        -- until they draw, their hand twitches over the holster (frames 1-9 over and over at
+        -- 10 fps, as in the recording 175.2-178.4)
+        c:setAnimation({ "bullets/clone", 1 / 10, true, frames = { 1, 2, 3, 4, 5, 6, 7, 8, 9 } })
         c.layer = BATTLE_LAYERS["below_bullets"] + i * 0.01
         c.state = "idle"
         Game.battle:addChild(c)
@@ -367,19 +369,18 @@ function Draw_:shootSign()
     self.sign_shot = b
 end
 
---- The shot hits the sign: it spins back round to DRAW!, is knocked off the top of the screen
+--- The shot hits the sign: it is knocked off the top of the screen, still STRIKE
 --- (gone by 195.15) and bits of chain fall down past the box (195.07-195.35).
 function Draw_:breakSign()
     local sign = self.sign
     if not sign then return end
     Assets.playSound("break2")
-    sign:setSprite("battle/sign_flip")
-    self.timer:after(0.04, function() if self.sign then self.sign:setSprite("battle/sign_draw") self.sign:play(0.1, true) end end)
+    -- (r3 195.0: it stays STRIKE and is just blown up off the screen; it doesn't turn again)
+    sign:stop()
     sign:setOrigin(0.5, 1)
     sign.x, sign.y = sign.x + sign.width, sign.y + sign.height * 2
     sign.physics.speed_y = -26
     sign.physics.speed_x = -2
-    sign.graphics.spin = -0.04
     -- the bits of sign (sheet: the four little pieces next to STRIKE) rain down past the box
     local cx, cy = sign.x, sign.y - 40
     for i = 1, 6 do
