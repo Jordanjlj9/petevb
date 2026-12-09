@@ -129,10 +129,51 @@ return {
         end)
 
         -- 187.4-232.4 Toriel and Kris in the dark
-        local talk
+        -- Played with sprites, not video frames: Kris's own back sprite and Toriel's poses, put
+        -- where the video has them (native px) and switched at the video's times on the scene
+        -- clock, so it all waits with the text. Then she walks off to the right.
+        local POSES = {
+            { 187.4, "toriel_back_hood", 146, 88 },
+            { 191.5, "toriel_side_hood", 151, 88 },
+            { 194.0, "toriel_back_hood", 146, 88 },
+            { 199.5, "toriel_back", 146, 88 },
+            { 200.5, "toriel_side", 152, 88 },
+            { 202.0, "toriel_front", 146, 87 },
+            { 209.0, "toriel_side", 152, 88 },
+            { 213.5, "toriel_front", 146, 87 },
+            { 221.0, "hug", 146, 112, hug = true },
+            { 223.5, "toriel_front", 146, 104 },
+            { 225.0, "toriel_side", 152, 104 },
+            { 225.5, "walk", 152, 103, walk = true },
+        }
         at(187.4, function()
-            talk = flip("talk_black", 5)
             playWeirdSong("toriel")
+            local stage = layer(scene, Object(0, 0), 5)
+            stage:setScale(2)
+            local toriel = Sprite("weird/talk/toriel_back_hood", 146, 88)
+            local kris = Sprite("party/kris/dark/walk/up_1", 150, 125)
+            stage:addChild(toriel); stage:addChild(kris)
+            toriel.layer, kris.layer = 1, 2
+            local shown
+            stage.update = function(self)
+                Object.update(self)
+                local t = vt()
+                self.alpha = math.min(1, (t - 187.4) / 0.5)
+                local pose = POSES[1]
+                for _, p in ipairs(POSES) do if t >= p[1] then pose = p end end
+                kris.visible = not pose.hug
+                if pose.walk then
+                    local d = t - pose[1]
+                    toriel:setSprite("weird/talk/toriel_walk_" .. (math.floor(d * 7) % 4 + 1))
+                    toriel:setPosition(pose[3] + d * 42, pose[4])
+                    toriel.layer = 3
+                    toriel.visible = toriel.x < 330
+                elseif shown ~= pose then
+                    toriel:setSprite("weird/talk/" .. pose[2])
+                    toriel:setPosition(pose[3], pose[4])
+                end
+                shown = pose
+            end
         end)
 
         modRequire("weird.scene").run(cutscene, clock, events, PAGES, CLOSES, T1)

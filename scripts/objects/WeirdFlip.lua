@@ -5,7 +5,7 @@
 -- The characters themselves, cut out of their backgrounds (transparent), so they stand on the
 -- game's own backdrops and nothing of the video's picture comes with them.
 FLIP_SPRITES = {
-    fl_black = "weird/dark/fl", talk_black = "weird/dark/talk",
+    fl_black = "weird/dark/fl",
     stage_group = "weird/firestage/group", stage_mimi1 = "weird/firestage/mimi1", stage_mimi2 = "weird/firestage/mimi2",
     tenna_bs = "weird/backstage/tenna", group_bs = "weird/backstage/group", duck_bs = "weird/backstage/duck",
 }
