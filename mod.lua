@@ -356,6 +356,7 @@ VOICE_LOOPS = {
     pete   = { "voice_pete_loop", 0.75 },
     tenna  = { "voice_tenna_loop", 0.7 },
     toriel_w = { "voice_toriel_loop", 0.75 },
+    vb     = { "voice_vb_loop", 0.75 },       -- (weird video 366.65-368.0, his lines in the dark)
 }
 
 function Mod:onTextSound(sound, node, state)

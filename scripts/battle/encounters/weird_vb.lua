@@ -6,7 +6,12 @@
 -- replace it with a wave file of its own to match the video.
 local Enc, super = Class(Encounter)
 
-local NOTE = "~"   -- VB's "humming" bubble before each attack (a music note in the video)
+local NOTE = "~"
+
+--- VB's bubbles, with his own voice (VOICE_LOOPS.vb in mod.lua)
+local function vbSay(cutscene, vb, text)
+    return cutscene:battlerText(vb, "[voice:vb]" .. text)
+end   -- VB's "humming" bubble before each attack (a music note in the video)
 
 Enc.TURNS = {
     {   -- (381) turn 1
@@ -163,11 +168,11 @@ function Enc:getDialogueCutscene()
     return function(cutscene)
         local t = plan.turn
         if not plan.met then
-            cutscene:battlerText(vb, t.idle or "...")
+            vbSay(cutscene, vb, t.idle or "...")
             return
         end
         if t.need == "friend" then vb:unlockDistract() end
-        for _, line in ipairs(t.before or {}) do cutscene:battlerText(vb, line) end
+        for _, line in ipairs(t.before or {}) do vbSay(cutscene, vb, line) end
         if t.slash then
             -- the lights go: only the SOUL in the dark, and Kris is up and swinging
             local black = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -182,7 +187,7 @@ function Enc:getDialogueCutscene()
             self:endPart(cutscene)
             return
         end
-        for _, line in ipairs(t.after or {}) do cutscene:battlerText(vb, line) end
+        for _, line in ipairs(t.after or {}) do vbSay(cutscene, vb, line) end
         self.stage = math.min(self.stage + 1, #Enc.TURNS)
     end
 end
@@ -200,7 +205,7 @@ function Enc:endPart(cutscene)
     Game.battle:addChild(black)
     if Game.battle.music then Game.battle.music:stop() end
     cutscene:wait(1.0)
-    cutscene:battlerText(self.vb, "THE DARKNESS")
+    vbSay(cutscene, self.vb, "THE DARKNESS")
     cutscene:wait(0.5)
     self.part_done = true
     black.layer = 100000
